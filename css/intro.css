@@ -572,7 +572,7 @@ body.intro-on .own {
   display: inline-block;
   transform-origin: center bottom;
 }
-.intro-lucky-wrap {
+.intro-catch-wrap {
   position: relative;
   display: inline-block;
   margin-left: 8px;
@@ -587,7 +587,7 @@ body.intro-on .own {
   opacity: 0;
   transform-origin: 50% 0;
 }
-.intro-word-lucky {
+.intro-word-catch {
   display: inline-block;
   margin: 0;
   padding: 6px 40px 10px 30px;
@@ -679,10 +679,10 @@ body.intro-on .own {
     font-size: clamp(50px, 15vw, 90px);
     -webkit-text-stroke-width: 8px;
   }
-  .intro-lucky-wrap {
+  .intro-catch-wrap {
     margin-left: 0;
   }
-  .intro-word-lucky {
+  .intro-word-catch {
     font-size: clamp(54px, 16vw, 98px);
     padding: 4px 26px 8px 20px;
     box-shadow: 7px 7px 0 var(--in-ink);
@@ -744,7 +744,7 @@ body.intro-on .own {
     font-size: clamp(42px, 14vh, 66px);
     -webkit-text-stroke-width: 7px;
   }
-  .intro-word-lucky {
+  .intro-word-catch {
     font-size: clamp(46px, 15vh, 72px);
     padding: 3px 26px 6px 20px;
   }

@@ -196,7 +196,7 @@
       var sz = 10 + (j % 3) * 8;
       lanterns += '<i style="width:' + sz + "px;height:" + sz + "px;left:" + lanternCoords[j][0] + "%;top:" + lanternCoords[j][1] + '%"></i>';
     }
-    var letters = "FEELING".split("").map(function (ch) { return "<span>" + ch + "</span>"; }).join("");
+    var letters = "TRY".split("").map(function (ch) { return "<span>" + ch + "</span>"; }).join("");
 
     return (
       '<div class="intro-load" id="introLoad">' +
@@ -286,12 +286,12 @@
         "</div>" +
         '<div class="intro-lockup">' +
           '<p class="intro-word-top" id="inWordTop" aria-hidden="true">' + letters + "</p>" +
-          '<span class="intro-lucky-wrap">' +
+          '<span class="intro-catch-wrap">' +
             '<svg class="intro-hook-rig" id="inHookRig" viewBox="0 0 44 600" preserveAspectRatio="xMidYMax slice" aria-hidden="true">' +
               '<line x1="22" y1="0" x2="22" y2="574" stroke="#fff" stroke-width="3"/>' +
               '<path d="M22 570v16a10 10 0 0 1-20 0" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>' +
             "</svg>" +
-            '<span class="intro-word-lucky" id="inWordLucky" aria-hidden="true">LUCKY</span>' +
+            '<span class="intro-word-catch" id="inWordCatch" aria-hidden="true">CATCH</span>' +
           "</span>" +
           '<p class="intro-sub" id="inSub">1,000 cards. Mostly garbage.</p>' +
           '<button type="button" class="intro-start-btn" id="inStartBtn">Tap to cast</button>' +
@@ -352,7 +352,7 @@
         "inShotGD", "inLanterns", "inShotGT", "inPages", "inWave", "inDie",
         "inPause", "inPauseBand", "inSonarA", "inSonarB",
         "inBreach", "inBreachRays", "inBreachKoi", "inBreachTall", "inBreachKanji",
-        "inTitleStage", "inDrifters", "inHero", "inWordTop", "inHookRig", "inWordLucky", "inSub", "inStartBtn",
+        "inTitleStage", "inDrifters", "inHero", "inWordTop", "inHookRig", "inWordCatch", "inSub", "inStartBtn",
         "inCopy", "inAnnounce", "inFlash", "inCastFx"
       ].forEach(function (id) { el[id] = document.getElementById(id); });
     }
@@ -556,7 +556,7 @@
           : "translateY(" + (-28 - heroRise * 20).toFixed(1) + "%)";
         if (isTall && t < BEAT * 20.8) el.inHero.style.opacity = "0";
 
-        // Letters of FEELING snap in diagonally like dealt cards.
+        // Letters of TRY snap in diagonally like dealt cards.
         var spans = el.inWordTop.children;
         for (var i = 0; i < spans.length; i++) {
           var lk = clamp((t - BEAT * 21 - i * 0.055) / 0.28, 0, 1);
@@ -564,11 +564,11 @@
           spans[i].style.transform = "translate3d(" + ((1 - out3(lk)) * (i % 2 ? 26 : -26)).toFixed(1) + "px," + ((1 - out3(lk)) * -42).toFixed(1) + "px,0) rotate(" + ((1 - out3(lk)) * (i % 2 ? 12 : -12)).toFixed(1) + "deg)";
         }
 
-        // Surprise: fishing hook lowers in and hoists the tilted LUCKY plate upright.
+        // Surprise: fishing hook lowers in and hoists the tilted CATCH plate upright.
         var hk = clamp((t - BEAT * 21.15) / 0.85, 0, 1);
         var hookOut = clamp((t - BEAT * 22.8) / 0.5, 0, 1);
-        el.inWordLucky.style.opacity = String(clamp(hk * 3.5, 0, 1).toFixed(3));
-        el.inWordLucky.style.transform = "translate3d(0," + ((1 - out3(hk)) * 96).toFixed(1) + "px,0) rotate(" + ((1 - out3(hk)) * -18 + Math.sin(hk * Math.PI * 2) * (1 - hk) * 6).toFixed(2) + "deg)";
+        el.inWordCatch.style.opacity = String(clamp(hk * 3.5, 0, 1).toFixed(3));
+        el.inWordCatch.style.transform = "translate3d(0," + ((1 - out3(hk)) * 96).toFixed(1) + "px,0) rotate(" + ((1 - out3(hk)) * -18 + Math.sin(hk * Math.PI * 2) * (1 - hk) * 6).toFixed(2) + "deg)";
         el.inHookRig.style.opacity = hk > 0 && hookOut < 1 ? String((1 - hookOut).toFixed(3)) : "0";
         el.inHookRig.style.transform = "translate3d(0," + ((1 - out3(hk)) * 96 - hookOut * 220).toFixed(1) + "px,0)";
 
@@ -628,7 +628,7 @@
       el.inCopy.classList.add("is-ready");
       if (!announced) {
         announced = true;
-        el.inAnnounce.textContent = "Feeling Lucky. Tap to cast.";
+        el.inAnnounce.textContent = "Try Catch. Tap to cast.";
         if (!fromSkip && !fired.title) { fired.title = true; emitCue("title", BEAT * 21); }
       }
       el.inStartBtn.focus({ preventScroll: true });

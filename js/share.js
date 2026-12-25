@@ -733,7 +733,7 @@
       }
     }
 
-    drawCornerBrand(ctx, 48, 44, "FEELING LUCKY");
+    drawCornerBrand(ctx, 48, 44, "TRY CATCH");
     ctx.save();
     ctx.font = numFont(34, 800);
     var noW = ctx.measureText(cardNo).width;
@@ -1100,7 +1100,7 @@
     var rasters = opts.haulImgs || {};
 
     drawBackdrop(ctx, w, h, bestItem ? bestItem.c.r : 3);
-    drawCornerBrand(ctx, 48, 36, "FEELING LUCKY");
+    drawCornerBrand(ctx, 48, 36, "TRY CATCH");
 
     ctx.save();
     ctx.textBaseline = "top";
@@ -1709,10 +1709,10 @@
   }
 
   function fileName() {
-    if (!curOpts) return "feeling-lucky.png";
-    if (curOpts.mode === "licence") return "feeling-lucky-licence.png";
-    if (curOpts.mode === "haul") return "feeling-lucky-haul.png";
-    return "feeling-lucky-" + slug(curOpts.card && curOpts.card.t) + "-" + curFmt + ".png";
+    if (!curOpts) return "try-catch.png";
+    if (curOpts.mode === "licence") return "try-catch-licence.png";
+    if (curOpts.mode === "haul") return "try-catch-haul.png";
+    return "try-catch-" + slug(curOpts.card && curOpts.card.t) + "-" + curFmt + ".png";
   }
 
   function syncFmtUI() {
@@ -2004,7 +2004,7 @@
         var file = new File([blob], name, { type: "image/png" });
         if (navigator.canShare({ files: [file] })) {
           navigator.share({
-            title: "Feeling Lucky",
+            title: "Try Catch",
             text: curOpts.mode === "licence" ? "My Fishing Licence" : curOpts.mode === "haul" ? "My ten-pull haul" : curOpts.card.t,
             files: [file]
           }).then(function () {
