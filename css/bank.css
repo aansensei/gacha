@@ -1,0 +1,20 @@
+/* The bank, the album and the single card view of the gacha page. Colours and buttons come from gacha.css. */
+.cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.look::backdrop { background: rgba(4, 40, 78, .62); }
+#album { width: min(980px, calc(100vw - 24px)); }
+.bank .tag { margin-bottom: 10px; }
+.bank-line { margin: 0 0 16px; }
+.bank dl { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; margin: 0 0 22px; }
+.bank dl div { display: flex; flex-direction: column; padding: 10px 0; border-top: 2.5px solid var(--ink); }
+.bank dt { font-size: 15px; } .bank dd { margin: 0; font: 400 21px/1.25 "Dela Gothic One", sans-serif; font-variant-numeric: tabular-nums; }
+.bank-actions { display: flex; flex-wrap: wrap; gap: 14px; }
+.bank .pull { flex: 1 1 200px; background: #8be9f7; } .bank .pull-ten { background: #ffd84d; }
+.log { list-style: none; margin: 0 0 22px; padding: 0; }
+.log li { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1.5px solid #bfe0ee; }
+.coin { position: fixed; z-index: 9; width: 30px; pointer-events: none; animation: coin 1s cubic-bezier(.2, .7, .5, 1) both; }
+.cards { grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); clear: both; padding: 8px 6px 4px; }
+.cards button.locked { background: #d5e6ef; box-shadow: 0 0 0 3px #a9c3d2; } .locked .mini-art { filter: brightness(0) opacity(.28); } .locked b { color: #48667c; } .locked .card-stars svg { fill: #b3c6d1; stroke: #7e98a8; }
+.look { padding: 26px; border: 0; background: transparent; overflow: visible; perspective: 1300px; }
+.look form { margin-top: 26px; text-align: center; }
+@keyframes coin { 60% { opacity: 1; } to { transform: translate(var(--x), var(--y)) rotate(var(--r)); opacity: 0; } }
+@media (max-width: 760px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

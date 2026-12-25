@@ -1,0 +1,69 @@
+/* The pointer of the main site. The browser draws these pictures as its own cursor, so no script is involved.
+   Every rule ends with a system cursor, which the browser shows when a picture is missing or not supported.
+   Never write "none" as a cursor here: it is the one value that can leave a visitor without a pointer.
+   To change the look, edit _scripts/build_cursor.py, run it, then raise the ?v= number in _includes/cursor.html. */
+
+/* Night, and the pages without a day mode. The order matters: resting, over text that can be selected, over anything that can be clicked. */
+body,
+body * {
+  cursor: url(../images/cursor/rest-night.png) 2 2, default !important;
+  cursor: image-set(url(../images/cursor/rest-night.png) 1x, url(../images/cursor/rest-night@2x.png) 2x) 2 2, default !important;
+}
+
+body :where(.page__content) :where(p, li, h1, h2, h3, h4, blockquote, td, th, pre, figcaption),
+body :where(.page__content) :where(p, li, h1, h2, h3, h4, blockquote, td, th, pre, figcaption) *,
+body :where(input, textarea) {
+  cursor: url(../images/cursor/text-night.png) 16 16, text !important;
+  cursor: image-set(url(../images/cursor/text-night.png) 1x, url(../images/cursor/text-night@2x.png) 2x) 16 16, text !important;
+}
+
+body :where(.gh-side, .blog-end, .an-toc, .no_toc),
+body :where(.gh-side, .blog-end, .an-toc, .no_toc) * {
+  cursor: url(../images/cursor/rest-night.png) 2 2, default !important;
+  cursor: image-set(url(../images/cursor/rest-night.png) 1x, url(../images/cursor/rest-night@2x.png) 2x) 2 2, default !important;
+}
+
+body :where(a, button, label, select, summary, [role="button"], [onclick], [type="submit"], [type="button"], [type="range"], [type="checkbox"], [type="radio"], .tech-tag, .home-project-card, .hpc-hit, .song-card, .book-container, .gh-canvas),
+body :where(a, button, label, select, summary, [role="button"], [onclick], [type="submit"], [type="button"], [type="range"], [type="checkbox"], [type="radio"], .tech-tag, .home-project-card, .hpc-hit, .song-card, .book-container, .gh-canvas) * {
+  cursor: url(../images/cursor/link-night.png) 2 2, pointer !important;
+  cursor: image-set(url(../images/cursor/link-night.png) 1x, url(../images/cursor/link-night@2x.png) 2x) 2 2, pointer !important;
+}
+
+/* Day. The order matters: resting, over text that can be selected, over anything that can be clicked. */
+body.an-day-mode,
+body.an-day-mode * {
+  cursor: url(../images/cursor/rest-day.png) 2 2, default !important;
+  cursor: image-set(url(../images/cursor/rest-day.png) 1x, url(../images/cursor/rest-day@2x.png) 2x) 2 2, default !important;
+}
+
+body.an-day-mode :where(.page__content) :where(p, li, h1, h2, h3, h4, blockquote, td, th, pre, figcaption),
+body.an-day-mode :where(.page__content) :where(p, li, h1, h2, h3, h4, blockquote, td, th, pre, figcaption) *,
+body.an-day-mode :where(input, textarea) {
+  cursor: url(../images/cursor/text-day.png) 16 16, text !important;
+  cursor: image-set(url(../images/cursor/text-day.png) 1x, url(../images/cursor/text-day@2x.png) 2x) 16 16, text !important;
+}
+
+body.an-day-mode :where(.gh-side, .blog-end, .an-toc, .no_toc),
+body.an-day-mode :where(.gh-side, .blog-end, .an-toc, .no_toc) * {
+  cursor: url(../images/cursor/rest-day.png) 2 2, default !important;
+  cursor: image-set(url(../images/cursor/rest-day.png) 1x, url(../images/cursor/rest-day@2x.png) 2x) 2 2, default !important;
+}
+
+body.an-day-mode :where(a, button, label, select, summary, [role="button"], [onclick], [type="submit"], [type="button"], [type="range"], [type="checkbox"], [type="radio"], .tech-tag, .home-project-card, .hpc-hit, .song-card, .book-container, .gh-canvas),
+body.an-day-mode :where(a, button, label, select, summary, [role="button"], [onclick], [type="submit"], [type="button"], [type="range"], [type="checkbox"], [type="radio"], .tech-tag, .home-project-card, .hpc-hit, .song-card, .book-container, .gh-canvas) * {
+  cursor: url(../images/cursor/link-day.png) 2 2, pointer !important;
+  cursor: image-set(url(../images/cursor/link-day.png) 1x, url(../images/cursor/link-day@2x.png) 2x) 2 2, pointer !important;
+}
+
+/* the glitter and the opening petals of cursor.js */
+#an-dust { position: fixed; top: 0; left: 0; image-rendering: pixelated; pointer-events: none; z-index: 9999997; }
+
+#an-bloom { position: fixed; top: 0; left: 0; width: 0; height: 0; pointer-events: none; z-index: 9999998; }
+#an-bloom i { position: absolute; width: 0; height: 0; }
+#an-bloom svg { position: absolute; left: -6px; top: -14px; width: 12px; height: 15px; overflow: visible; transform-origin: 6px 14px; }
+#an-bloom path { fill: #ff9cc0; stroke: #f3cf62; stroke-width: 1; }
+#an-bloom b { position: absolute; left: -34px; top: -34px; width: 68px; height: 68px; box-sizing: border-box; border: 1.5px solid #f3cf62; border-radius: 50%; }
+body.an-day-mode #an-bloom path { fill: #ff8fb0; stroke: #fff; }
+body.an-day-mode #an-bloom b { border-color: #ea5f8b; }
+
+@media print { #an-dust, #an-bloom { display: none; } }
