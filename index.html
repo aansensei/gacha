@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,700;1,800&family=M+PLUS+1p:wght@500;800;900&display=swap">
 <link rel="stylesheet" href="css/cursor.css?v=3">
-<link rel="stylesheet" href="css/gacha.css?v=4">
+<link rel="stylesheet" href="css/gacha.css?v=5">
 <link rel="stylesheet" href="css/bank.css?v=4">
 </head>
 <body>
@@ -27,7 +27,7 @@
 
 <header class="bar">
 <a class="key back" href="/"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 3 2 8l5 5M2.5 8H14"/></svg><span id="backName">Back to Home</span></a>
-<button type="button" class="key sound" id="sound" aria-pressed="false" hidden>Sound off</button>
+<button type="button" class="key sound" id="sound" aria-pressed="true" hidden>Sound on</button>
 <button type="button" class="key purse" id="openBank" aria-label="Open the bank"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#gem"/></svg><b id="gems">0</b><i aria-hidden="true">+</i></button>
 </header>
 
@@ -38,7 +38,7 @@
 <h1><span>The Fish,</span> <span>Ascended</span></h1>
 <p class="rank slab"><b data-t="UR">UR</b><span id="hello"></span></p>
 <div class="depth slab" id="depth"><span class="depth-line" aria-hidden="true"><i class="depth-bob"><b id="depthText"></b></i><svg class="depth-goal" viewBox="0 0 46 26"><path d="M1 13C8 3 22 1 32 11L44 3C41 10 41 16 44 23L32 15C22 25 8 23 1 13Z"/></svg></span><p id="pity"></p></div>
-<div class="links"><button type="button" class="key" id="openAlbum">Album<span id="albumCount"></span></button><button type="button" class="key" id="openRates">Rates<span>all true</span></button></div>
+<div class="links"><button type="button" class="key" id="openAlbum">Album<span id="albumCount"></span></button><button type="button" class="key" id="openRates">Rates<span>all true</span></button><button type="button" class="key wipe" id="openWipe" aria-label="Reset your progress"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.6-3.7M3.2 1.8v3.4h3.4"/></svg>Reset</button></div>
 </section>
 <div class="pulls">
 <button type="button" class="tank" data-pull="1">Pull x1</button>
@@ -289,12 +289,16 @@
 <table><tr><th data-t="UR">UR</th><td><b>0.6%</b> Half of them are the banner fish.</td></tr><tr><th>SSR</th><td><b>2.4%</b> Fish with statistics.</td></tr><tr><th>SR</th><td><b>12%</b> Fish with problems.</td></tr><tr><th>R</th><td><b>22%</b> Things, but special.</td></tr><tr><th>HN</th><td><b>29%</b> Things.</td></tr><tr><th>N</th><td><b>34%</b> We are sorry.</td></tr></table>
 <p>Every tenth pull in a row without SR gives you at least SR. After 73 pulls without UR the odds climb by 6 points a pull, and pull 90 always lands.</p><p>Some SSR first appear as SR, and some UR as SSR, and turn over in front of you. That is only theatre: the result is decided when you press Pull.</p><p>These are the real numbers in the code. The house does not cheat. It simply does not care.</p></dialog>
 
+<dialog class="sheet wipe-sheet" id="wipe" aria-labelledby="wipeTitle" aria-describedby="wipeText"><h2 id="wipeTitle">Start over?</h2>
+<p id="wipeText"></p>
+<div class="wipe-actions"><button type="button" class="key" id="wipeNo">Keep playing</button><button type="button" class="key wipe-yes" id="wipeYes">Reset everything</button></div></dialog>
+
 <svg class="defs" aria-hidden="true"><symbol id="gem" viewBox="0 0 24 24"><path d="M7 3h10l5 7-10 12L2 10z" fill="#39c6e6"/><path d="M7 3h10l-2 7H9z" fill="#d7fbff"/><path d="M2 10h7l3 12z" fill="#8be9f7"/><path d="M22 10h-7l-3 12z" fill="#1391c4"/></symbol><symbol id="star" viewBox="0 0 24 24" width="24" height="24"><path d="m12 2 3 6.7 7.2.7-5.5 4.8 1.7 7.2L12 17.6l-6.4 3.8 1.7-7.2L1.8 9.4 9 8.7z"/></symbol></svg>
-<script src="js/sound.js?v=2" defer></script>
+<script src="js/sound.js?v=3" defer></script>
 <script src="js/fish.js?v=2" defer></script>
 <script src="js/junk.js?v=2" defer></script>
 <script src="js/tips.js?v=1" defer></script>
-<script src="js/gacha.js?v=5" defer></script>
+<script src="js/gacha.js?v=6" defer></script>
 <script src="js/bank.js?v=3" defer></script>
 </body>
 </html>

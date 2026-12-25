@@ -92,6 +92,10 @@ h1 span + span { margin-left: .28em; }
 .depth-goal { position: absolute; left: 100%; bottom: -14px; width: 46px; margin-left: 8px; fill: var(--ink); animation: float 3s ease-in-out infinite; }
 .depth p { margin: 9px 0 0; font-weight: 800; font-size: 14.5px; }
 .links { display: flex; gap: 14px; margin: 16px 0 0 2px; }
+.links .wipe { padding: 0 18px; gap: 7px; color: var(--soft); } .wipe svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.wipe-sheet { width: min(470px, calc(100vw - 24px)); }
+.wipe-actions { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 24px; } .wipe-actions .key { flex: 1 1 160px; }
+.wipe-yes { --face: #ffdbe4; --side: #ef7f9d; color: #a3153f; } .wipe-yes:hover::before { background: #ffc6d5; }
 .links span { font: italic 700 19px/1 var(--num); color: var(--soft); }
 .plain, .close { --cut: 11px; min-height: 46px; padding: 0 30px; font-weight: 800; color: var(--ink); background: var(--mist); clip-path: var(--slant); }
 .hero { grid-area: 1 / 1 / 2 / 3; justify-self: end; align-self: center; position: relative; width: min(60%, 112vh, 1040px); aspect-ratio: 66 / 46; }
@@ -279,7 +283,7 @@ table { width: 100%; border-collapse: collapse; } th, td { padding: 10px 0; text
   h1 { font-size: clamp(42px, 14.6vw, 104px); -webkit-text-stroke-width: 7px; }
   .rank { max-width: none; margin: 12px 6px 0; padding: 9px 18px; gap: 12px; font-size: 14.5px; } .rank b { font-size: 46px; }
   .depth { max-width: none; margin: 9px 6px 0; padding: 30px 68px 7px 32px; } .depth p { margin-top: 7px; font-size: 13.5px; }
-  .links { margin: 10px 6px 0; gap: 12px; } .links .key { flex: 1; padding: 0 10px; }
+  .links { margin: 10px 6px 0; gap: 10px; } .links .key { flex: 1 1 auto; padding: 0 10px; } .links .wipe { flex: 0 1 auto; padding: 0 12px; } #openRates span { display: none; }
   .pulls { grid-area: 3 / 1; justify-self: stretch; gap: 16px; margin: 26px 6px 12px; } .tank { min-width: 0; min-height: 80px; padding: 6px 14px 8px 58px; } .pulls .tank { flex: 1; } .tank strong { font-size: 21px; } .tank-icon { width: 66px; left: -7px; top: -13px; } .tank-ten .tank-icon { width: 72px; top: -17px; } .cost { min-width: 88px; font-size: 18px; } .bubble { left: 4%; top: 0; font-size: 15px; }
   .own { font-size: 12px; white-space: nowrap; } .own span { display: none; }
   .stage .rings, .figure, .rays { left: 50%; top: 36%; } .stage .rings { width: 104vw; } .figure, .r3 .figure { width: 94vw; } .r1 .figure, .r2 .figure { width: 74vw; } .figure svg { max-height: 56vh; }

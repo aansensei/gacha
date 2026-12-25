@@ -8,12 +8,13 @@
   var loopLength = { sea: 24, reel: 2 };
   var root = new URL("../audio/", document.currentScript.src);
   var key = "an_gacha_sound";
-  var enabled = false, unlocked = false, ducked = false, depth = 0;
+  // Sound is on unless the visitor has turned it off. Browsers let it start with the first tap or key.
+  var enabled = true, unlocked = false, ducked = false, depth = 0;
   var ctx, master, filter, seaGain, limiter, ambient, loading = false;
   var buttons = document.getElementById("sound"), voices = new Set(), cache = new Map();
   var supportsOgg = false, retry = 0, waking = false;
   try {
-    enabled = localStorage.getItem(key) === "on";
+    enabled = localStorage.getItem(key) !== "off";
     supportsOgg = !!document.createElement("audio").canPlayType("audio/ogg; codecs=vorbis");
   } catch (_) {}
 

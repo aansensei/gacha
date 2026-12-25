@@ -442,6 +442,18 @@
 
   // Album and buttons.
   $("openRates").addEventListener("click", function () { $("rates").showModal(); });
+  // Reset removes the saved game and loads the page again, so every part of it starts from the beginning.
+  $("openWipe").addEventListener("click", function () {
+    var n = Object.keys(S.own).length;
+    $("wipeText").textContent = (n ? "Your " + num(n) + (n === 1 ? " card goes" : " cards go") + " back into the sea. " : "") + "Diamonds return to 1,600, and the pull counter and the bank records return to zero. This cannot be undone.";
+    $("wipe").showModal(); $("wipeNo").focus();
+  });
+  $("wipeNo").addEventListener("click", function () { $("wipe").close(); });
+  $("wipeYes").addEventListener("click", function () {
+    S = { g: 1600, taken: 0, p5: 0, p4: 0, own: {}, log: [], bust: 0 };
+    try { localStorage.removeItem(KEY); } catch (e) { /* nothing was saved */ }
+    location.reload();
+  });
   document.querySelectorAll("dialog").forEach(function (d) { if (d !== show) d.addEventListener("click", function (e) { if (e.target === d) d.close(); }); });
   document.querySelectorAll("[data-pull]").forEach(function (b) { b.addEventListener("click", function () { pull(+b.dataset.pull); }); });
   $("again").addEventListener("click", function (e) { e.stopPropagation(); pull(+this.dataset.n); }); $("done").addEventListener("click", function (e) { e.stopPropagation(); home(); });

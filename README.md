@@ -28,7 +28,7 @@ Ten pulls in a row always hold at least one SR. After 73 pulls without a UR the 
 - **A sea in one shader.** Sky, clouds, waves and the deep are a single WebGL fragment shader. Everything above it is canvas, SVG and CSS.
 - **A bank of free diamonds.** It approves everybody.
 - **An album** with filters, search and sorting in both directions. It only draws the cards on the screen.
-- **Sound made by code.** Every effect comes out of `tools/make_sounds.py`. It is off until you turn it on.
+- **Sound made by code.** Every effect comes out of `tools/make_sounds.py`. It is on from the first tap, and one button turns it off.
 - **No framework, no build step, no tracking.** Your cards and diamonds stay in your own browser.
 
 It works with a mouse, a finger or a keyboard, on a phone held upright or on a wide screen, and it calms down for visitors who prefer less motion.
