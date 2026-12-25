@@ -7,18 +7,28 @@
     "awake", "breach", "cutin", "flip", "stamp", "reveal-low", "reveal-sr",
     "reveal-ssr", "reveal-ur", "coins", "press", "hover", "cast", "cast-ten",
     "open", "close", "filter", "turn", "new", "land", "haul", "denied",
-    "count", "approve", "bankrupt", "poke-1", "poke-2", "poke-3", "milestone", "skip"
+    "count", "approve", "bankrupt", "poke-1", "poke-2", "poke-3", "milestone", "skip",
+    "paper-in", "pencil", "pencil-dot", "wipe-paper", "scribble", "peel", "bend",
+    "squash", "paint", "round", "hook-in", "hook-catch", "bait-burst",
+    "frame", "print", "seal", "shutter", "send", "badge"
   ];
-  var loopLength = { sea: 24, reel: 2, theme: 48 };
+  var stars = ["star-gradient-descent", "star-cold-start", "star-fish-ascended", "star-ground-truth"];
+  var loopLength = { sea: 24, reel: 2, theme: 48, pencil: 2.4, "bait-loop": 16 };
   var root = new URL("../audio/", document.currentScript.src);
   var keyFx = "an_gacha_sound", keyMusic = "an_gacha_music";
   var fxOn = true, musicOn = true, gestured = false, ducked = false, voided = false, depth = 0;
   var ctx, master, filter, seaGain, musicGain, limiter, ambient = null;
-  var voices = new Set(), cache = new Map(), button = document.getElementById("sound");
+  var voices = new Set(), cache = new Map(), decodedAssets = new Map(), button = document.getElementById("sound");
   var loadingFx = null, fxReady = false, pendingMusic = null;
-  var themeVoice = null, themeOffset = 0, musicResumeAt = 0, themeVolume = .48;
+  var themeVoice = null, tuneName = "theme", musicOffsets = { theme: 0, "bait-loop": 0 };
+  var musicResumeAt = 0, musicFadeSeconds = 1.5, themeVolume = .48, musicAssets = null;
+  var warmNames = new Set(), warmTasks = new Map();
   var retry = 0, waking = false, parking = 0, supportsOgg = false;
   var lastHover = -Infinity, lastCount = -Infinity, filterIdx = 0;
+  var paperReady = null, paperFallback = null;
+  // The compact PCM copy of the generated paper cue covers the first cold gesture.
+  var paperPCM = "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";
+  var paperScale = 0.15654399991035461;
 
   try {
     var savedFx = localStorage.getItem(keyFx), savedMusic = localStorage.getItem(keyMusic);
@@ -74,7 +84,7 @@
       limiter = ctx.createDynamicsCompressor();
       master.gain.value = .88;
       seaGain.gain.value = 0;
-      musicGain.gain.value = 0;
+      musicGain.gain.value = 1;
       filter.type = "lowpass";
       filter.Q.value = .12;
       filter.frequency.value = 20000 * Math.pow(700 / 20000, depth);
@@ -124,7 +134,8 @@
     });
   }
 
-  function wanted(name) { return name === "theme" ? musicOn : fxOn; }
+  function isTune(name) { return name === "theme" || name === "bait-loop"; }
+  function wanted(name) { return isTune(name) ? musicOn : fxOn; }
   function load(name) {
     if (cache.has(name)) return cache.get(name);
     if (!ctx || !gestured || !wanted(name) || document.hidden) return Promise.resolve(null);
@@ -142,6 +153,8 @@
       }).catch(function () { return attempt(i + 1); });
     }
     var req = attempt(0).then(function (asset) {
+      if (asset) decodedAssets.set(name, asset);
+      if (name === "paper-in" && asset) paperReady = asset;
       if (!asset && cancelled && cache.get(name) === req) cache.delete(name);
       return asset;
     });
@@ -150,17 +163,29 @@
   }
 
   function preloadFx() {
-    if (!fxOn || fxReady || loadingFx || !gestured || document.hidden) return;
-    var first = ["tap", "dive", "bite", "sea"];
+    if (loadingFx) return loadingFx;
+    if (!fxOn || fxReady || !gestured || document.hidden) return Promise.resolve();
+    var first = ["tap", "dive", "bite", "sea", "paper-in", "pencil-dot", "pencil"];
     loadingFx = Promise.all(first.map(load)).then(function () {
-      if (!fxOn || document.hidden) return;
-      return Promise.all(names.map(load));
+      // Small batches keep the first gesture and the desk cues responsive on slow connections.
+      var chain = Promise.resolve();
+      for (var i = 0; i < names.length; i += 6) {
+        (function (batch) {
+          chain = chain.then(function () {
+            if (!fxOn || document.hidden) return;
+            return Promise.all(batch.map(load));
+          });
+        })(names.slice(i,i+6));
+      }
+      return chain;
     }).then(function () {
       loadingFx = null;
       fxReady = names.every(function (n) { return cache.has(n); });
       if (fxOn && !document.hidden && !fxReady) preloadFx();
       ensureTheme();
+      flushWarm();
     }).catch(function () { loadingFx = null; });
+    return loadingFx;
   }
 
   function loopBounds(asset, name) {
@@ -171,52 +196,82 @@
   }
 
   function dispose(v) {
-    voices.delete(v);
+    if (!voices.delete(v)) return;
     if (v.source) try { v.source.disconnect(); v.gain.disconnect(); } catch (_) {}
     if (ambient === v.handle) ambient = null;
-    if (!themeVoice && !pendingMusic && musicOn && !ducked) ensureTheme();
+    if (themeVoice === v) themeVoice = null;
+    if (musicOn && !ducked) Promise.resolve().then(ensureTheme);
   }
 
-  function stop(v, immediate) {
-    if (!v || v.stopped) {
-      if (immediate && v) {
-        try { if (v.source) v.source.stop(ctx.currentTime); } catch (_) {}
-        dispose(v);
-      }
-      return;
-    }
+  function stop(v, immediate, seconds) {
+    if (!v || !voices.has(v)) return;
+    if (isTune(v.name)) { stopMusic(v, immediate ? 0 : seconds); return; }
+    if (v.stopped && !immediate) return;
     v.stopped = true;
     if (!v.source) { dispose(v); return; }
     var now = ctx.currentTime;
+    var fade = seconds == null ? .04 : Math.max(0, Math.min(2, Number(seconds) || 0));
     try {
-      if (immediate || v.when > now) {
+      if (immediate || v.when > now || !fade) {
         v.source.stop(now);
-        dispose(v);
+        if (immediate || v.when > now) dispose(v);
       } else {
-        ramp(v.gain.gain, 0, .04, false);
-        v.source.stop(now + .04);
+        ramp(v.gain.gain, 0, fade, false);
+        v.source.stop(now + fade);
       }
     } catch (_) { dispose(v); }
   }
 
-  function lowPriority(name) { return name === "hover" || name === "count"; }
+  function lowPriority(name) { return name === "hover" || name === "count" || name === "pencil" || isTune(name); }
   function reserve(name) {
     if (lowPriority(name) && voices.size >= 22) return false;
     if (voices.size >= 24) {
-      var old = Array.from(voices).find(function (v) { return lowPriority(v.name); });
-      if (old) stop(old, true);
+      var old = Array.from(voices).find(function (v) { return v.stopped || v.name === "hover" || v.name === "count" || v.name === "pencil"; });
+      if (!old) old = Array.from(voices).find(function (v) { return isTune(v.name); });
+      if (old) { stop(old, true); dispose(old); }
     }
     return voices.size < 24;
   }
 
+  function warm(name) {
+    if (stars.indexOf(name) < 0) return Promise.resolve(false);
+    warmNames.add(name);
+    if (!ctx || !fxOn || !gestured || document.hidden) return Promise.resolve(false);
+    if (warmTasks.has(name)) return warmTasks.get(name);
+    var work = preloadFx().then(function () {
+      if (musicOn) return preloadMusic();
+    }).then(function () {
+      if (!fxOn || document.hidden) return false;
+      return load(name).then(function (asset) { return !!asset; });
+    }).finally(function () { warmTasks.delete(name); });
+    warmTasks.set(name, work);
+    return work;
+  }
+
+  function flushWarm() {
+    if (fxReady && fxOn && !document.hidden) warmNames.forEach(function (name) { if (!cache.has(name)) warm(name); });
+  }
+
+  function coldPaper() {
+    if (paperFallback) return paperFallback;
+    var bytes = atob(paperPCM), buffer = ctx.createBuffer(1, bytes.length, 16000), data = buffer.getChannelData(0);
+    for (var i = 0; i < bytes.length; i++) {
+      var n = bytes.charCodeAt(i);
+      data[i] = (n > 127 ? n - 256 : n) * paperScale / 127;
+    }
+    return (paperFallback = { buffer: buffer, ext: "pcm" });
+  }
+
   function play(name, volume, option) {
     try {
-      if (name === "theme") {
+      if (isTune(name)) {
         if (!musicOn || !gestured) return null;
+        tune(name === "bait-loop" ? "bait" : "home");
         ensureTheme();
-        return themeVoice ? themeVoice.handle : null;
+        return themeVoice && themeVoice.name === name ? themeVoice.handle : null;
       }
-      if (!Ctx || !ctx || !gestured || !fxOn || document.hidden || names.indexOf(name) < 0) return null;
+      if (!Ctx || !ctx || !gestured || !fxOn || document.hidden || (names.indexOf(name) < 0 && stars.indexOf(name) < 0)) return null;
+      if (stars.indexOf(name) >= 0 && !cache.has(name)) return null;
       var nowMs = performance.now();
       if (name === "hover" && nowMs - lastHover < 125) return null;
       if (name === "count" && nowMs - lastCount < 1000 / 14) return null;
@@ -233,19 +288,33 @@
       vol = Number.isFinite(vol) ? Math.max(0, Math.min(2, vol)) : 1;
       rate = Number.isFinite(rate) && rate > 0 ? Math.min(4, Math.max(.25, rate)) : 1;
       delay = Number.isFinite(delay) ? Math.max(0, delay) : 0;
-      var v = { name: name, stopped: false, source: null, gain: null, when: ctx.currentTime + delay };
-      v.handle = { stop: function () { try { stop(v, false); } catch (_) {} } };
+      var v = { name: name, stopped: false, source: null, gain: null, when: ctx.currentTime + delay, volume: vol, rate: rate };
+      v.handle = {
+        stop: function (seconds) { try { stop(v, false, seconds); } catch (_) {} },
+        level: function (value) {
+          if (v.stopped || !voices.has(v)) return false;
+          v.volume = Math.max(0, Math.min(2, Number(value) || 0));
+          if (v.gain) ramp(v.gain.gain, v.volume, .035, false);
+          return true;
+        },
+        rate: function (value) {
+          if (v.stopped || !voices.has(v)) return false;
+          v.rate = Math.max(.25, Math.min(4, Number(value) || 1));
+          if (v.source) ramp(v.source.playbackRate, v.rate, .045, false);
+          return true;
+        }
+      };
       voices.add(v);
-      load(name).then(function (asset) {
+      function startAsset(asset) {
         if (!asset || v.stopped || !fxOn || document.hidden || (!opts.loop && performance.now() - nowMs > delay * 1000 + 750)) {
           dispose(v); return;
         }
         var source = ctx.createBufferSource(), gain = ctx.createGain();
         v.source = source; v.gain = gain;
         source.buffer = asset.buffer;
-        source.playbackRate.value = rate;
+        source.playbackRate.value = v.rate;
         source.loop = !!opts.loop;
-        var offset = 0;
+        var offset = Math.max(0, Math.min(asset.buffer.duration - .001, Number(opts.offset) || 0));
         if (source.loop && loopLength[name]) {
           var bounds = loopBounds(asset,name);
           source.loopStart = bounds.start;
@@ -253,68 +322,114 @@
           offset = bounds.start;
         }
         v.when = Math.max(ctx.currentTime, v.when);
-        gain.gain.value = vol;
+        gain.gain.value = v.volume;
+        if (offset > 0 && !source.loop) {
+          gain.gain.setValueAtTime(0, v.when);
+          gain.gain.linearRampToValueAtTime(v.volume, v.when + .003);
+        }
+        if (name === "pencil") {
+          gain.gain.setValueAtTime(0, v.when);
+          gain.gain.linearRampToValueAtTime(v.volume, v.when + .035);
+        }
         if (name === "sea") {
           gain.gain.setValueAtTime(0,v.when);
-          gain.gain.linearRampToValueAtTime(vol,v.when+.22);
+          gain.gain.linearRampToValueAtTime(v.volume,v.when+.22);
         }
         source.connect(gain);
         gain.connect(name === "sea" ? seaGain : filter);
         source.onended = function () { dispose(v); };
         source.start(v.when, offset);
-      }).catch(function () { dispose(v); });
+        if (!source.loop && (Number.isFinite(opts.duration) || Number.isFinite(opts.end))) {
+          var duration = (Math.min(asset.buffer.duration, Number.isFinite(opts.end) ? opts.end : asset.buffer.duration) - offset) / v.rate;
+          if (Number.isFinite(opts.duration)) duration = Math.min(duration, opts.duration);
+          duration = Math.max(.001, duration);
+          var end = v.when + duration;
+          gain.gain.setValueAtTime(v.volume, Math.max(v.when, end - .012));
+          gain.gain.linearRampToValueAtTime(0, end);
+          source.stop(end);
+        }
+      }
+      if (name === "paper-in" || decodedAssets.has(name)) {
+        try {
+          if (name === "paper-in") { load(name); startAsset(paperReady || coldPaper()); }
+          else startAsset(decodedAssets.get(name));
+        } catch (_) { dispose(v); }
+      } else load(name).then(startAsset).catch(function () { dispose(v); });
       return v.handle;
     } catch (_) { return null; }
   }
 
-  function themeEnded(v) {
-    if (v.stopAt != null) themeOffset = (v.offset + Math.max(0,v.stopAt-v.when)) % loopLength.theme;
-    dispose(v);
-    if (themeVoice === v) themeVoice = null;
-    ensureTheme();
-  }
-
-  function stopTheme(seconds) {
-    var v = themeVoice;
-    if (!v || !ctx) return;
+  function stopMusic(v, seconds) {
+    if (!v || !voices.has(v)) return;
     var now = ctx.currentTime;
+    seconds = seconds == null ? .04 : Math.max(0, seconds);
     var stopAt = v.when > now ? now : now + seconds;
     if (v.stopAt != null && v.stopAt <= stopAt) return;
     v.stopAt = stopAt;
+    musicOffsets[v.name] = (v.offset + Math.max(0, stopAt - v.when)) % loopLength[v.name];
     try {
-      ramp(musicGain.gain, 0, Math.max(0,stopAt-now), false);
+      ramp(v.gain.gain, 0, Math.max(0, stopAt - now), false);
       v.source.stop(stopAt);
-    } catch (_) { themeEnded(v); }
+    } catch (_) { dispose(v); }
+  }
+
+  function stopTheme(seconds) {
+    Array.from(voices).forEach(function (v) {
+      if (isTune(v.name)) stopMusic(v, v.name === "bait-loop" && ducked ? Math.min(.12, seconds) : seconds);
+    });
+  }
+
+  function preloadMusic() {
+    if (!musicOn || !gestured || document.hidden || !ctx) return Promise.resolve();
+    if (musicAssets) return musicAssets;
+    musicAssets = load("theme").then(function () { return load("bait-loop"); }).finally(function () { musicAssets = null; });
+    return musicAssets;
   }
 
   function ensureTheme() {
-    if (!musicOn || ducked || !ctx || !gestured || document.hidden || ctx.state !== "running" || themeVoice || pendingMusic) return;
+    if (!musicOn || ducked || !ctx || !gestured || document.hidden || ctx.state !== "running") return;
     if (fxOn && !fxReady) { preloadFx(); return; }
-    pendingMusic = load("theme").then(function (asset) {
-      pendingMusic = null;
-      if (!asset || !musicOn || ducked || document.hidden || ctx.state !== "running" || themeVoice || (fxOn && !fxReady) || !reserve("theme")) return;
+    var name = tuneName;
+    if (themeVoice && themeVoice.name === name && themeVoice.stopAt == null) { preloadMusic(); return; }
+    if (pendingMusic === name) return;
+    pendingMusic = name;
+    var ready = name === "theme" ? load(name) : load("theme").then(function () { return load(name); });
+    ready.then(function (asset) {
+      if (pendingMusic === name) pendingMusic = null;
+      if (!asset || !musicOn || ducked || document.hidden || ctx.state !== "running" || name !== tuneName || (fxOn && !fxReady)) return;
+      if (themeVoice && themeVoice.name === name && themeVoice.stopAt == null) return;
+      var prior = themeVoice, crossing = prior && prior.stopAt == null && prior.name !== name;
+      var fading = Array.from(voices).filter(function (v) { return isTune(v.name) && v !== prior; });
+      fading.forEach(function (v) { stopMusic(v, .035); });
+      if (!reserve(name)) return;
       var source = ctx.createBufferSource(), gain = ctx.createGain();
-      var bounds = loopBounds(asset,"theme"), when = Math.max(ctx.currentTime,musicResumeAt);
-      source.buffer = asset.buffer;
-      source.loop = true;
-      source.loopStart = bounds.start;
-      source.loopEnd = bounds.end;
-      gain.gain.value = 1;
-      source.connect(gain);
-      gain.connect(musicGain);
-      var offset = themeOffset % (bounds.end-bounds.start);
-      var v = { name: "theme", source: source, gain: gain, when: when, offset: offset, stopAt: null };
-      v.handle = { stop: function () { stopTheme(.04); } };
-      themeVoice = v;
-      voices.add(v);
-      source.onended = function () { themeEnded(v); };
-      var now = ctx.currentTime;
-      hold(musicGain.gain,now);
-      musicGain.gain.setValueAtTime(0,now);
-      musicGain.gain.setValueAtTime(0,when);
-      musicGain.gain.linearRampToValueAtTime(themeVolume,when+1.5);
+      var bounds = loopBounds(asset,name), now = ctx.currentTime, when = Math.max(now,musicResumeAt);
+      source.buffer = asset.buffer; source.loop = true;
+      source.loopStart = bounds.start; source.loopEnd = bounds.end;
+      gain.gain.value = 0; source.connect(gain); gain.connect(musicGain);
+      var offset = musicOffsets[name] % (bounds.end-bounds.start);
+      var v = { name: name, source: source, gain: gain, when: when, offset: offset, stopAt: null };
+      v.handle = { stop: function (seconds) { stopMusic(v, seconds); } };
+      themeVoice = v; voices.add(v);
+      source.onended = function () { dispose(v); };
+      gain.gain.setValueAtTime(0,now); gain.gain.setValueAtTime(0,when);
+      gain.gain.linearRampToValueAtTime(name === "theme" ? themeVolume : .40, when + (crossing ? .6 : musicFadeSeconds));
       source.start(when,bounds.start+offset);
-    }).catch(function () { pendingMusic = null; });
+      if (crossing) stopMusic(prior,.6);
+      preloadMusic();
+    }).catch(function () { if (pendingMusic === name) pendingMusic = null; });
+  }
+
+  function tune(value) {
+    var next = value === "bait" ? "bait-loop" : "theme";
+    if (tuneName === next) return;
+    tuneName = next;
+    if (next === "bait-loop") musicOffsets[next] = 0;
+    if (!ducked) {
+      musicResumeAt = ctx ? ctx.currentTime : 0;
+      musicFadeSeconds = .6;
+      ensureTheme();
+    }
   }
 
   function enjoy() {
@@ -327,6 +442,7 @@
       preloadFx();
     }
     ensureTheme();
+    flushWarm();
   }
 
   function activate() {
@@ -355,14 +471,14 @@
     } catch (_) {}
     if (ctx && fxOn!==oldFx) {
       if (!fxOn) {
-        Array.from(voices).forEach(function (v) { if (v.name!=="theme") stop(v,false); });
+        Array.from(voices).forEach(function (v) { if (!isTune(v.name)) stop(v,false); });
         ambient=null;
         ramp(seaGain.gain,0,.04,false);
       } else ramp(seaGain.gain,seaLevel(),.10,true);
     }
     if (ctx && musicOn!==oldMusic) {
       if (!musicOn) stopTheme(.05);
-      else if (!ducked) musicResumeAt=ctx.currentTime;
+      else if (!ducked) { musicResumeAt=ctx.currentTime; musicFadeSeconds=1.5; }
     }
     if (anyOn()) activate(); else parkIfOff();
     if (fxOn!==oldFx || musicOn!==oldMusic) notify();
@@ -378,13 +494,19 @@
   function visibility() {
     if (!ctx || !gestured) return;
     if (document.hidden) {
+      Array.from(voices).forEach(function (v) { if (v.name === "pencil") stop(v,false); });
       clearTimeout(retry);
       try { Promise.resolve(ctx.suspend()).catch(function () {}); } catch (_) {}
-    } else if (anyOn()) wake(true);
+    } else if (anyOn()) {
+      if (tuneName === "bait-loop" && window.AnBait && !AnBait.isOpen()) tune("home");
+      wake(true);
+    }
   }
 
   window.AnSound = {
     play: play,
+    warm: warm,
+    tune: tune,
     fx: function (value) {
       if (arguments.length) setPreferences(value,musicOn);
       return fxOn;
@@ -403,6 +525,7 @@
           if (ducked) stopTheme(.5);
           else {
             musicResumeAt=ctx.currentTime+1;
+            musicFadeSeconds=1.5;
             ensureTheme();
           }
         } catch (_) {}

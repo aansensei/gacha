@@ -1692,7 +1692,7 @@
   var bakeVersion = 0;
   var bakedBlob = null;
   var saveViewUrl = "";
-  var printRaf = 0;
+  var printRaf = 0, printVoice = null;
   var printStart = 0;
   var printDone = true;
   var printTick = 0;
@@ -1857,6 +1857,8 @@
   }
 
   function stopPrint() {
+    if (printVoice) printVoice.stop(.08);
+    printVoice = null;
     if (printRaf) { cancelAnimationFrame(printRaf); printRaf = 0; }
     shareFrame.classList.remove("is-printing", "is-shaking");
   }
@@ -1864,6 +1866,7 @@
   function finishPrint() {
     if (printDone) return;
     stopPrint();
+    if (!sealed) { sealed = true; G.play("seal", 0.70, { delay: 0.08 }); }
     printDone = true;
     shareFrameNote.textContent = "Ready to save.";
     paintNow(1);
@@ -1881,6 +1884,7 @@
     }
     printDone = false;
     printStart = performance.now();
+    printVoice = G.play("print", 0.70);
     printTick = 0;
     stamped = false;
     sealed = false;
@@ -1892,18 +1896,18 @@
       paintNow(p);
       if (p < 0.78 && now - printTick > 145) {
         printTick = now;
-        G.play("count", 0.25);
+
       }
       if (!stamped && p >= 0.8) {
         stamped = true;
-        G.play("stamp", 0.85);
+
         shareFrame.classList.remove("is-shaking");
         void shareFrame.offsetWidth;
         shareFrame.classList.add("is-shaking");
       }
-      if (!sealed && p >= 0.9) {
+      if (!sealed && p >= 0.88) {
         sealed = true;
-        G.play("milestone", 0.8);
+        G.play("seal", 0.70);
       }
       if (p < 1) {
         printRaf = requestAnimationFrame(step);
@@ -1968,7 +1972,6 @@
     link.click();
     document.body.removeChild(link);
     setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
-    G.play("approve", 0.72);
     if (isTouch) setMsg("Saved " + name + ". If your phone did not save it, try Share or press and hold the picture.", false);
     else setMsg("Saved " + name + ".", false);
   }
@@ -1977,12 +1980,11 @@
     if (savingLock || !isOpen) return;
     savingLock = true;
     setTimeout(function () { savingLock = false; }, 350);
-    G.play("press", 0.5);
+    G.play("shutter", 0.70);
     withBlob(function (blob) {
       if (!isOpen) return;
       if (!blob) { setMsg("Could not create the picture. Try again in a moment.", true); return; }
       if (isIOS) {
-        G.play("approve", 0.72);
         openSaveView(blob);
         return;
       }
@@ -2006,7 +2008,7 @@
             text: curOpts.mode === "licence" ? "My Fishing Licence" : curOpts.mode === "haul" ? "My ten-pull haul" : curOpts.card.t,
             files: [file]
           }).then(function () {
-            if (isOpen) { G.play("approve", 0.72); setMsg("Shared " + name + ".", false); }
+            if (isOpen) { G.play("send", 0.70); setMsg("Shared " + name + ".", false); }
           }).catch(function (err) {
             if (!isOpen) return;
             if (err && err.name === "AbortError") return;
@@ -2066,7 +2068,7 @@
     bakedBlob = null;
     closeSaveView();
     if (!dialog.open) {
-      G.play("open", 0.65);
+      G.play("frame", 0.70);
       dialog.showModal();
     }
     shareCanvas.setAttribute("aria-label", shareTitle.textContent + " preview");

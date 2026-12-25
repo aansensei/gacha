@@ -19,26 +19,15 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,700;1,800&family=M+PLUS+1p:wght@500;800;900&display=swap">
 <link rel="stylesheet" href="css/cursor.css?v=3">
-<link rel="stylesheet" href="css/gacha.css?v=13">
+<link rel="stylesheet" href="css/gacha.css?v=14">
+<link rel="stylesheet" href="css/intro.css?v=3">
 <link rel="stylesheet" href="css/bait.css?v=1">
 <link rel="stylesheet" href="css/bank.css?v=9">
 <link rel="stylesheet" href="css/share.css?v=2">
 </head>
 <body>
 <canvas id="world" aria-hidden="true"></canvas>
-<div class="intro" id="intro" aria-hidden="true" hidden>
-<svg class="intro-art" viewBox="0 0 240 160">
-<ellipse class="intro-ring intro-ring-a" cx="120" cy="108" rx="18" ry="6"/>
-<ellipse class="intro-ring intro-ring-b" cx="120" cy="108" rx="18" ry="6"/>
-<g class="intro-bob">
-<path d="M120 12v72" stroke="#16325c" stroke-width="3" stroke-linecap="round"/>
-<path d="M120 76a16 16 0 0 1 16 16h-32a16 16 0 0 1 16-16Z" fill="#ff5f8f" stroke="#16325c" stroke-width="3.5" stroke-linejoin="round"/>
-<path d="M120 108a16 16 0 0 1-16-16h32a16 16 0 0 1-16 16Z" fill="#fff" stroke="#16325c" stroke-width="3.5" stroke-linejoin="round"/>
-<path d="M120 108v14" stroke="#16325c" stroke-width="3" stroke-linecap="round"/>
-<path d="M111 85c1.5-4 4-6 7-7" stroke="#fff" stroke-width="2.5" stroke-linecap="round" fill="none"/>
-</g>
-</svg>
-</div>
+<div class="intro" id="intro" hidden></div>
 
 <header class="bar">
 <a class="key back" href="/"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 3 2 8l5 5M2.5 8H14"/></svg><span id="backName">Back to Home</span></a>
@@ -330,13 +319,14 @@
 <div class="wipe-actions"><button type="button" class="key" id="shortNo">Maybe later</button><button type="button" class="key short-go" id="shortGo">Open the Bank</button></div></dialog>
 
 <svg class="defs" aria-hidden="true"><symbol id="gem" viewBox="0 0 24 24"><path d="M7 3h10l5 7-10 12L2 10z" fill="#39c6e6"/><path d="M7 3h10l-2 7H9z" fill="#d7fbff"/><path d="M2 10h7l3 12z" fill="#8be9f7"/><path d="M22 10h-7l-3 12z" fill="#1391c4"/></symbol><symbol id="star" viewBox="0 0 24 24" width="24" height="24"><path d="m12 2 3 6.7 7.2.7-5.5 4.8 1.7 7.2L12 17.6l-6.4 3.8 1.7-7.2L1.8 9.4 9 8.7z"/></symbol></svg>
-<script src="js/sound.js?v=3" defer></script>
+<script src="js/sound.js?v=4" defer></script>
 <script src="js/fish.js?v=3" defer></script>
 <script src="js/junk.js?v=5" defer></script>
 <script src="js/tips.js?v=3" defer></script>
-<script src="js/bait.js?v=3" defer></script>
-<script src="js/gacha.js?v=14" defer></script>
-<script src="js/share.js?v=4" defer></script>
+<script src="js/bait.js?v=4" defer></script>
+<script src="js/intro.js?v=5" defer></script>
+<script src="js/gacha.js?v=16" defer></script>
+<script src="js/share.js?v=5" defer></script>
 <script src="js/bank.js?v=9" defer></script>
 </body>
 </html>

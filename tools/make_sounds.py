@@ -1168,9 +1168,256 @@ def arc_stats(x,events):
             "widest_second":wide,"phone_hit_loss_db":hits}
 
 
+SOUND3 = {"paper-in":.45,"pencil":2.4,"pencil-dot":.09,"wipe-paper":.4,"scribble":.46,
+          "peel":.3,"bend":.5,"squash":.55,"paint":.5,"round":.35,"hook-in":.4,
+          "hook-catch":.25,"bait-burst":.35,"bait-loop":16,"frame":.4,"print":2.5,
+          "seal":.6,"shutter":.35,"send":.6,"badge":.5,"star-gradient-descent":3.0,
+          "star-cold-start":3.1,"star-fish-ascended":3.0,"star-ground-truth":3.2}
+SOUND3_LOOPS={"pencil","bait-loop"}
+SOUND3_STEREO={"bait-loop","print","star-gradient-descent","star-cold-start","star-fish-ascended","star-ground-truth"}
+
+
+def grain(d,rng,lo,hi,release=.09):
+    t=time(d)
+    return noise(d,rng,lo,hi)*shape(t,.001,release)
+
+
+def wood(d,rng,low=175):
+    t=time(d)
+    return sum(a*np.sin(phase(low*f*(.88+.12*np.exp(-t/.013)),t))*shape(t,.0008,dec)
+               for f,a,dec in [(1,.83,.06),(1.91,.35,.034),(3.17,.2,.018),(5.21,.11,.01)]) + .31*grain(d,rng,350,3600,.014)
+
+
+def creak(d,rng,low=110,high=700):
+    t=time(d); p=phase(low+(high-low)*(t/d)**1.7,t)
+    e=env_curve(t,.006,.09)*( .38+.62*np.sin(2*np.pi*(10*t+17*t*t))**2)
+    return e*(.24*np.sin(p)+.18*np.sin(2.03*p)+.08*np.sin(3.17*p)+.27*noise(d,rng,250,3000))
+
+
+def graphite(d,rng,periodic=False):
+    t=time(d); n=noise(d,rng,550,4600,periodic); soft=noise(d,rng,180,1150,periodic)
+    grit=(.58+.28*np.sin(2*np.pi*t*40/d)+.14*np.cos(2*np.pi*t*71/d))
+    return (.60*n+.40*soft)*grit
+
+
+def desk_cue(name,stage):
+    d=SOUND3[name]; t=time(d); rng=np.random.default_rng(17400+list(SOUND3).index(name)); y=np.zeros((len(t),2))
+    def put(x,at=0,g=1,pan=0):add(y,x,at,g,pan)
+    def rustle(length,g=1):
+        tt=time(length);return noise(length,rng,400,5900)*env_curve(tt,.012,.035)*(.4+.6*np.sin(np.pi*tt/length)**.6)*g
+    def wet(length):
+        tt=time(length);return (.55*splash(length,rng,.45)+.25*noise(length,rng,130,1000)*env_curve(tt,.004,.06))
+    if name=="paper-in":
+        put(rustle(.28),0,.60,-.12);put(wood(.18,rng,155),.27,.55)
+        for at,g in [(.30,.28),(.385,.20)]:put(wood(.062,rng,410),at,g)
+    elif name=="pencil":
+        g=graphite(d,rng,True); g*=.88+.12*np.sin(2*np.pi*t/d*3);put(g,0,.52)
+    elif name=="pencil-dot":
+        put(wood(.065,rng,530),0,.33);put(grain(.07,rng,950,4500,.018),0,.50)
+    elif name=="wipe-paper":
+        for at,g in [(0,.65),(.18,.53)]:
+            tt=time(.18);put(noise(.18,rng,220,2600)*env_curve(tt,.014,.047)*(.6+.4*np.sin(2*np.pi*35*tt)**2),at,g)
+        put(rustle(.15),.25,.16)
+    elif name=="scribble":
+        for i,at in enumerate(np.arange(0,.45,.040)):
+            put(graphite(.063,rng)*env_curve(time(.063),.002,.018),at,.43 if i%2 else .59)
+    elif name=="peel":
+        put(creak(.27,rng,150,450),0,.66);put(rustle(.22),.01,.23);put(wet(.10),.20,.29)
+    elif name=="bend":
+        put(creak(d,rng,95,480),0,.79);put(wood(.19,rng,225),.27,.23)
+    elif name=="squash":
+        put(wet(.16)*env_curve(time(.16),.008,.035),0,.61);put(creak(.16,rng,95,245),.06,.50)
+        # The round pop belongs to the ring at reference time 0.90 minus the squeeze start at 0.68.
+        put(wet(.30),.22,.86);put(wood(.12,rng,108),.22,.55);put(grain(.1,rng,350,1800,.04),.23,.18)
+    elif name=="paint":
+        put(wet(.28),0,.75)
+        for i in range(5):put(wet(.12),.06+i*.025,.25-i*.03,(-1)**i*.42)
+    elif name=="round":
+        put(wood(.20,rng,115),0,1.1);put(grain(.07,rng,250,1800,.016),0,.43)
+        for i,at in enumerate([.044,.09,.14,.19]):put(wood(.11,rng,355+i*34),at,.26/(1+i*.32))
+    elif name=="hook-in":
+        put(rustle(.31),0,.23);put(creak(.28,rng,480,1000),0,.20);put(bell(81,.24,.075,.35),.105,.22)
+    elif name=="hook-catch":
+        put(grain(.08,rng,1200,6100,.017),0,.45);put(wet(.18),0,.52);put(wood(.09,rng,280),.01,.25)
+    elif name=="bait-burst":
+        put(wet(d),0,.86);put(wood(.16,rng,115),0,.36)
+        for i,at in enumerate([.035,.075,.14]):put(bubble(.11,rng),at,.10-i*.02)
+        y=signal.sosfilt(signal.butter(2,1800,"lowpass",fs=FS,output="sos"),y,axis=0)
+    elif name=="frame":
+        put(rustle(.12),0,.23);put(wood(.27,rng,134),.085,.78);put(wood(.18,rng,220),.145,.29)
+    elif name=="print":
+        for j,at in enumerate(np.arange(0,1.95,.145)):
+            length=.138;tt=time(length);p=phase(245+75*np.sin(np.pi*tt/length),tt)
+            motor=(.35*np.sin(p)+.21*np.sin(2*p)+.20*noise(length,rng,420,3200))*env_curve(tt,.004,.018)
+            put(motor,at,.52,(-1)**j*.72);put(wood(.052,rng,290),at,.32,(-1)**j*.62)
+        for i in range(6):put(wood(.065,rng,155),2+i*.0375,.47-i*.026,(-1)**i*.34)
+        put(rustle(.18),2.24,.49);put(wood(.105,rng,340),2.39,.7)
+    elif name=="seal":
+        put(wet(.38),0,.47);put(creak(.32,rng,205,110),0,.40);put(wood(.27,rng,108),.18,.73);put(bell(74,.33,.22,.16),.24,.10)
+    elif name=="shutter":
+        put(wood(.07,rng,520),0,.53);put(grain(.06,rng,700,6200,.015),0,.82);put(grain(.09,rng,400,4900,.018),.075,.58)
+        for at in np.arange(.13,.31,.027):put(wood(.04,rng,490),at,.19)
+    elif name=="send":
+        put(rustle(.15),0,.47);put(wood(.115,rng,360),.16,.51);put(wet(.28),.29,.8)
+        put(bubble(.14,rng),.42,.22)
+    elif name=="badge":
+        put(rustle(.13),0,.30);put(wood(.12,rng,390),0,.45)
+        for i,n in enumerate([74,78,81]):put(celesta(n,.30,.16),.08+i*.095,.22)
+    if name=="pencil":
+        y-=y.mean(axis=0); return trim_seam(y,True)
+    if stage>=2:
+        # Keep tactile attacks legible without a piercing paper or metal band.
+        if name in {"pencil-dot","scribble","wipe-paper","peel","bend","hook-in","shutter","print"}:
+            y=signal.sosfilt(signal.butter(2,5300,"lowpass",fs=FS,output="sos"),y,axis=0)
+        if name=="squash":
+            put(wood(.12,rng,230),.22,.28)
+        if name in {"round","frame","hook-catch"}:put(wood(.13,rng,240),.012,.18)
+        if name=="paint":
+            for i in range(5):put(wood(.035,rng,290+i*21),.06+i*.025,.11-i*.009)
+    # A tiny room reflection keeps objects near the desk rather than in the cinematic hall.
+    y=cinema_space(y,.018 if stage>=2 else .045,0,0)
+    y=fade(y,.0008,.048 if stage>=3 and name=="scribble" else .022 if stage>=2 else .014); y-=env_curve(t,.002,.045 if stage>=3 and name=="scribble" else .02)[:,None]*y.sum(axis=0)/max(env_curve(t,.002,.045 if stage>=3 and name=="scribble" else .02).sum(),1)
+    return y
+
+
+def bait_tune(stage):
+    d=16; t=time(d);rng=np.random.default_rng(17803);y=np.zeros((len(t),2))
+    for j,(bassnote,third,fifth) in enumerate([(50,54,57),(47,54,59),(43,50,54),(45,52,57),(50,54,57),(47,54,59),(43,50,54),(45,49,57)]):
+        at=j*2
+        for i,n in enumerate([bassnote,fifth,third,fifth]):
+            add(y,koto(n+12,.85,rng),at+i*.5,.29 if i==0 else .18,(-1)**i*.38,True)
+            if i in (0,2):add(y,wood(.16,rng,220),at+i*.5,.045,(-1)**i*.31,True)
+    for i,n in enumerate(MOTIF[:5]):
+        length=1.36;tt=time(length);p=phase(freq(n-12)*(1+.003*np.sin(2*np.pi*4.4*tt)*(1-np.exp(-tt/.45))),tt)
+        wh=(np.sin(p)+.075*np.sin(2*p)+.032*noise(length,rng,650,2200))*env_curve(tt,.075,.36)
+        add(y,wh,1.1+i*1.45,.20 if stage>=2 else .27,-.17,True)
+    # The answer is a quiet plucked cadence with long rests and no extra lead melody.
+    for at,n in [(10.0,66),(11.5,64),(13.0,61),(14.5,57)]:add(y,koto(n,.95,rng),at,.26,.25,True)
+    y=cinema_space(y,.05,.01,0,True);y-=y.mean(axis=0)
+    y=trim_seam(y,False)
+    # A tiny boundary taper also controls MP3 decoder edge ringing at the quiet tune join.
+    return fade(y,.012,.012) if stage>=3 else y
+
+
+def star_cue(name,stage):
+    d=SOUND3[name];t=time(d);rng=np.random.default_rng(19310+list(SOUND3).index(name));L={k:np.zeros((len(t),2)) for k in ("sub","body","texture","tail")};sub,body,texture,tail=L.values()
+    def put(layer,x,at=0,g=1,pan=0):add(layer,x,at,g,pan)
+    if name=="star-gradient-descent":
+        put(sub,falling_sub(2.25,63,39,True),0,.65);put(texture,noise(d,rng,70,1100)*env_curve(t,.06,.6),0,.19,-.48)
+        tt=time(2.3); whale=np.sin(phase(132-50*np.sin(np.pi*tt/2.3)+7*np.sin(2*np.pi*.8*tt),tt));whale=(whale+.35*np.sin(phase(240-80*np.sin(np.pi*tt/2.3),tt)))*env_curve(tt,.22,.65)
+        put(body,whale,.15,.72,-.48);put(tail,living([45,52],2.08,rng,"choir",.35,.55),.23,.23)
+        for i,at in enumerate([.32,.89,1.34,1.70,1.98,2.21]):put(texture,celesta([69,73,76,81,85,88][i],.58,.29),at,.24+i*.015,-.7+i*.26)
+        put(texture,creak(.19,rng,1200,800),.47,.12,.28)
+    elif name=="star-cold-start":
+        put(sub,falling_sub(1.7,58,37,True),.32,.32);wind=noise(d,rng,190,4400)*env_curve(t,.1,.45);put(texture,wind,0,.16,-.72)
+        put(texture,noise(2.2,rng,210,1700)*env_curve(time(2.2),.22,.59),.15,.20,.73)
+        tt=time(1.2);put(body,(noise(1.2,rng,80,690)+.42*np.sin(phase(108-50*tt,tt)))*env_curve(tt,.16,.35),.35,.58)
+        for at,n in [(.42,81),(.71,78),(1.42,81),(1.69,78),(1.96,76),(2.21,73)]:put(body,celesta(n,.54,.23),at,.28,.12)
+        put(texture,noise(.42,rng,320,3300)*env_curve(time(.42),.05,.13),1.18,.16,.45)
+        put(tail,living([57,64],1.7,rng,"strings",.26,.45),1.18,.19)
+    elif name=="star-fish-ascended":
+        put(sub,falling_sub(1.35,68,40,True),.10,.74);put(texture,breath(.85,rng,True),0,.53,-.61);put(texture,splash(1.5,rng,1.2),.67,.62,.7)
+        put(body,living([50,57,62,66],1.8,rng,"brass",.16,.52),.58,.62)
+        put(tail,living([57,62,69],1.9,rng,"choir",.26,.45),.48,.39)
+        put(sub,falling_sub(.9,69,38),1.58,.88);put(body,impact_body(.85,rng,1.3),1.58,1.05);put(texture,splash(1.02,rng,1.1),1.60,.82,-.28)
+        put(texture,bubble(.16,rng),d-.19,.13,.22)
+    else:
+        put(sub,falling_sub(2.7,62,36,True),0,.54);put(body,living([45,52,57],2.7,rng,"strings",.11,.48),0,.56)
+        for i,at in enumerate(np.arange(.05,1.68,.09)):
+            tt=time(.20);put(texture,noise(.20,rng,340,5800)*env_curve(tt,.013,.07),at,.20,(-1)**i*.72)
+        for i,at in enumerate([.62,1.23,1.91]):
+            put(body,creak(.45,rng,135+i*45,390+i*30),at-.27,.37,(-1)**i*.64);put(body,impact_body(.28,rng,.88),at,.86);put(texture,bell(57+i*4,.35,.20,.35),at,.26)
+        put(texture,noise(.23,rng,500,3200)*env_curve(time(.23),.022,.06),2.43,.11,-.50)
+        put(tail,living([45,57,61],2.3,rng,"choir",.32,.52),.44,.33)
+    if stage>=2:
+        # Keep the characteristic detail and phone-range body above the deepest pressure.
+        if name=="star-gradient-descent":
+            put(body,creak(.23,rng,480,710),.48,.12,.35)
+            put(body,living([57],1.2,rng,"strings",.05,.52),0,.12)
+        if name=="star-cold-start":
+            put(texture,grain(.24,rng,700,2800,.09),1.26,.11,.37)
+            put(texture,noise(.37,rng,300,1250)*env_curve(time(.37),.012,.10),0,.13,-.45)
+        if name=="star-fish-ascended":put(body,wood(.38,rng,145),1.58,.33)
+        if name=="star-ground-truth":
+            for i,at in enumerate([.62,1.23,1.91]):put(body,wood(.22,rng,210+i*25),at,.34)
+    # The same three rooms as the UR fanfare supply depth, leaving a quiet A into D major.
+    y=sub+cinema_space(body+texture+tail,.10,.16,.22)
+    e=np.interp(t,[0,d-.84,d-.42,d],[1,1,.28,.015]) if stage>=2 else np.interp(t,[0,d-.6,d],[1,1,.07])
+    y*=e[:,None];put_tail=celesta(69,.84,.48)*env_curve(time(.84),.025,.07)
+    add(y,put_tail,d-.84,.19 if stage>=2 else .25,.05)
+    if name=="star-fish-ascended":add(y,bubble(.14,rng),d-.17,.14,.24)
+    y=fade(y,.001,.035);y-=env_curve(t,.002,.04)[:,None]*y.sum(axis=0)/max(env_curve(t,.002,.04).sum(),1)
+    return y
+
+
+def write_sound3(name,y):
+    # The new payload uses compact mono effects and stereo music or cinematic cues.
+    ac=2 if name in SOUND3_STEREO or name.startswith('preview-') else 1
+    br='64k' if name in {'bait-loop','preview-bait','preview-stars'} else '96k' if name.startswith('star-') else '64k' if ac==2 else '48k'
+    if ac==1:y=np.repeat(y.mean(axis=1,keepdims=True),2,axis=1)
+    paths=[OUT/(name+'.mp3')]+([OUT/(name+'.ogg')] if name in SOUND3_LOOPS else [])
+    with tempfile.TemporaryDirectory() as tmp:
+        wav=Path(tmp)/'master.wav';wav24(wav,y)
+        for path in paths:
+            codec=['-c:a','libmp3lame','-b:a',br] if path.suffix=='.mp3' else ['-c:a','libvorbis','-q:a','2']
+            run(['-i',wav,'-ac',ac,'-ar',44100,*codec,path])
+        highest=max(peak(decode(p)) for p in paths)
+        if highest>-1:
+            wav24(wav,y*10**((-1.2-highest)/20))
+            for path in paths:
+                codec=['-c:a','libmp3lame','-b:a',br] if path.suffix=='.mp3' else ['-c:a','libvorbis','-q:a','2']
+                run(['-i',wav,'-ac',ac,'-ar',44100,*codec,path])
+    return paths
+
+
+def sound3_render(stage):
+    tag=f'sound3-pass{stage}';rows=[];panels=[];seams={}
+    def check(name,paths):
+        for path in paths:rows.append(metrics(path));print(rows[-1],flush=True)
+        x=decode(paths[-1]);panel=plot(x,44100);png(QC/f'{tag}-{name}.png',panel);panels.append(panel)
+        if name in SOUND3_LOOPS:
+            seams[name]=loop_seam(x,44100);n=round(.15*44100);png(QC/f'{tag}-{name}-join.png',plot(np.concatenate([x[-n:],x[:n]]),44100,720,220))
+    for name in SOUND3:
+        y=bait_tune(stage) if name=='bait-loop' else star_cue(name,stage) if name.startswith('star-') else desk_cue(name,stage)
+        target=-30 if name=='bait-loop' else -19 if name.startswith('star-') else -31 if name=='pencil' else -29 if name=='pencil-dot' else -25 if name=='bait-burst' else -23
+        y=plain_master(y,target)
+        check(name,write_sound3(name,y))
+    if stage>=2:
+        def src(n):return sound_array(OUT/(n+('.ogg' if n in SOUND3_LOOPS else '.mp3')))
+        dur=6.25;base=2.71;scale=1.15/1.3;plunge=base+1.83
+        t=time(dur);mix=np.zeros((len(t),2));sea=sound_array(OUT/'sea.ogg')[:len(mix)]
+        duck=np.where(t<base,1,.42+.58*np.exp(-np.maximum(t-base,0)/.08));mix+=sea*duck[:,None]
+        for n,at,g in [('paper-in',0,.75),('pencil-dot',.55,.70),('pencil-dot',1.48,.70),('wipe-paper',1.80,.65),('scribble',2.25,.70)]:add(mix,src(n),at,g)
+        add(mix,fade(src('pencil')[:round(.8*FS)],.035,.06),.58,.55)
+        for n,u,g in [('peel',.10,.72),('bend',.28,.68),('squash',.68,.76),('paint',.74,.65),('round',.96,.75)]:
+            x=src(n)
+            if n=='squash':
+                add(mix,fade(signal.resample_poly(x[:round(.22*FS)],115,130,axis=0),.002,.008),base+u*scale,g)
+                add(mix,fade(signal.resample_poly(x[round(.22*FS):],115,130,axis=0),.003,.012),base+.9*scale,g)
+            else:add(mix,signal.resample_poly(x,115,130,axis=0),base+u*scale,g)
+        for n,h,g in [('hook-in',0,.65),('hook-catch',.30,.73),('cast',.58,.85)]:add(mix,src(n) if n!='cast' else sound_array(OUT/'cast.mp3'),base+1.15+.68*h,g)
+        add(mix,sound_array(OUT/'dive.mp3'),plunge,.8)
+        # The final plunge uses the game's camera-driven underwater filter and the music bypasses it.
+        k=np.clip((t-plunge-.23)/1.3,0,1);cam=np.where(k<.5,4*k**3,1-(-2*k+2)**3/2)*1.05-.05
+        cutoff=20000*(700/20000)**np.clip(cam*1.5,0,1);z=np.zeros_like(mix);state=np.zeros((1,2,2))
+        for i in range(0,len(mix),round(.015*FS)):
+            j=min(len(mix),i+round(.015*FS));sos=signal.butter(2,float(cutoff[(i+j-1)//2]),fs=FS,output='sos');z[i:j],state=signal.sosfilt(sos,mix[i:j],axis=0,zi=state)
+        home=sound_array(OUT/'theme.ogg')[6*FS:round(6.6*FS)];add(z,fade(home,.001,.6),0,.48)
+        tune=src('bait-loop')[:round((base+.12)*FS)];add(z,fade(tune,.6,.12),0,.40)
+        check('preview-bait',write_sound3('preview-bait',plain_master(fade(z*.88,.01,.14),-21)))
+        parts=[];ur=sound_array(OUT/'reveal-ur.mp3')*.90
+        for name in SOUND3:
+            if name.startswith('star-'):parts.extend([src(name),ur,np.zeros((round(.36*FS),2))])
+        check('preview-stars',write_sound3('preview-stars',plain_master(np.concatenate(parts[:-1]),-16)))
+    out=np.full((math.ceil(len(panels)/4)*184,4*366,3),[23,33,48],np.uint8)
+    for i,a in enumerate(panels):r,c=divmod(i,4);out[r*184:r*184+178,c*366:c*366+360]=a
+    png(QC/f'{tag}-atlas.png',out);(QC/f'{tag}-metrics.json').write_text(json.dumps(rows,indent=2));(QC/f'{tag}-seams.json').write_text(json.dumps(seams,indent=2))
+
+
+
 def new_main():
     p=argparse.ArgumentParser()
-    p.add_argument("--phase",choices=["baseline","cinema","theme","ui","preview","all"],default="all")
+    p.add_argument("--phase",choices=["baseline","cinema","theme","ui","preview","sound3","all"],default="all")
     p.add_argument("--pass",dest="stage",type=int,choices=[1,2,3],default=3)
     p.add_argument("--new",action="store_true")
     args=p.parse_args(); QC.mkdir(exist_ok=True); OUT.mkdir(exist_ok=True)
@@ -1186,6 +1433,9 @@ def new_main():
             r,c=divmod(i,cols); out[r*184:r*184+178,c*366:c*366+360]=a
         png(QC/f"{tag}-atlas.png",out)
         (QC/f"{tag}-metrics.json").write_text(json.dumps(rows,indent=2),encoding="utf8")
+    if args.phase=="sound3":
+        sound3_render(args.stage)
+        return
     if args.phase=="baseline":
         rows=[]; panels=[]
         sounds={name:sound_array(OUT/(name+".mp3")) for name in CINEMA}

@@ -99,14 +99,55 @@
   var openFlag = false, phase = "idle", speedMul = 1, activePtr = null;
   var strokes = [], curStroke = null, lastColourIdx = -1, lastDoodleIdx = -1, lastLine = "";
   var wetTimer = 0, animRaf = 0, drawRaf = 0, inkPending = false;
-  var crumbs = [], lastInkTime = 0, lastSoundAt = 0, lastPtr = null;
+  var crumbs = [], lastInkTime = 0, lastPtr = null;
   var dpr = 1, fieldSize = 320, current = null, activeResolve = null, aliveFn = null;
   var phaseClock = 0, lastTick = 0, autoTimer = 0, peelSeed = 0;
   var pullCount = 1, lastEndNorm = [0.5, 0.5];
   var baseInkSprite = null, miniCanvas = null;
+  var pencilVoice = null, pencilIdle = 0, sceneVoices = [], castVoice = null, paperVoice = null, scribbleVoice = null, soundFactor = 1;
+  var baitDucked = false;
 
   function play(name, vol, opt) {
     return window.AnSound ? AnSound.play(name, vol, opt) : null;
+  }
+  // The graphite source follows movement and fades when the hand rests.
+  function pencilMove(distance, elapsed) {
+    if (distance < .25) return;
+    var speed = distance / Math.max(8, elapsed);
+    var level = clamp(.18 + speed * .24, .20, .82), rate = clamp(.75 + speed * .24, .75, 1.35);
+    if (!pencilVoice || !pencilVoice.level(level)) pencilVoice = play("pencil", 0, { loop: true });
+    if (pencilVoice) { pencilVoice.rate(rate); pencilVoice.level(level); }
+    clearTimeout(pencilIdle);
+    pencilIdle = setTimeout(function () { if (pencilVoice) pencilVoice.level(0); }, 75);
+  }
+  function stopPencil() {
+    clearTimeout(pencilIdle);
+    if (pencilVoice) pencilVoice.stop(.04);
+    pencilVoice = null;
+  }
+  // Animation speed changes pitch only slightly and shortens the remaining sound.
+  function scenePlay(name, vol, options) {
+    var lengths = { peel: .3, bend: .5, squash: .55, paint: .5, round: .35, "hook-in": .4, "hook-catch": .25, cast: .7, "cast-ten": .9 };
+    var opts = Object.assign({}, options || {});
+    opts.rate = Math.min(1.35, soundFactor * speedMul);
+    if (speedMul > 1) opts.duration = Math.min(opts.duration || Infinity, (lengths[name] - (opts.offset || 0)) / (soundFactor * speedMul));
+    var voice = play(name, vol, opts);
+    if (voice && name !== "cast" && name !== "cast-ten") sceneVoices.push(voice);
+    return voice;
+  }
+  function shortenSceneSounds() {
+    sceneVoices.forEach(function (v) { v.rate(1.35); v.stop(.08); });
+    sceneVoices = [];
+    if (castVoice) { castVoice.rate(1.35); castVoice.stop(.08); }
+  }
+  function stopSceneSounds() {
+    sceneVoices.forEach(function (v) { v.stop(.04); });
+    sceneVoices = [];
+  }
+  function leaveBaitMusic() {
+    if (!window.AnSound) return;
+    if (baitDucked) { baitDucked = false; AnSound.duck(false); }
+    AnSound.tune("home");
   }
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function lerp(a, b, t) { return a + (b - a) * t; }
@@ -372,11 +413,9 @@
       var px = clamp(12.2 - speed * 4.4, 5, 13);
       w = px / Math.max(1, rect.width);
       if (speed > 0.75) spawnCrumbs(e.clientX, e.clientY, (e.clientX - lastPtr.x) / dt * 1000, (e.clientY - lastPtr.y) / dt * 1000);
-      if (now - lastSoundAt > 112 && dist > 3) {
-        lastSoundAt = now;
-        play("count", 0.25, { rate: clamp(0.8 + speed * 0.25, 0.8, 1.3) });
-      }
+
     }
+    if (lastPtr && activePtr !== null) pencilMove(Math.hypot(e.clientX - lastPtr.x, e.clientY - lastPtr.y), now - lastPtr.t);
     lastPtr = { x: e.clientX, y: e.clientY, t: now };
     lastInkTime = now;
     lastEndNorm = [x, y];
@@ -389,6 +428,7 @@
   }
 
   function finishStroke() {
+    stopPencil();
     if (!curStroke) return;
     curStroke = null;
     lastPtr = null;
@@ -409,8 +449,9 @@
     strokes.push(curStroke);
     field.classList.add("has-ink");
     leanPencil(curStroke[0].x, curStroke[0].y);
-    play("count", 0.25, { rate: 0.9 });
-    lastSoundAt = performance.now();
+    play("pencil-dot", 0.70);
+    stopPencil();
+    pencilVoice = play("pencil", 0, { loop: true });
     renderField(true);
   }
 
@@ -577,6 +618,9 @@
     if (!openFlag || phase === "squash" || phase === "hook" || phase === "closing") return;
     phase = "squash";
     speedMul = 1;
+    stopPencil();
+    soundFactor = fromAuto ? 1.3 / 1.15 : 1;
+    if (window.AnSound) { baitDucked = true; AnSound.duck(true); AnSound.tune("home"); }
     clearBtn.disabled = true;
     anyBtn.disabled = true;
     castBtn.disabled = true;
@@ -597,7 +641,7 @@
     if (calm.matches) {
       resultEl.classList.add("on");
       stampEl.classList.add("slam");
-      play("stamp", 0.7);
+      play("round", 0.7);
       autoTimer = setTimeout(function () {
         autoTimer = 0;
         if (openFlag && aliveFn && aliveFn()) closeAndResolve();
@@ -627,7 +671,7 @@
       });
     }
 
-    var sFlags = { peel: false, bend: false, squeeze: false, flood: false, stamp: false, hook: false, cast: false };
+    var sFlags = { peel: false, bend: false, squeeze: false, flood: false, stamp: false, hook: false, catch: false, pop: false, cast: false, paintDrops: 0 };
     var sqDur = fromAuto ? 1.15 : 1.3;
     var hkDur = 0.68;
     var baseRot = window.innerWidth <= 720 ? -0.6 : window.innerHeight <= 500 ? -0.8 : -2.2;
@@ -659,7 +703,7 @@
           if (!sFlags.peel) {
             sFlags.peel = true;
             renderFieldBlank();
-            play("poke-1", 0.58);
+            scenePlay("peel", 0.72);
           }
           // Small punch jitter when stamp lands.
           var punch = (u > 0.96 && u < 1.13) ? Math.sin((u - 0.96) * 95) * (1 - (u - 0.96) / 0.17) * 4.5 : 0;
@@ -668,7 +712,7 @@
 
         // Ink peel and spring morph into a circle outline (hands off cleanly at u=0.68).
         if (u >= 0.1 && u < 0.68) {
-          if (u >= 0.28 && !sFlags.bend) { sFlags.bend = true; play("flip", 0.32); }
+          if (u >= 0.28 && !sFlags.bend) { sFlags.bend = true; scenePlay("bend", 0.68); }
           var peelK = outBack(clamp((u - 0.1) / 0.18, 0, 1));
           var lift = peelK * 20;
           var tilt = Math.sin((u - 0.1) * 18) * (1 - clamp((u - 0.1) / 0.2, 0, 1)) * 0.05;
@@ -715,7 +759,7 @@
 
         // Squash, stretch, snap into ball and flood colour from last stroke end.
         if (u >= 0.68) {
-          if (!sFlags.squeeze) { sFlags.squeeze = true; play("bite", 0.4); }
+          if (!sFlags.squeeze) { sFlags.squeeze = true; scenePlay("squash", 0.76, { end: 0.22 }); }
           var q = clamp((u - 0.68) / 0.30, 0, 1);
           var sx = 1, sy = 1;
           if (q < 0.3) {
@@ -732,11 +776,17 @@
             sy = lerp(1.34, 1, outBack(c));
           }
           var flood = clamp((u - 0.72) / 0.22, 0, 1);
-          if (u >= 0.74 && !sFlags.flood) { sFlags.flood = true; play("new", 0.52); }
+          if (u >= 0.74 && !sFlags.flood) { sFlags.flood = true; scenePlay("paint", 0.65, speedMul > 1 ? { end: 0.06 } : null); }
+          while (sFlags.paintDrops < 5 && u >= 0.8 + sFlags.paintDrops * 0.025) {
+            var dropOffset = 0.06 + sFlags.paintDrops * 0.025;
+            if (speedMul > 1) scenePlay("paint", 0.50, { offset: dropOffset, end: dropOffset + (sFlags.paintDrops === 4 ? 0.12 : 0.025) });
+            sFlags.paintDrops++;
+          }
 
           drawSplatter(fxCtx, drops, u, current.hex, current.shadow);
 
           // Crisp snap pop rings once ball rounds out.
+          if (u >= 0.90 && !sFlags.pop) { sFlags.pop = true; scenePlay("squash", 0.76, { offset: 0.22 }); }
           if (u > 0.90 && u < 1.18) {
             var rp = (u - 0.90) / 0.28;
             fxCtx.save();
@@ -789,7 +839,7 @@
           document.getElementById("baitStatus").textContent = "ROUND";
           resultEl.classList.add("on");
           stampEl.classList.add("slam");
-          play("stamp", 0.72);
+          scenePlay("round", 0.75);
         }
         if (u >= 0.96 && u < 1.18) {
           var sr = stampEl.getBoundingClientRect();
@@ -807,7 +857,7 @@
         // Beat 4: hook drops, swings once, catches ball with dent + anticipation dip, paper + drops fly off, yank up.
         phase = "hook";
         var h = (t - sqDur) / hkDur;
-        if (!sFlags.hook) { sFlags.hook = true; play("land", 0.65); }
+        if (!sFlags.hook) { sFlags.hook = true; soundFactor = 1; scenePlay("hook-in", 0.65); }
 
         var windK = clamp((h - 0.36) / 0.52, 0, 1);
         var pScale = 1 - windK * 0.85;
@@ -832,9 +882,10 @@
         var dropK = outCubic(clamp(h / 0.32, 0, 1));
         var dip = (h >= 0.48 && h < 0.60) ? Math.sin((h - 0.48) / 0.12 * Math.PI) * 18 : 0;
         var yankK = inCubic(clamp((h - 0.58) / 0.42, 0, 1));
+        if (h >= 0.30 && !sFlags.catch) { sFlags.catch = true; scenePlay("hook-catch", 0.73); }
         if (h >= 0.58 && !sFlags.cast) {
           sFlags.cast = true;
-          play(pullCount > 1 ? "cast-ten" : "cast", 0.85);
+          castVoice = scenePlay(pullCount > 1 ? "cast-ten" : "cast", 0.85);
         }
         var swing = h < 0.54 ? Math.sin(h * Math.PI * 3.1) * (1 - h / 0.54) * 19 : 0;
         var ballY = cy + dip - yankK * (cy + ballR * 2.6);
@@ -917,7 +968,7 @@
     clearBtn.disabled = true;
     anyBtn.disabled = true;
     castBtn.disabled = true;
-    play("press", 0.55);
+    scribbleVoice = play("scribble", 0.70);
 
     var di;
     do { di = Math.floor(Math.random() * DOODLES.length); } while (di === lastDoodleIdx);
@@ -958,7 +1009,7 @@
         lastInkTime = now;
         field.classList.add("has-ink");
         renderField(true);
-        if (now - lastSoundAt > 115) { lastSoundAt = now; play("count", 0.22, { rate: 1.05 + k * 0.2 }); }
+
       }
       if (k < 1) {
         animRaf = requestAnimationFrame(step);
@@ -971,6 +1022,7 @@
   }
 
   function clearAll() {
+    stopPencil();
     strokes = [];
     curStroke = null;
     lastPtr = null;
@@ -988,6 +1040,12 @@
   }
 
   function cleanup() {
+    stopPencil();
+    stopSceneSounds();
+    if (paperVoice) paperVoice.stop(.04);
+    if (scribbleVoice) scribbleVoice.stop(.04);
+    paperVoice = scribbleVoice = null;
+    leaveBaitMusic();
     openFlag = false;
     phase = "idle";
     activePtr = null;
@@ -1011,6 +1069,7 @@
   function onBoost(e) {
     if (!openFlag || (phase !== "squash" && phase !== "hook")) return;
     if (e.target.closest && e.target.closest("#skip")) return;
+    if (speedMul !== 3) shortenSceneSounds();
     speedMul = 3;
     e.stopPropagation();
   }
@@ -1021,6 +1080,7 @@
       if (e.key === " " || e.key === "Enter") {
         e.preventDefault();
         e.stopPropagation();
+        if (speedMul !== 3) shortenSceneSounds();
         speedMul = 3;
       }
       return;
@@ -1043,7 +1103,7 @@
     clearBtn.addEventListener("click", function (e) {
       e.stopPropagation();
       if (phase !== "draw") return;
-      play("press", 0.45);
+      play("wipe-paper", 0.65);
       clearAll();
       castBtn.focus({ preventScroll: true });
     });
@@ -1063,6 +1123,8 @@
     ensureDom();
     if (!host) return Promise.resolve();
     cleanup();
+    if (castVoice) castVoice.stop(.04);
+    castVoice = null;
     opts = opts || {};
     pullCount = opts.count || 1;
     aliveFn = opts.alive || function () { return true; };
@@ -1089,7 +1151,8 @@
     window.addEventListener("resize", resizeCanvases, { passive: true });
     document.addEventListener("keydown", onKey, true);
     host.addEventListener("pointerdown", onBoost, true);
-    play("turn", 0.65);
+    if (window.AnSound) AnSound.tune("bait");
+    paperVoice = play("paper-in", 0.75);
 
     var baseRot = window.innerWidth <= 720 ? -0.6 : window.innerHeight <= 500 ? -0.8 : -2.2;
     if (calm.matches) {
@@ -1131,6 +1194,8 @@
 
   function stop() {
     if (!openFlag) return;
+    if (castVoice) castVoice.stop(.04);
+    castVoice = null;
     closeAndResolve();
   }
 

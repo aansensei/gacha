@@ -1,0 +1,789 @@
+body.intro-on .bar,
+body.intro-on .banner,
+body.intro-on .own {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+.intro {
+  --in-ink: #16325c;
+  --in-sky: #1698e8;
+  --in-aqua: #59cdff;
+  --in-sun: #ffd83d;
+  --in-pink: #ff5f8f;
+  --in-num: "Barlow Condensed", "M PLUS 1p", system-ui, sans-serif;
+  --in-ui: "M PLUS 1p", system-ui, -apple-system, sans-serif;
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  overflow: hidden;
+  background: transparent;
+  color: #fff;
+  font-family: var(--in-ui);
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.intro[hidden] {
+  display: none;
+}
+
+.intro-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Loading screen shown while images decode honestly up to 4 s each. */
+.intro-load {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  background: #020813;
+  color: #eef9ff;
+  padding: 24px;
+  transition: opacity 0.28s ease-out;
+}
+.intro-load.is-gone {
+  display: none;
+  opacity: 0;
+  pointer-events: none;
+}
+.intro-load-bob {
+  width: 64px;
+  height: 64px;
+}
+.intro-load-text {
+  margin: 0;
+  font: italic 800 22px/1.2 var(--in-num);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  text-align: center;
+}
+.intro-load-bar {
+  width: min(260px, 70vw);
+  height: 8px;
+  background: rgba(255, 255, 255, 0.16);
+  clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+  overflow: hidden;
+}
+.intro-load-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--in-aqua);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  transition: transform 0.14s linear;
+}
+
+/* Skip button sits reachable in the top-right safe area. */
+.intro-skip {
+  position: absolute;
+  z-index: 30;
+  top: calc(14px + env(safe-area-inset-top));
+  right: calc(16px + env(safe-area-inset-right));
+  min-width: 74px;
+  min-height: 44px;
+  padding: 0 18px;
+  font: italic 800 18px/1 var(--in-num);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--in-ink);
+  background: #fff;
+  border: 2.5px solid var(--in-ink);
+  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+  transition: opacity 0.2s ease-out, transform 0.12s ease-out;
+}
+.intro-skip[hidden] {
+  display: none;
+}
+.intro-skip:active {
+  transform: scale(0.95);
+}
+.intro-skip:focus-visible,
+.intro-start-btn:focus-visible {
+  outline: 3px solid var(--in-sun);
+  outline-offset: 3px;
+}
+@media (hover: hover) {
+  .intro-skip:hover {
+    background: var(--in-sun);
+  }
+}
+
+/* Act 1 and 2: black abyssal water, fishing line, bobber, ripple, and bite streaks. */
+.intro-abyss {
+  z-index: 4;
+  opacity: 0;
+  will-change: opacity;
+}
+.intro-line-wrap {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 240px;
+  height: 100%;
+  margin-left: -120px;
+  transform-origin: 50% 0;
+}
+.intro-line-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.intro-ripple-svg {
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  width: min(460px, 86vw);
+  height: 140px;
+  transform: translate(-50%, -50%);
+  overflow: visible;
+}
+.intro-hit {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+}
+.intro-hit b {
+  font: italic 800 clamp(96px, 22vw, 250px)/0.85 var(--in-num);
+  letter-spacing: -0.02em;
+  color: var(--in-sun);
+  -webkit-text-stroke: 12px var(--in-ink);
+  paint-order: stroke fill;
+}
+.intro-specks {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.intro-specks i {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(180, 238, 255, 0.55);
+}
+.intro-streaks {
+  position: absolute;
+  inset: -10% 0;
+  opacity: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0 5%,
+    rgba(255, 255, 255, 0.48) 5% 5.4%,
+    transparent 5.4% 11%,
+    rgba(130, 228, 255, 0.36) 11% 11.7%,
+    transparent 11.7% 19%
+  );
+}
+
+/* Act 3: character showcase shots with parallax planes and slanted labels. */
+.intro-cast {
+  z-index: 5;
+  opacity: 0;
+}
+.in-shot {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  background: #041122;
+}
+.in-shot.is-on {
+  opacity: 1;
+  visibility: visible;
+}
+.in-shot-bg,
+.in-shot-fig,
+.in-shot-fg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.in-shot-bg img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 24%;
+}
+.in-shot-fig {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.in-shot-fig img {
+  max-height: 104%;
+  max-width: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+.in-shot-fg {
+  z-index: 4;
+}
+
+/* Shot-specific framing for desktop layered scenes. */
+.in-shot-bb { background: #020810; }
+.in-shot-bb .in-shot-bg img { object-position: 78% 42%; }
+.in-shot-bb.is-wide .in-shot-fig img { transform: translateX(4vw) translateY(6%); max-height: 102%; }
+.in-shot-bb-cone {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: radial-gradient(circle at 44.5% 18%, rgba(255, 224, 130, 0.24) 0%, rgba(255, 198, 92, 0.1) 8%, rgba(2, 8, 16, 0.94) 19%, rgba(2, 6, 12, 0.99) 34%, rgba(2, 6, 12, 1) 100%);
+  will-change: opacity;
+}
+.in-shot-bb.is-tall .in-shot-bb-cone {
+  background: radial-gradient(circle at 22% 18%, rgba(255, 224, 130, 0.22) 0%, rgba(255, 198, 92, 0.1) 10%, rgba(2, 8, 16, 0.94) 24%, rgba(2, 6, 12, 0.99) 40%, rgba(2, 6, 12, 1) 100%);
+}
+.in-shot-eyes-band {
+  position: absolute;
+  left: -6%;
+  right: -6%;
+  top: 50%;
+  height: clamp(140px, 34vh, 330px);
+  z-index: 6;
+  margin-top: calc(clamp(140px, 34vh, 330px) * -0.5);
+  overflow: hidden;
+  border-block: 6px solid #fff;
+  background: #020810;
+  opacity: 0;
+  transform: rotate(-5deg) translateX(-110%);
+}
+.in-shot-eyes-band img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 45%;
+}
+
+.in-shot-gd.is-wide .in-shot-bg img { object-position: 50% 50%; }
+.in-shot-gd.is-wide .in-shot-fig img { transform: translateX(12vw) translateY(-4%); max-height: 98%; }
+.in-shot-gt.is-wide .in-shot-bg img { object-position: 50% 40%; }
+.in-shot-gt.is-wide .in-shot-fig img { transform: translateX(8vw) translateY(-2%); max-height: 98%; }
+
+.in-shot-fg-kelp {
+  position: absolute;
+  left: -4%;
+  bottom: -6%;
+  width: min(380px, 42vw);
+  height: auto;
+  fill: #020811;
+}
+.in-shot-fg-curtain {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 24vw;
+  background: #170818;
+  border-right: 4px solid #632345;
+}
+.in-shot-fg-curtain.is-right {
+  left: auto;
+  right: 0;
+  border-right: 0;
+  border-left: 4px solid #632345;
+}
+.in-shot-fg-rays {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.in-shot-fg-pages {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.in-shot-fg-lanterns {
+  position: absolute;
+  inset: 0;
+}
+.in-shot-fg-lanterns i {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 240, 178, 0.92) 0 30%, rgba(255, 168, 56, 0.45) 60%, transparent 100%);
+}
+
+/* Signature transition pieces: Overfit curling wave and Monte Carlo tumbling die. */
+.intro-wave {
+  position: absolute;
+  inset: -6% -15%;
+  z-index: 8;
+  opacity: 0;
+  transform: translate3d(120%, 10%, 0);
+  will-change: transform, opacity;
+}
+.intro-wave svg {
+  width: 100%;
+  height: 100%;
+}
+.intro-die {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 9;
+  width: 280px;
+  height: 280px;
+  margin: -140px 0 0 -140px;
+  opacity: 0;
+  transform-origin: center center;
+  will-change: transform, opacity;
+}
+.intro-die svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* Kinetic slanted nameplates for each shot. */
+.in-plate {
+  position: absolute;
+  z-index: 5;
+  left: calc(clamp(18px, 5vw, 72px) + env(safe-area-inset-left));
+  bottom: calc(clamp(28px, 10vh, 110px) + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.in-plate-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+.in-tier {
+  padding: 2px 18px 2px 14px;
+  font: italic 800 clamp(26px, 4.4vw, 48px)/1 var(--in-num);
+  letter-spacing: -0.02em;
+  color: var(--in-ink);
+  background: var(--in-sun);
+  border: 3px solid var(--in-ink);
+  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+}
+.in-tier.is-ur {
+  background: linear-gradient(100deg, #98eeff, #c9b5ff, #ff9fd0, #ffe285);
+}
+.in-jp {
+  font: 900 clamp(20px, 3vw, 34px)/1 var(--in-ui);
+  color: #fff;
+  -webkit-text-stroke: 5px var(--in-ink);
+  paint-order: stroke fill;
+}
+.in-name {
+  margin: 0;
+  padding: 6px 28px 8px 20px;
+  font: italic 800 clamp(34px, 6.2vw, 82px)/0.95 var(--in-num);
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: var(--in-ink);
+  background: #fff;
+  border: 3.5px solid var(--in-ink);
+  box-shadow: 7px 7px 0 var(--in-ink);
+  clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+}
+
+/* Hushed close-up eyes pause before the breach. */
+.intro-pause {
+  z-index: 7;
+  opacity: 0;
+  background: rgba(2, 16, 36, 0.72);
+}
+.intro-pause-band {
+  position: absolute;
+  left: -4%;
+  right: -4%;
+  top: 50%;
+  height: clamp(180px, 36vh, 360px);
+  margin-top: calc(clamp(180px, 36vh, 360px) * -0.5);
+  overflow: hidden;
+  border-block: 6px solid #fff;
+  background: #06213d;
+}
+.intro-pause-band img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 48%;
+}
+.intro-sonar {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 320px;
+  height: 320px;
+  margin: -160px 0 0 -160px;
+  border: 3px solid rgba(255, 255, 255, 0.75);
+  border-radius: 50%;
+  opacity: 0;
+}
+
+/* Act 4: breach with ordinary koi behind The Fish, Ascended. */
+.intro-breach {
+  z-index: 6;
+  opacity: 0;
+}
+.intro-breach-koi {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.intro-breach-koi img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 55% 32%;
+}
+.intro-breach-rays {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 180vmax;
+  height: 180vmax;
+  margin: -90vmax 0 0 -90vmax;
+  background: repeating-conic-gradient(rgba(255, 255, 255, 0.65) 0 4deg, transparent 4deg 15deg);
+  opacity: 0;
+}
+.intro-breach-kanji {
+  position: absolute;
+  right: 5vw;
+  top: 12vh;
+  margin: 0;
+  writing-mode: vertical-rl;
+  font: 900 clamp(68px, 16vh, 170px)/0.95 var(--in-ui);
+  color: #fff;
+  -webkit-text-stroke: 8px var(--in-ink);
+  paint-order: stroke fill;
+  opacity: 0;
+}
+.intro-breach-tall {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.intro-breach-tall img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 24%;
+}
+
+/* Flash overlay kept strictly to two brief hits total (bite and breach). */
+.intro-flash {
+  z-index: 11;
+  background: #fff;
+  opacity: 0;
+}
+
+/* Act 5 and title screen living directly on the WebGL sunlit sky and sea. */
+.intro-title-stage {
+  z-index: 8;
+  opacity: 0;
+  pointer-events: auto;
+}
+.intro-drifters {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.intro-drifter {
+  position: absolute;
+  top: 57%;
+  left: 0;
+  width: 78px;
+  height: 78px;
+  opacity: 0;
+  pointer-events: none;
+}
+.intro-drifter svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.intro-hero {
+  position: absolute;
+  right: clamp(3vw, 7vw, 11vw);
+  top: 52%;
+  width: min(37vw, 55vh);
+  transform: translateY(-48%);
+  pointer-events: none;
+}
+.intro-hero-float {
+  width: 100%;
+  animation: introHeroFloat 4.2s ease-in-out infinite;
+}
+.intro-hero img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 12px 0 rgba(22, 50, 92, 0.22));
+}
+.intro-hero-rings {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 112%;
+  transform: translate(-50%, -50%);
+  opacity: 0.72;
+  fill: none;
+  stroke: #fff;
+}
+
+.intro-lockup {
+  position: absolute;
+  left: calc(clamp(24px, 6vw, 88px) + env(safe-area-inset-left));
+  top: 50%;
+  transform: translateY(-52%);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: min(620px, 52vw);
+  z-index: 4;
+}
+.intro-word-top {
+  display: flex;
+  align-items: baseline;
+  margin: 0;
+  font: italic 800 clamp(60px, 9.2vw, 134px)/0.88 var(--in-num);
+  letter-spacing: -0.02em;
+  color: #fff;
+  -webkit-text-stroke: clamp(8px, 1.1vw, 15px) var(--in-ink);
+  paint-order: stroke fill;
+}
+.intro-word-top span {
+  display: inline-block;
+  transform-origin: center bottom;
+}
+.intro-lucky-wrap {
+  position: relative;
+  display: inline-block;
+  margin-left: 8px;
+}
+.intro-hook-rig {
+  position: absolute;
+  right: 18%;
+  bottom: 84%;
+  width: 44px;
+  height: 110vh;
+  pointer-events: none;
+  opacity: 0;
+  transform-origin: 50% 0;
+}
+.intro-word-lucky {
+  display: inline-block;
+  margin: 0;
+  padding: 6px 40px 10px 30px;
+  font: italic 800 clamp(64px, 10vw, 146px)/0.86 var(--in-num);
+  letter-spacing: -0.02em;
+  color: var(--in-ink);
+  background: var(--in-sun);
+  border: 4px solid var(--in-ink);
+  box-shadow: 10px 10px 0 var(--in-ink);
+  clip-path: polygon(16px 0, 100% 0, calc(100% - 16px) 100%, 0 100%);
+  transform-origin: 82% 16%;
+}
+.intro-sub {
+  margin: 6px 0 0 8px;
+  padding: 6px 26px 7px 20px;
+  font: 800 clamp(14px, 1.5vw, 19px)/1.2 var(--in-ui);
+  color: var(--in-ink);
+  background: #fff;
+  border: 2.5px solid var(--in-ink);
+  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+}
+.intro-start-btn {
+  position: relative;
+  margin: 14px 0 0 10px;
+  min-width: 196px;
+  min-height: 52px;
+  padding: 8px 34px 10px;
+  font: italic 800 clamp(24px, 2.5vw, 32px)/1 var(--in-num);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #fff;
+  background: var(--in-ink);
+  border: 3px solid #fff;
+  box-shadow: 6px 6px 0 var(--in-pink);
+  clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+  opacity: 0;
+  animation: introPulse 1.8s ease-in-out infinite;
+}
+.intro-start-btn.is-ready {
+  opacity: 1;
+}
+.intro-copy {
+  position: absolute;
+  left: calc(18px + env(safe-area-inset-left));
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  margin: 0;
+  font: 800 12px/1.2 var(--in-ui);
+  color: #fff;
+  text-shadow: 0 1px 4px rgba(10, 30, 62, 0.8);
+  z-index: 5;
+  opacity: 0;
+  transition: opacity 0.3s ease-out;
+}
+.intro-copy.is-ready {
+  opacity: 1;
+}
+
+/* Cast-from-tap transition layer opening into the live game screen. */
+.intro-cast-fx {
+  z-index: 15;
+  pointer-events: none;
+}
+.intro-cast-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* Upright phone and narrow square composition. */
+@media (max-aspect-ratio: 1/1), (max-width: 760px) {
+  .intro-hero {
+    right: auto;
+    left: 50%;
+    top: calc(9% + env(safe-area-inset-top));
+    width: min(72vw, 37vh);
+    transform: translate(-50%, 0);
+  }
+  .intro-lockup {
+    left: 50%;
+    top: auto;
+    bottom: calc(48px + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    align-items: center;
+    max-width: calc(100vw - 24px);
+    text-align: center;
+    gap: 9px;
+  }
+  .intro-word-top {
+    font-size: clamp(50px, 15vw, 90px);
+    -webkit-text-stroke-width: 8px;
+  }
+  .intro-lucky-wrap {
+    margin-left: 0;
+  }
+  .intro-word-lucky {
+    font-size: clamp(54px, 16vw, 98px);
+    padding: 4px 26px 8px 20px;
+    box-shadow: 7px 7px 0 var(--in-ink);
+  }
+  .intro-sub {
+    margin-left: 0;
+    font-size: 13.5px;
+    padding: 5px 18px;
+    white-space: nowrap;
+  }
+  .intro-start-btn {
+    margin: 8px 0 0;
+    min-width: 184px;
+    min-height: 48px;
+    font-size: 24px;
+  }
+  .intro-copy {
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+  }
+  .intro-drifter {
+    top: 52%;
+    width: 62px;
+    height: 62px;
+  }
+  .in-plate {
+    left: calc(14px + env(safe-area-inset-left));
+    bottom: calc(34px + env(safe-area-inset-bottom));
+  }
+  .in-name {
+    font-size: clamp(30px, 10.5vw, 54px);
+    padding: 5px 20px 6px 14px;
+  }
+  .in-shot-eyes-band {
+    height: 28vh;
+    margin-top: -14vh;
+  }
+  .intro-breach-kanji {
+    right: 4vw;
+    top: calc(10vh + env(safe-area-inset-top));
+    font-size: clamp(54px, 16vw, 96px);
+  }
+}
+
+/* Short landscape phones such as 874 x 402. */
+@media (max-height: 500px) and (min-aspect-ratio: 1/1) {
+  .intro-hero {
+    right: 6vw;
+    width: min(28vw, 56vh);
+    top: 52%;
+  }
+  .intro-lockup {
+    left: calc(28px + env(safe-area-inset-left));
+    gap: 6px;
+  }
+  .intro-word-top {
+    font-size: clamp(42px, 14vh, 66px);
+    -webkit-text-stroke-width: 7px;
+  }
+  .intro-word-lucky {
+    font-size: clamp(46px, 15vh, 72px);
+    padding: 3px 26px 6px 20px;
+  }
+  .intro-sub {
+    font-size: 13px;
+    padding: 4px 16px;
+  }
+  .intro-start-btn {
+    margin-top: 6px;
+    min-height: 44px;
+    font-size: 20px;
+    padding: 6px 26px;
+  }
+  .intro-copy {
+    bottom: calc(6px + env(safe-area-inset-bottom));
+    font-size: 12px;
+  }
+  .in-plate {
+    bottom: calc(20px + env(safe-area-inset-bottom));
+  }
+  .in-name {
+    font-size: clamp(28px, 9.5vh, 46px);
+  }
+}
+
+@keyframes introHeroFloat {
+  0%, 100% { transform: translate3d(0, -6px, 0) rotate(-1deg); }
+  50% { transform: translate3d(0, 10px, 0) rotate(1.4deg); }
+}
+@keyframes introPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.045); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-hero-float,
+  .intro-start-btn,
+  .intro-load-fill {
+    animation: none !important;
+    transition: none !important;
+  }
+}

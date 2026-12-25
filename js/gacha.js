@@ -321,7 +321,7 @@
       // Some SSR arrive dressed as SR and some UR as SSR, and turn over on screen. The result is already decided, so the odds stay as written.
       if ((c.r === 5 && x < 0.35) || (c.r === 6 && x < 0.4)) one.as = c.r - 1; got.push(one);
     }
-    got.forEach(function (o) { ready(o.c); }); save(); paint(); skip = false; F.woke = false; F.baitOn = 0; sheet = ""; stage.style.background = "";
+    got.forEach(function (o) { ready(o.c); if (o.fresh && STAR[o.c.id] && window.AnSound && AnSound.warm) AnSound.warm("star-" + o.c.id); }); save(); paint(); skip = false; F.woke = false; F.baitOn = 0; sheet = ""; stage.style.background = "";
     stage.innerHTML = ""; stage.className = "stage"; $("results").hidden = true; $("skip").hidden = false; $("revealSave").hidden = true; activeReveal = null; $("count").textContent = ""; $("say").textContent = "";
     document.body.classList.add("diving"); if (!show.open) show.showModal(); stage.focus({ preventScroll: true });
     if (!skip && window.AnBait) await AnBait.open({ count: count, alive: function () { return me === run; } });
@@ -350,7 +350,7 @@
       if (F.baitOn && window.AnBait && AnBait.current) {
         var bx = vw / 2 - 8, by = vh * 0.44 + 22, bc = AnBait.current.hex;
         for (i = 0; i < 9; i++) { var ba = Math.random() * Math.PI * 2, bv = 120 + Math.random() * 240; F.bits.push({ x: bx, y: by, vx: Math.cos(ba) * bv, vy: Math.sin(ba) * bv - 120, r: 4 + Math.random() * 6, c: i % 3 === 0 ? AnBait.current.shadow : bc, life: 0.9 }); }
-        F.baitOn = 0;
+        play("bait-burst", 0.55); F.baitOn = 0;
       }
       play("bite", 1); F.bite = 1; F.lines = 1; W.shake = 24; W.zoom = 0.2; word("HIT!", "ヒット"); hold(130); await wait(520); word(); tween(300, OUT, function (k) { F.lines = 1 - k; });
     }
@@ -417,6 +417,14 @@
     return '<div class="scene-bg" aria-hidden="true"><span class="rays"></span><span class="tiles"></span><b class="kana">' + (o.c.r > 3 ? o.c.jp : "ハズレ") + "</b></div>" + (r > 3 ? rings("rings-" + r) : "") + '<div class="figure' + (o.c.art ? " has-art" : "") + '" aria-hidden="true"><div class="figure-in">' + scopeSvg(art(o.c), "st") + "</div></div>" + plate(o, r) + '<svg class="crack" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M52 0L47 18L58 30L44 46L55 60L46 76L53 100M58 30L78 24L100 34M44 46L22 40L0 52M55 60L80 66L100 62M46 76L24 84L8 100"/></svg>';
   }
 
+  // Four painted UR cards have an entrance of their own, in milliseconds. A new copy stays in the dark until it has played.
+  var STAR = { "gradient-descent": 3000, "cold-start": 3100, "fish-ascended": 3000, "ground-truth": 3200 };
+  async function dark(o, r, ms, me) {
+    var star = o.fresh && r === o.c.r && !skip && STAR[o.c.id], v = star ? play("star-" + o.c.id, 0.9) : null;
+    if (r === 6 && !v) play("stamp", 0.5);
+    await wait(v ? star : ms);
+    if (v && (me !== run || skip)) v.stop(0.08);
+  }
   var sheet = ""; // the colour of the card before, seen under the next one while it wipes in
   async function reveal(o, i, count, me) {
     var c = o.c, r = o.as, quiet = calm.matches, z = $("cutin"); $("count").textContent = count > 1 ? i + 1 + " / " + count : ""; $("revealSave").hidden = true; activeReveal = null; stage.innerHTML = ""; stage.className = "stage"; F.bits = F.bits.filter(function (b) { return !b.k; });
@@ -425,12 +433,12 @@
     await ready(c); if (me !== run) return;
     if (r > 4) sheet = ""; stage.style.background = "";
     if (!quiet && r > 4) { await cutin(c, r, me); if (me !== run) return; }
-    W.col = TINT[r].slice(); stage.style.background = sheet; sheet = HEX[r]; stage.innerHTML = scene(o, r); stage.className = "stage r" + r + " dark"; if (!quiet) { if (r === 6) play("stamp", 0.5); await wait(r === 6 ? 900 : r === 5 ? 620 : r === 4 ? 380 : 90); if (me !== run) return; }
+    W.col = TINT[r].slice(); stage.style.background = sheet; sheet = HEX[r]; stage.innerHTML = scene(o, r); stage.className = "stage r" + r + " dark"; if (!quiet) { await dark(o, r, r === 6 ? 900 : r === 5 ? 620 : r === 4 ? 380 : 90, me); if (me !== run) return; }
     if (r !== c.r) { // the card turns out to be worth one tier more
       if (!quiet) { await wait(520); if (me !== run) return; play("flip", 1); stage.classList.add("cracking"); W.shake = 14; await wait(780); if (me !== run) return; W.shake = 46; hold(90); }
       r = c.r;
       if (!quiet && r === 6) { stage.innerHTML = ""; stage.className = "stage"; await ease(W, "cam", 1, 620, IN); if (me !== run) return; await awaken(me); if (me !== run) return; await breach(6, me); if (me !== run) return; await cutin(c, 6, me); if (me !== run) return; }
-      if (!quiet) flash("f" + r); W.col = TINT[r].slice(); stage.innerHTML = scene(o, r); stage.className = "stage r" + r + " dark risen"; if (!quiet) { await wait(560); if (me !== run) return; }
+      if (!quiet) flash("f" + r); W.col = TINT[r].slice(); stage.innerHTML = scene(o, r); stage.className = "stage r" + r + " dark risen"; if (!quiet) { await dark(o, r, 560, me); if (me !== run) return; }
     }
     stage.classList.remove("dark"); stage.classList.add("lit"); activeReveal = o; $("revealSave").hidden = r <= 4; play(r < 4 ? "reveal-low" : "reveal-" + TIER[r].toLowerCase(), 0.9); if (o.fresh) setTimeout(function () { if (me === run && stage.classList.contains("lit")) play("new", 0.65); }, 180); $("say").textContent = c.t + ", " + TIER[r] + ".";
     if (!quiet) { if (r > 3) { confetti(r, r === 6 ? 230 : r === 5 ? 140 : 60); if (r > 4) flash("f" + r + " soft"); W.shake = r > 4 ? 26 : 10; } F.rings.push({ t: 0, c: HEX[r], y: 0.47 }); }
@@ -507,7 +515,7 @@
 
   // A drop of water wherever something is touched: two rings, three triangles, and spray on the tanks.
   function drop(e) {
-    if (calm.matches || !e.target.closest || e.target.closest(".bait-field, .share-save-view")) return; var on = e.target.closest(".tank"), host = e.target.closest("dialog") || document.body, box = document.createElement("div"), i, s = "<i></i><i></i>";
+    if (calm.matches || !e.target.closest || e.target.closest(".bait-field, .share-save-view, #intro")) return; var on = e.target.closest(".tank"), host = e.target.closest("dialog") || document.body, box = document.createElement("div"), i, s = "<i></i><i></i>";
     if (host === show && busy && !on) { F.rings.push({ t: 0.55, c: "#fff", y: e.clientY / vh, x: e.clientX / vw }); return; }
     for (i = 0; i < 3; i++) s += '<b style="--a:' + (i * 120 + Math.random() * 90) + 'deg;--s:' + (0.7 + Math.random() * 0.7) + '"></b>';
     if (on) for (i = 0; i < 9; i++) s += '<u style="--x:' + ((i - 4) * 13 + Math.random() * 14).toFixed(0) + "px;--y:" + (-42 - Math.random() * 56).toFixed(0) + "px;--s:" + (0.6 + Math.random()).toFixed(2) + '"></u>';
@@ -682,25 +690,17 @@
     document.body.style.setProperty("--ey", (my * 8).toFixed(1));
   }, { passive: true });
 
-  // Brief non-blocking first-visit opening: bobber drops, rings spread, title rises.
+  // Opening film and title screen powered by js/intro.js.
   function runIntro() {
-    if (calm.matches) return;
-    var played = false;
-    try { played = sessionStorage.getItem("an_intro") === "1"; sessionStorage.setItem("an_intro", "1"); } catch (e) { /* keep in memory */ }
-    if (played) return;
-    var el = $("intro"), done = false;
-    el.hidden = false;
-    document.body.classList.add("intro-on");
-    var end = function () {
-      if (done) return; done = true;
-      el.hidden = true;
-      document.body.classList.remove("intro-on");
-      removeEventListener("pointerdown", end);
-      removeEventListener("keydown", end);
-    };
-    addEventListener("pointerdown", end, { passive: true });
-    addEventListener("keydown", end);
-    setTimeout(end, 1520);
+    if (!window.AnIntro || !AnIntro.start) return;
+    AnIntro.start({
+      W: W,
+      calm: calm,
+      onDone: function () {
+        var b = document.querySelector('[data-pull="1"]');
+        if (b) b.focus({ preventScroll: true });
+      }
+    });
   }
 
   $("heroArt").innerHTML = rings("rings-6") + '<div class="hero-fish">' + art(POOL[0]) + "</div>"; stage.tabIndex = -1; paint(); document.body.classList.add("ready"); runIntro();
