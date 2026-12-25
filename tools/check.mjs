@@ -140,7 +140,7 @@ check("Rarity order", counts.slice(1).every((count, i) => i === 0 || count < cou
 check("Below SR streak", maxSR <= 9, String(maxSR) + " / 9");
 check("Without UR streak", maxUR <= 89, String(maxUR) + " / 89");
 
-// Fish Market math checks: bounds, determinism, 80% forecast band calibration, and Ten Buyers simulation.
+// Fishnance math checks: bounds, determinism, 80% forecast band calibration, and Ten Buyers simulation.
 const stubEl = () => ({
   style: {}, classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
   setAttribute() {}, getAttribute() { return ""; }, appendChild() {}, remove() {},

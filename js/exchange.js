@@ -1,5 +1,5 @@
 // The Poseidonia counter: fish money from the market pays the bank debt or becomes diamonds, at a rate that changes every day.
-// The same counter stands in the bank and in the Fish Market, and both always show the same numbers.
+// The same counter stands in the bank and in Fishnance, and both always show the same numbers.
 (function () {
   "use strict";
   var G = window.AnGacha, M = window.AnMarket;
@@ -82,7 +82,7 @@
         '<div class="xc-some"><div class="xc-pick"><input type="range" min="0" step="1" aria-label="Poseidonia to use"><output></output></div>' +
           '<div class="xc-chips"><button type="button" data-part="0.25">25%</button><button type="button" data-part="0.5">50%</button><button type="button" data-part="1">All of it</button><button type="button" data-part="debt">Clear debt</button></div>' +
           '<div class="xc-go"><button type="button" class="xc-pay" data-kind="debt"><strong>Pay debt</strong><span></span></button><button type="button" class="xc-get" data-kind="diamonds"><strong>Get diamonds</strong><span></span></button></div></div>' +
-        '<div class="xc-none"><p>No Poseidonia yet. The Fish Market pays it for spare cards.</p><button type="button" class="xc-sell">' + (place === "bank" ? "Open the Fish Market" : "Pack some spares") + "</button></div>" +
+        '<div class="xc-none"><p>No Poseidonia yet. Fishnance pays it for spare cards.</p><button type="button" class="xc-sell">' + (place === "bank" ? "Open Fishnance" : "Pack some spares") + "</button></div>" +
         '<p class="xc-say" role="status" aria-live="polite"></p><div class="xc-stamp" aria-hidden="true" hidden>PAID IN FULL</div>' +
       "</section>";
     var q = function (s) { return host.querySelector(s); };

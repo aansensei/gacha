@@ -1,4 +1,4 @@
-// Daily Fish Market at dawn: deterministic prices, Ten Buyers stopping game, and back office analytics.
+// Fishnance, the daily fish market at dawn: deterministic prices, Ten Buyers stopping game, and back office analytics.
 (function () {
   "use strict";
   var G = window.AnGacha;
@@ -510,8 +510,8 @@
   dialog.setAttribute("aria-labelledby", "marketTitle");
   dialog.innerHTML =
     '<header class="mk-head">' +
-      '<div class="mk-head-left"><span class="mk-kicker">05:00 AM · DAWN</span><h2 id="marketTitle">Fish Market</h2><span class="mk-purse"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#pos"/></svg><span id="mkPos">0</span></span><span class="mk-purse mk-purse-gems"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#gem"/></svg><span id="mkGems">0</span></span></div>' +
-      '<div class="mk-head-actions"><button type="button" class="mk-close" id="mkClose" aria-label="Close the fish market">Close</button></div>' +
+      '<div class="mk-head-left"><span class="mk-kicker">05:00 AM · DAWN</span><h2 id="marketTitle">Fishnance</h2><span class="mk-purse"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#pos"/></svg><span id="mkPos">0</span></span><span class="mk-purse mk-purse-gems"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#gem"/></svg><span id="mkGems">0</span></span></div>' +
+      '<div class="mk-head-actions"><button type="button" class="mk-close" id="mkClose" aria-label="Close Fishnance">Close</button></div>' +
     "</header>" +
     '<div class="mk-board" id="mkBoard" role="group" aria-label="Today ticker board"></div>' +
     '<nav class="mk-tabs" role="tablist" aria-label="Market sections">' +
@@ -1074,7 +1074,7 @@
     if (m.rounds >= 5) bars.push(["Your average (" + m.rounds + " rounds)", m.got / m.rounds, true]);
     panels.rules.innerHTML =
       '<div class="mk-sheet">' +
-        "<h3>How the Fish Market works</h3>" +
+        "<h3>How Fishnance works</h3>" +
         '<p class="mk-sheet-lead">Every buyer uses the exact same independent formula: today crate value times 0.86 * exp(0.25 * n - 0.03125), with n standard normal. No buyer is luckier, and nothing reacts to how you play.</p>' +
         '<div class="mk-bench-list">' + bars.map(function (b) {
           var w = clamp((b[1] / 1.3) * 100, 5, 100).toFixed(1);
