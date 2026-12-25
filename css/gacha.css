@@ -52,6 +52,8 @@ img, svg { display: block; -webkit-user-drag: none; }
 /* opening styles live in css/intro.css */
 .purse { --face: var(--ink); --side: #0b1c38; padding: 0 0 0 20px; color: #fff; }
 .purse svg { width: 24px; }
+.purses { position: relative; display: flex; gap: inherit; }
+.purse.purse-pos i::before { background: #35d3c1; }
 .purse b { font: italic 800 26px/1 var(--num); font-variant-numeric: tabular-nums; }
 .purse i { position: relative; display: grid; place-items: center; width: 48px; height: 46px; margin-left: 6px; font: 800 25px/1 "M PLUS 1p", sans-serif; }
 .purse i::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 0 9px 9px 0; background: var(--aqua); transform: skewX(-10deg); }
@@ -325,7 +327,7 @@ dialog { color: var(--ink); }
 table { width: 100%; border-collapse: collapse; } th, td { padding: 10px 0; text-align: left; border-top: 2px solid #cfe3f1; } th { width: 3em; font: italic 800 30px/1 var(--num); } td b { font: italic 800 24px/1 var(--num); }
 
 @media (max-width: 760px), (max-aspect-ratio: 1/1) {
-  .bar { gap: 6px; } .back { padding: 0 18px; font-size: 15px; } .back span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .back svg { width: 22px; } .sound { padding: 0 18px; font-size: 15px; } .bar { padding-inline: calc(var(--pad) + 6px); } .purse { padding-left: 14px; } .purse b { font-size: 23px; } .purse i { width: 42px; }
+  .bar { gap: 6px; } .back { padding: 0 18px; font-size: 15px; } .back span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .back svg { width: 22px; } .sound { padding: 0 18px; font-size: 15px; } .bar { padding-inline: calc(var(--pad) + 6px); } .purse { padding-left: 14px; } .purse b { font-size: 23px; } .purse i { width: 42px; } .purse-pos { position: absolute; z-index: 3; top: calc(100% + 9px); right: 0; }
   .banner { grid-template-columns: 1fr; grid-template-rows: minmax(150px, 1fr) auto auto; padding-bottom: 8px; }
   .hero { grid-area: 1 / 1; justify-self: center; width: min(92%, 44vh); margin: 16px 0 0; }
   .info { grid-area: 2 / 1; min-width: 0; }
@@ -350,6 +352,7 @@ table { width: 100%; border-collapse: collapse; } th, td { padding: 10px 0; text
   .results { gap: 18px; } .results-actions { gap: 20px; } .results-actions .tank { min-width: 190px; padding-left: 66px; } .results-actions .key { min-height: 80px; min-width: 104px; }
   .reel { bottom: calc(15vh + env(safe-area-inset-bottom)); }
 }
+@media (max-width: 380px) { .bar .back, .bar .sound { padding: 0 13px; } .pulls { gap: 10px; } .pulls .tank { padding: 6px 10px 8px 48px; } }
 @media (max-width: 520px) {
   #haul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 6px; padding: 0 8px; }
   .strip { --cut: 8px; height: 82px; margin: 0; }
@@ -384,7 +387,7 @@ table { width: 100%; border-collapse: collapse; } th, td { padding: 10px 0; text
 }
 @media (max-width: 760px) and (max-height: 700px) and (max-aspect-ratio: 1/1) { .rank { display: none; } .hero { width: min(100%, 34vh); } }
 @media (max-height: 560px) and (min-aspect-ratio: 1/1) {
-  h1 { font-size: 44px; -webkit-text-stroke-width: 6px; } .banner { grid-template-columns: 1fr 1fr; padding-bottom: 6px; } .hero { width: 44%; margin-top: -30px; } .kicker { margin: 0 0 4px; } .rank { margin-top: 8px; padding: 6px 24px 6px 16px; font-size: 13px; line-height: 1.35; } .rank b { font-size: 38px; } .depth { margin-top: 6px; padding: 26px 74px 5px 34px; } .depth p { margin-top: 5px; font-size: 13px; } .links { margin-top: 8px; } .links .key { min-height: 44px; } .tank { min-height: 66px; min-width: 176px; padding: 2px 20px 4px 66px; } .tank strong { font-size: 20px; } .tank-icon, .tank-ten .tank-icon { width: 64px; top: -10px; } .cost { font-size: 17px; margin-top: 1px; } #openRates span { display: none; } .links { gap: 8px; } .links .key { padding-inline: 14px; } .own { position: absolute; left: 0; bottom: 0; padding-bottom: 2px; font-size: 0; } .own small { margin: 0; font-size: 11px; }
+  h1 { font-size: 44px; -webkit-text-stroke-width: 6px; } .banner { grid-template-columns: 1fr 1fr; padding-bottom: 6px; } .hero { width: 44%; margin-top: -30px; } .kicker { margin: 0 0 4px; } .rank { margin-top: 8px; padding: 6px 24px 6px 16px; font-size: 13px; line-height: 1.35; } .rank b { font-size: 38px; } .depth { margin-top: 6px; padding: 26px 74px 5px 34px; } .depth p { margin-top: 5px; font-size: 13px; } .links { margin-top: 8px; } .links .key { min-height: 44px; } .tank { min-height: 66px; min-width: 176px; padding: 2px 20px 4px 66px; } .tank strong { font-size: 20px; } .tank-icon, .tank-ten .tank-icon { width: 64px; top: -10px; } .cost { font-size: 17px; margin-top: 1px; } #openRates span { display: none; } .banner .links { gap: 6px; } .banner .links .key { padding-inline: 12px; } .banner .links .key span { display: none; } .own { position: absolute; left: 0; bottom: 0; padding-bottom: 2px; font-size: 0; } .own small { margin: 0; font-size: 11px; }
   .strip { height: 44vh; } .strip-name { font-size: 12px; -webkit-line-clamp: 3; padding-right: 12px; } .strip-tier { font-size: 30px; } .results { gap: 10px; } .results h2 { font-size: 26px; } .results-actions .key { min-height: 66px; }
   .plate { bottom: 14px; } .plate-tier { font-size: 104px; } .plate h2, .plate h2.long { font-size: 25px; padding-top: 12px; } .plate-q { font-size: 14px; padding: 6px 40px 12px 27px; }
 }

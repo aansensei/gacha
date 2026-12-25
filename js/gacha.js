@@ -326,14 +326,19 @@
     if (n > 60) return num(n) + " pulls so far. Most of it was garbage, and all of it was yours.";
     return num(n) + (n === 1 ? " pull" : " pulls") + " so far. The sea is getting used to you.";
   }
-  // The diamond counter runs to its new value instead of jumping.
-  var seen = null, rolling = 0;
-  function runTo(to) {
-    var from = seen === null ? to : seen, me = ++rolling, t0 = performance.now(); if (from === to || calm.matches || document.hidden) { seen = to; $("gems").textContent = num(to); return; }
-    (function f() { if (me !== rolling) return; var k = Math.min(1, (performance.now() - t0) / 650); seen = Math.round(from + (to - from) * OUT(k)); $("gems").textContent = num(seen); if (k < 1) requestAnimationFrame(f); })();
+  // Millions are shortened on a narrow screen, where the full number would not fit beside the other buttons.
+  function short(n) { return n >= 1e6 && innerWidth <= 760 ? (Math.floor(n / 1e4) / 100).toFixed(2) + "M" : num(n); }
+  // Each counter in the top bar runs to its new value instead of jumping.
+  function counter(id) {
+    var seen = null, rolling = 0;
+    return function (to) {
+      var from = seen === null ? to : seen, me = ++rolling, t0 = performance.now(); if (from === to || calm.matches || document.hidden) { seen = to; $(id).textContent = short(to); return; }
+      (function f() { if (me !== rolling) return; var k = Math.min(1, (performance.now() - t0) / 650); seen = Math.round(from + (to - from) * OUT(k)); $(id).textContent = short(seen); if (k < 1) requestAnimationFrame(f); })();
+    };
   }
+  var showGems = counter("gems"), showPos = counter("posCount");
   function paint() {
-    runTo(S.g); $("albumCount").textContent = num(Object.keys(S.own).length) + " / " + num(POOL.length); $("hello").textContent = hello();
+    showGems(S.g); showPos(S.pos || 0); $("albumCount").textContent = num(Object.keys(S.own).length) + " / " + num(POOL.length); $("hello").textContent = hello();
     $("depth").style.setProperty("--d", S.p5 / 90); $("depthText").textContent = S.p5 + " m"; $("pity").textContent = 90 - S.p5 === 1 ? "The next pull is UR." : "UR guaranteed in " + (90 - S.p5) + " pulls";
     if (window.AnMarket && AnMarket.updateBadges) AnMarket.updateBadges();
   }
@@ -587,6 +592,7 @@
   // Album and buttons.
   $("openRates").addEventListener("click", function () { play("open", 0.65); $("rates").showModal(); });
   $("openMarket").addEventListener("click", function () { if (window.AnMarket) AnMarket.open(); });
+  $("openExchange").addEventListener("click", function () { if (window.AnMarket) AnMarket.open({ tab: "exchange" }); });
   // Reset removes the saved game after a brief sink animation and reloads from the beginning.
   $("openWipe").addEventListener("click", function () {
     if (wiping) return;
@@ -606,7 +612,7 @@
     lastHaul = null;
     if (window.AnShare && AnShare.reset) AnShare.reset();
     if (window.AnMarket && AnMarket.reset) AnMarket.reset();
-    try { localStorage.removeItem(KEY); localStorage.removeItem("an_gacha_name"); sessionStorage.removeItem("an_intro"); } catch (e) { /* nothing was saved */ }
+    try { localStorage.removeItem(KEY); localStorage.removeItem("an_gacha_name"); localStorage.removeItem("an_intro_at"); } catch (e) { /* nothing was saved */ }
     setTimeout(function () { location.reload(); }, calm.matches ? 320 : 800);
   });
   ["rates", "wipe", "short"].forEach(function (id) {
@@ -738,9 +744,15 @@
     document.body.style.setProperty("--ey", (my * 8).toFixed(1));
   }, { passive: true });
 
-  // Opening film and title screen powered by js/intro.js.
+  // Opening film and title screen powered by js/intro.js. They play at most once every 15 minutes, and again after a reset.
+  var INTRO_REST = 15 * 60 * 1000;
   function runIntro() {
     if (!window.AnIntro || !AnIntro.start) return;
+    try {
+      var since = Date.now() - Number(localStorage.getItem("an_intro_at"));
+      if (since >= 0 && since < INTRO_REST) return;
+      localStorage.setItem("an_intro_at", String(Date.now()));
+    } catch (e) { /* without storage the opening plays on every visit */ }
     AnIntro.start({
       W: W,
       calm: calm,
