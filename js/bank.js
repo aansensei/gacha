@@ -1664,6 +1664,77 @@
     }
   }, { passive: true });
 
+  /* ---------- full art ---------- */
+  // Shows the whole picture of a card without its frame. A painting has a wide and an upright version.
+  var full = document.createElement("dialog");
+  full.className = "full";
+  full.innerHTML = '<div class="full-stage"><div class="full-in"></div></div><div class="full-bar"><p class="full-name"></p><div class="full-keys"><div class="full-shape" role="group" aria-label="Version of the painting"><button type="button" data-tall="0">Wide</button><button type="button" data-tall="1">Upright</button></div><button type="button" class="full-close">Back</button></div></div><p class="full-hint"></p>';
+  document.body.append(full);
+  var fullStage = full.querySelector(".full-stage"), fullIn = full.querySelector(".full-in"), fullHint = full.querySelector(".full-hint");
+  var fullCard = null, zoom = 1, panX = 0, panY = 0, touches = new Map(), pinch = 0, travelled = 0;
+  function placeFull(smooth) {
+    var w = fullStage.clientWidth, h = fullStage.clientHeight, lx = w * (zoom - 1) / 2, ly = h * (zoom - 1) / 2;
+    panX = Math.max(-lx, Math.min(lx, panX)); panY = Math.max(-ly, Math.min(ly, panY));
+    fullIn.style.transition = smooth && !G.calm.matches ? "transform .32s cubic-bezier(.2, .8, .2, 1)" : "none";
+    fullIn.style.transform = "translate3d(" + panX.toFixed(1) + "px," + panY.toFixed(1) + "px,0) scale(" + zoom.toFixed(3) + ")";
+    full.classList.toggle("is-zoomed", zoom > 1.02);
+  }
+  // Zooms while the point under the pointer stays where it is.
+  function zoomAt(to, x, y, smooth) {
+    var b = fullStage.getBoundingClientRect(), cx = x - b.left - b.width / 2, cy = y - b.top - b.height / 2, next = Math.max(1, Math.min(4, to)), k = next / zoom;
+    panX = cx - (cx - panX) * k; panY = cy - (cy - panY) * k; zoom = next;
+    placeFull(smooth);
+  }
+  function drawFull(tall) {
+    var c = fullCard;
+    zoom = 1; panX = panY = 0; placeFull(false);
+    fullIn.innerHTML = c.scene ? '<img src="' + G.painting(c, tall) + '" alt="" draggable="false">' : scopeSvgIds(G.art(c), "full");
+    fullIn.firstElementChild.setAttribute("role", "img");
+    fullIn.firstElementChild.setAttribute("aria-label", c.t);
+    full.querySelectorAll("[data-tall]").forEach(function (b) { b.setAttribute("aria-pressed", String((b.dataset.tall === "1") === !!tall)); });
+  }
+  function openFull(c) {
+    fullCard = c;
+    full.className = "full full-r" + c.r + (c.scene ? " is-painting" : "");
+    full.setAttribute("aria-label", c.t + ", full art");
+    full.querySelector(".full-name").textContent = c.t;
+    fullHint.textContent = matchMedia("(hover: hover)").matches ? "Click to zoom. Drag to look around." : "Tap or pinch to zoom. Drag to look around.";
+    if (!full.open) { G.play("open", 0.5); full.showModal(); }
+    touches.clear(); drawFull(innerHeight > innerWidth ? 1 : 0);
+    full.querySelector(".full-close").focus({ preventScroll: true });
+  }
+  full.querySelector(".full-close").addEventListener("click", function () { full.close(); });
+  full.querySelectorAll("[data-tall]").forEach(function (b) { b.addEventListener("click", function () { G.play("filter", 0.5); drawFull(+b.dataset.tall); }); });
+  full.addEventListener("close", function () { G.play("close", 0.45); fullIn.innerHTML = ""; fullCard = null; });
+  addEventListener("resize", function () { if (full.open) placeFull(false); });
+  fullStage.addEventListener("wheel", function (e) { e.preventDefault(); zoomAt(zoom * Math.exp(-e.deltaY * 0.0016), e.clientX, e.clientY, false); }, { passive: false });
+  fullStage.addEventListener("pointerdown", function (e) {
+    if (!touches.size) travelled = 0;
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY }); pinch = 0;
+    try { fullStage.setPointerCapture(e.pointerId); } catch (err) { /* the pointer has already left */ }
+  });
+  fullStage.addEventListener("pointermove", function (e) {
+    var p = touches.get(e.pointerId); if (!p) return;
+    var dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; travelled += Math.abs(dx) + Math.abs(dy);
+    if (touches.size > 1) {
+      var a = Array.from(touches.values()), d = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); travelled = 99;
+      panX += dx / 2; panY += dy / 2;
+      if (pinch) zoomAt(zoom * d / pinch, (a[0].x + a[1].x) / 2, (a[0].y + a[1].y) / 2, false);
+      pinch = d;
+    } else if (zoom > 1) { panX += dx; panY += dy; placeFull(false); }
+  });
+  ["pointerup", "pointercancel"].forEach(function (t) { fullStage.addEventListener(t, function (e) { touches.delete(e.pointerId); pinch = 0; }); });
+  fullStage.addEventListener("click", function (e) { if (travelled < 10) zoomAt(zoom > 1.02 ? 1 : 2.2, e.clientX, e.clientY, true); });
+  full.addEventListener("keydown", function (e) {
+    var step = { ArrowLeft: [70, 0], ArrowRight: [-70, 0], ArrowUp: [0, 70], ArrowDown: [0, -70] }[e.key];
+    if (e.key === "+" || e.key === "=" || e.key === "-") { e.preventDefault(); zoomAt(zoom * (e.key === "-" ? 0.7 : 1.4), innerWidth / 2, innerHeight / 2, true); }
+    else if (step) { e.preventDefault(); panX += step[0]; panY += step[1]; placeFull(true); }
+  });
+  var fullBtn = document.createElement("button"), lookKeys = document.createElement("div");
+  fullBtn.type = "button"; fullBtn.id = "lookFull"; fullBtn.className = "look-full"; fullBtn.textContent = "Full art";
+  lookKeys.className = "look-keys"; lookFlipBtn.before(lookKeys); lookKeys.append(fullBtn, lookFlipBtn);
+  fullBtn.addEventListener("click", function () { var m = ownedList[lookPos]; if (m) openFull(m.c); });
+
   albStage.addEventListener("click", function (e) {
     var b = e.target.closest(".alb-slot");
     if (!b || b.disabled) return;
