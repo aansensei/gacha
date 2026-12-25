@@ -34,12 +34,26 @@
   // Names such as <center> are text: n and q are ready for innerHTML, t is the plain name.
   function esc(t) { return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
   var BY = {}; POOL.forEach(function (c) { BY[c.id] = c; c.t = c.n; c.n = esc(c.n); c.q = esc(c.q); });
+  // The UR cards that can be the pick up. The other painted UR stay a surprise. big: the two lines of the title.
+  // first: said before the first pull. have: said to somebody who owns the card. say: the answers to a poke.
+  var PICKS = {
+    "fish-ascended": { big: ["The Fish,", "Ascended"], first: "It was a fish. Then it believed in itself. Her rate is greatly increased, to 0.3%.", have: "You already have her. She remembers being a fish. She does not remember you.",
+      say: ["Blub.", "I was a salmon last week.", "You tapped me. That does not count as a pull.", "I have 800 cousins. Most of them have problems.", "The halo is held up by confidence.", "Be honest. You came for the diamonds.", "I can hear you calculating the odds.", "I left the water once. Nobody clapped.", "The sea is mostly garbage. So is the pool.", "Pull ten and I will act surprised.", "Do not look at the depth meter. Look at me.", "I am not a mermaid. I am management.", "Somebody pulled a tire today. They kept it.", "Stop. I have a photo shoot."] },
+    "ground-truth": { big: ["Ground", "Truth"], first: "Everyone cites her. Nobody has met her. Her rate is greatly increased, to 0.3%.", have: "You have met her. Nobody will believe you without a source.",
+      say: ["Three people labelled me. They got four answers.", "I do not do estimates.", "Please stop rounding me.", "Some of your labels are wrong. I will not say which.", "I was here before the model. I will be here after it.", "You tapped me. That is a fact.", "Cite me properly."] },
+    "cold-start": { big: ["Cold", "Start"], first: "No data yet. Give her a minute. Her rate is greatly increased, to 0.3%.", have: "You already have her. She is still warming up.",
+      say: ["Hello. Have we met? I have no record of it.", "I would recommend something, but I know nothing about you.", "Loading. No, that was all of it.", "First request of the day. Be gentle.", "People who tapped this also tapped this.", "Is it always this bright here?"] },
+    "gradient-descent": { big: ["Gradient", "Descent"], first: "She only knows one direction. Her rate is greatly increased, to 0.3%.", have: "You already have her. She is still going down.",
+      say: ["Down.", "Smaller steps. I overshot once.", "Is this the bottom, or just a bottom?", "I follow the slope. We do not talk.", "My learning rate is a personal matter.", "You tapped me uphill. Rude."] }
+  };
+  function pickOf(id) { return Object.prototype.hasOwnProperty.call(PICKS, id) ? id : "fish-ascended"; }
   var TIER = { 1: "N", 2: "HN", 3: "R", 4: "SR", 5: "SSR", 6: "UR" };
   var TINT = { 1: [0.60, 0.74, 0.84], 2: [0.36, 0.86, 0.72], 3: [0.35, 0.80, 1], 4: [0.78, 0.45, 1], 5: [1, 0.76, 0.22], 6: [1, 0.62, 0.86] };
   var HEX = { 1: "#a9c1d1", 2: "#5fdcb8", 3: "#59cdff", 4: "#b98aff", 5: "#ffcb3d", 6: "#ff8fd0" };
 
   // The odds.
   // UR 0.6%, SSR 2.4%, SR 12%, R 22%, HN 29%, N 34%. From pull 74 without UR its odds climb by 6 points a pull, and pull 90 is always UR. Every tenth pull is SR or better.
+  // Half of all UR are the pick up, s.pick. After a UR that was not, s.sure is set and the next UR is the pick up for certain.
   var ODDS = [[5, 0.024], [4, 0.12], [3, 0.22], [2, 0.29], [1, 1]];
   function roll(s, rnd) {
     s.p5++; s.p4++;
@@ -47,8 +61,9 @@
     while (x >= 0 && r > 1) { r = ODDS[i][0]; x -= ODDS[i][1]; i++; }
     if (r < 4 && s.p4 >= 10) r = 4;
     if (r === 6) s.p5 = 0; if (r > 3) s.p4 = 0;
-    if (r === 6 && rnd() < 0.5) return "fish-ascended";
-    var a = POOL.filter(function (c) { return c.r === r && c.id !== "fish-ascended"; }); return a[Math.floor(rnd() * a.length)].id;
+    var pick = pickOf(s.pick);
+    if (r === 6) { var hit = s.sure || rnd() < 0.5; s.sure = !hit; if (hit) return pick; }
+    var a = POOL.filter(function (c) { return c.r === r && c.id !== pick; }); return a[Math.floor(rnd() * a.length)].id;
   }
 
   // What the visitor owns.
@@ -81,7 +96,7 @@
     }
     return m;
   }
-  var S = { g: 1600, taken: 0, paid: 0, pos: 0, p5: 0, p4: 0, own: {}, log: [], bust: 0, market: blankMarket() };
+  var S = { g: 1600, taken: 0, paid: 0, pos: 0, p5: 0, p4: 0, pick: "fish-ascended", sure: false, own: {}, log: [], bust: 0, market: blankMarket() };
   try {
     var old = JSON.parse(localStorage.getItem(KEY) || "null");
     if (old && typeof old === "object") {
@@ -90,6 +105,7 @@
       if (Array.isArray(old.log)) S.log = old.log.slice(0, 20).filter(function (l) { return Array.isArray(l) && isFinite(l[1]); });
       ["bankLoans", "bankSmallIdx", "bankLargeIdx", "bankClerkIdx", "albumNext", "albumLastMax"].forEach(function (k) { if (isFinite(old[k]) && old[k] >= 0) S[k] = Math.floor(old[k]); });
       ["albumView", "albumSeen", "albumMarks"].forEach(function (k) { if (old[k] && typeof old[k] === "object") S[k] = old[k]; });
+      S.pick = pickOf(old.pick); S.sure = old.sure === true;
       S.market = sanitizeMarket(old.market);
     }
   } catch (e) { /* a private window keeps everything for this visit only */ }
@@ -317,10 +333,10 @@
   function colour(r) { W.col = TINT[r].slice(); F.rings.push({ t: 0, c: HEX[r], y: 0.44 }); }
   // The main screen speaks to this visitor: what it says depends on what they have pulled so far.
   function hello() {
-    var n = (S.market && S.market.sold) || 0, k; for (k in S.own) n += S.own[k];
-    if (S.own["fish-ascended"]) return "You already have her. She remembers being a fish. She does not remember you.";
+    var P = PICKS[S.pick], n = (S.market && S.market.sold) || 0, k; for (k in S.own) n += S.own[k];
+    if (S.own[S.pick]) return P.have;
     if (S.bust && !n) return "Welcome back after bankruptcy number " + S.bust + ". The fish did not notice.";
-    if (!n) return "It was a fish. Then it believed in itself. Her rate is greatly increased, to 0.3%.";
+    if (!n) return P.first;
     if (S.p5 > 73) return "She is close. You can tell, because nothing else makes sense any more.";
     if (n > 300) return num(n) + " pulls. At this point the fish is fishing for you.";
     if (n > 60) return num(n) + " pulls so far. Most of it was garbage, and all of it was yours.";
@@ -340,8 +356,44 @@
   function paint() {
     showGems(S.g); showPos(S.pos || 0); $("albumCount").textContent = num(Object.keys(S.own).length) + " / " + num(POOL.length); $("hello").textContent = hello();
     $("depth").style.setProperty("--d", S.p5 / 90); $("depthText").textContent = S.p5 + " m"; $("pity").textContent = 90 - S.p5 === 1 ? "The next pull is UR." : "UR guaranteed in " + (90 - S.p5) + " pulls";
+    $("luck").textContent = S.sure ? "100% pick up" : "50/50"; $("luck").title = S.sure ? "The last UR was not the pick up, so the next one is." : "Half of all UR are the pick up."; $("depth").classList.toggle("is-sure", !!S.sure);
+    if (heroOf !== S.pick) showPick();
     if (window.AnMarket && AnMarket.updateBadges) AnMarket.updateBadges();
   }
+
+  // The main screen shows the pick up: picture, title and the big Japanese letters.
+  var heroOf = "";
+  function showPick() {
+    var c = BY[S.pick], big = PICKS[S.pick].big, jp = document.querySelector(".kanji"), h = document.querySelector("h1"), first = !heroOf;
+    heroOf = c.id;
+    $("heroArt").innerHTML = rings("rings-6") + '<div class="hero-fish" data-id="' + c.id + '">' + art(c) + "</div>";
+    h.innerHTML = "<span>" + big[0] + "</span> <span>" + big[1] + "</span>";
+    jp.textContent = c.jp; jp.style.setProperty("--fit", Math.min(1, 5 / c.jp.length).toFixed(3));
+    $("poke").setAttribute("aria-label", "Poke " + c.t); $("bubble").className = "bubble"; said = -1;
+    if (first || calm.matches) return;
+    [document.querySelector(".hero"), h].forEach(function (e) { e.classList.remove("arrive"); void e.offsetWidth; e.classList.add("arrive"); });
+  }
+
+  // The pick up can be changed at any time. The depth and a guarantee stay as they are.
+  function openPick() {
+    $("pickNote").textContent = S.sure ? "Your last UR was not the pick up, so the next one is, for certain. Changing keeps that promise." : "Half of all UR are the pick up. If yours is not, the next one is, for certain. Changing keeps your depth.";
+    $("pickList").innerHTML = Object.keys(PICKS).map(function (id) {
+      var c = BY[id], n = S.own[id] || 0, on = id === S.pick;
+      return '<li><button type="button" class="pick-card" data-pick="' + id + '" aria-pressed="' + on + '"><span class="pick-art"><img src="art/' + id + '-bust.webp" alt="" width="560" height="700" draggable="false"></span><b>' + c.n + "</b><small>" + (n ? "You have " + num(n) : "Not caught") + "</small>" + (on ? "<em>Pick up</em>" : "") + "</button></li>";
+    }).join("");
+    play("open", 0.65); $("pickup").showModal(); $("pickList").querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
+  }
+  $("openPick").addEventListener("click", openPick);
+  $("pickList").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-pick]"); if (!b) return;
+    var id = b.dataset.pick, change = id !== S.pick, img = new Image(), done = false;
+    $("pickup").close(); $("openPick").focus({ preventScroll: true });
+    if (!change) { play("close", 0.55); return; }
+    S.pick = id; save(); play("flip", 0.8);
+    // The new picture is decoded first, so the old one never leaves an empty place.
+    var go = function () { if (done) return; done = true; paint(); };
+    img.src = "art/" + id + ".webp"; setTimeout(go, 1500); (img.decode ? img.decode() : Promise.resolve()).then(go, go);
+  });
 
   var shortOf = 1;
   async function pull(count) {
@@ -361,7 +413,7 @@
     for (i = 0; i < count; i++) {
       var prevP5 = S.p5;
       var id = roll(S, Math.random), c = BY[id], x = Math.random(), one = { c: c, fresh: !S.own[id], as: c.r }; S.own[id] = (S.own[id] || 0) + 1; one.n = S.own[id];
-      if (c.r === 6) one.urPull = prevP5 + 1;
+      if (c.r === 6) { one.urPull = prevP5 + 1; one.missed = S.sure; }
       // Some SSR arrive dressed as SR and some UR as SSR, and turn over on screen. The result is already decided, so the odds stay as written.
       if ((c.r === 5 && x < 0.35) || (c.r === 6 && x < 0.4)) one.as = c.r - 1; got.push(one);
     }
@@ -511,7 +563,8 @@
     $("cutin").className = "cutin"; $("cutin").innerHTML = ""; $("void").className = "void"; $("reel").hidden = true; word(); F.lines = 0; F.near = 0; F.hook = 0; F.eye = 0; W.glow = 0; W.dark = 0; W.iris = 0; W.cam = -0.5; F.on = true;
     stage.innerHTML = ""; stage.className = "stage"; stage.style.background = ""; $("skip").hidden = true; $("revealSave").hidden = true; activeReveal = null; $("count").textContent = ""; wake = null; skip = false;
     var top = got.reduce(function (a, o) { return Math.max(a, o.c.r); }, 0);
-    var verdictText = top === 6 ? "The sea will talk about this." : top === 5 ? "Statistically, this should not have happened." : count === 1 ? (top < 4 ? "It came out of the sea, and it wants to go back." : got[0].c.k ? "A fish. An actual fish." : "Someone was living down there.") : "A normal amount of garbage.";
+    var lastUr = got.filter(function (o) { return o.c.r === 6; }).pop();
+    var verdictText = top === 6 ? (lastUr.missed ? "You lost the 50/50. The next UR is the pick up." : "The sea will talk about this.") : top === 5 ? "Statistically, this should not have happened." : count === 1 ? (top < 4 ? "It came out of the sea, and it wants to go back." : got[0].c.k ? "A fish. An actual fish." : "Someone was living down there.") : "A normal amount of garbage.";
     $("verdict").textContent = verdictText;
     lastHaul = { got: got, count: count, verdict: verdictText };
     // Order landing animation so the best card lands last with weight.
@@ -567,10 +620,10 @@
   }
   addEventListener("pointerdown", drop, { passive: true });
 
-  // The fish on the main screen can be poked. She has opinions.
-  var LINES = ["Blub.", "I was a salmon last week.", "You tapped me. That does not count as a pull.", "I have 800 cousins. Most of them have problems.", "The halo is held up by confidence.", "Be honest. You came for the diamonds.", "I can hear you calculating the odds.", "I left the water once. Nobody clapped.", "The sea is mostly garbage. So is the pool.", "Pull ten and I will act surprised.", "Do not look at the depth meter. Look at me.", "I am not a mermaid. I am management.", "Somebody pulled a tire today. They kept it.", "Stop. I have a photo shoot."], said = -1, hush = 0;
+  // The pick up on the main screen can be poked. She has opinions.
+  var said = -1, hush = 0;
   $("poke").addEventListener("click", function () {
-    var i; do { i = Math.floor(Math.random() * LINES.length); } while (i === said); said = i; var b = $("bubble"), f = $("heroArt").querySelector(".hero-fish"), rx = i % 3, m = ["hop", "flip", "wag"][rx];
+    var LINES = PICKS[S.pick].say, i; do { i = Math.floor(Math.random() * LINES.length); } while (i === said); said = i; var b = $("bubble"), f = $("heroArt").querySelector(".hero-fish"), rx = i % 3, m = ["hop", "flip", "wag"][rx];
     b.textContent = LINES[i]; b.className = "bubble"; void b.offsetWidth; b.className = "bubble on"; clearTimeout(hush); hush = setTimeout(function () { b.className = "bubble"; }, 3600); play("poke-" + (rx + 1), 0.72);
     f.classList.remove("hop", "flip", "wag"); void f.offsetWidth; f.classList.add(m);
   });
@@ -590,7 +643,7 @@
   });
 
   // Album and buttons.
-  $("openRates").addEventListener("click", function () { play("open", 0.65); $("rates").showModal(); });
+  $("openRates").addEventListener("click", function () { $("ratesPick").textContent = BY[S.pick].t; $("ratesOther").textContent = POOL.filter(function (c) { return c.r === 6; }).length - 1; play("open", 0.65); $("rates").showModal(); });
   $("openMarket").addEventListener("click", function () { if (window.AnMarket) AnMarket.open(); });
   $("openExchange").addEventListener("click", function () { if (window.AnMarket) AnMarket.open({ tab: "exchange" }); });
   // Reset removes the saved game after a brief sink animation and reloads from the beginning.
@@ -608,14 +661,14 @@
     $("wipe").close();
     play("bankrupt", 0.9);
     document.body.classList.add("is-sinking");
-    S = { g: 1600, taken: 0, paid: 0, pos: 0, p5: 0, p4: 0, own: {}, log: [], bust: 0, market: blankMarket() };
+    S = { g: 1600, taken: 0, paid: 0, pos: 0, p5: 0, p4: 0, pick: "fish-ascended", sure: false, own: {}, log: [], bust: 0, market: blankMarket() };
     lastHaul = null;
     if (window.AnShare && AnShare.reset) AnShare.reset();
     if (window.AnMarket && AnMarket.reset) AnMarket.reset();
     try { localStorage.removeItem(KEY); localStorage.removeItem("an_gacha_name"); } catch (e) { /* nothing was saved */ }
     setTimeout(function () { location.reload(); }, calm.matches ? 320 : 800);
   });
-  ["rates", "wipe", "short"].forEach(function (id) {
+  ["rates", "wipe", "short", "pickup"].forEach(function (id) {
     var d = $(id);
     d.addEventListener("click", function (e) { if (e.target === d) { play("close", 0.55); d.close(); } });
     d.addEventListener("cancel", function () { play("close", 0.55); });
@@ -725,11 +778,12 @@
     try {
       var next = JSON.parse(e.newValue || "null");
       if (next && typeof next === "object") {
-        S = { g: 1600, taken: 0, paid: 0, pos: 0, p5: 0, p4: 0, own: {}, log: [], bust: 0, market: blankMarket() };
+        S = { g: 1600, taken: 0, paid: 0, pos: 0, p5: 0, p4: 0, pick: "fish-ascended", sure: false, own: {}, log: [], bust: 0, market: blankMarket() };
         ["g", "taken", "paid", "pos", "p5", "p4", "bust", "bankLoans", "bankSmallIdx", "bankLargeIdx", "bankClerkIdx", "albumNext", "albumLastMax"].forEach(function (k) { if (isFinite(next[k]) && next[k] >= 0) S[k] = Math.floor(next[k]); });
         POOL.forEach(function (c) { var n = next.own && next.own[c.id]; if (n > 0) S.own[c.id] = Math.floor(n); });
         if (Array.isArray(next.log)) S.log = next.log.slice(0, 20).filter(function (l) { return Array.isArray(l) && isFinite(l[1]); });
         ["albumView", "albumSeen", "albumMarks"].forEach(function (k) { if (next[k] && typeof next[k] === "object") S[k] = next[k]; });
+        S.pick = pickOf(next.pick); S.sure = next.sure === true;
         S.market = sanitizeMarket(next.market);
         paint();
       }
@@ -770,5 +824,5 @@
     AnLoad.start({ tasks: tasks, calm: calm, onDone: function (byKey) { var b = document.querySelector('[data-pull="1"]'); if (b && byKey) b.focus({ preventScroll: true }); } });
   }
 
-  $("heroArt").innerHTML = rings("rings-6") + '<div class="hero-fish">' + art(POOL[0]) + "</div>"; stage.tabIndex = -1; paint(); document.body.classList.add("ready"); load();
+  stage.tabIndex = -1; paint(); document.body.classList.add("ready"); load();
 })();

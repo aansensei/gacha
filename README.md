@@ -56,6 +56,8 @@ Every small fish below is one pull. There are 500 of them, in the true shares of
 
 Ten pulls in a row always hold at least one SR.
 
+You choose which of four UR is the pick up. Half of all UR are it. If yours is not, you have lost the 50/50, and the next UR is the pick up for certain.
+
 <h3><img src="images/readme/depth-73.svg" width="900" alt="73 meters. It is getting warm. From here a UR gets 6 points likelier with every pull"></h3>
 
 While you wait, this is what the sea is made of:

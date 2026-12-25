@@ -125,11 +125,18 @@ function rnd() {
   return ((t ^ t >>> 14) >>> 0) / 4294967296;
 }
 const counts = Array(7).fill(0), state = { p4: 0, p5: 0 };
+let picked = 0, missed = false, broken = 0;
 let sr = 0, ur = 0, maxSR = 0, maxUR = 0, unknown = 0;
 for (let i = 0; i < 1_000_000; i++) {
   const card = by.get(roll(state, rnd));
   if (!card) { unknown++; continue; }
   counts[card.r]++;
+  if (card.r === 6) {
+    const pick = card.id === "fish-ascended";
+    if (missed && !pick) broken++;
+    if (pick) picked++;
+    missed = !pick;
+  }
   sr = card.r < 4 ? sr + 1 : 0;
   ur = card.r < 6 ? ur + 1 : 0;
   maxSR = Math.max(maxSR, sr);
@@ -137,6 +144,14 @@ for (let i = 0; i < 1_000_000; i++) {
 }
 check("Known results", !unknown, unknown + " unknown");
 check("Rarity order", counts.slice(1).every((count, i) => i === 0 || count < counts[i]), counts.slice(1).join(" > "));
+check("A missed pick up comes next", !broken, broken + " broken");
+// Half win at once and the other half win on the next UR, so two of three UR are the pick up.
+check("Pick up share", Math.abs(picked / counts[6] - 2 / 3) < 0.02, (picked / counts[6] * 100).toFixed(1) + "% of UR");
+for (const id of ["ground-truth", "cold-start"]) {
+  const own = { p4: 0, p5: 89, pick: id, sure: true };
+  check("Guarantee follows a change: " + id, roll(own, rnd) === id && own.sure === false, own.pick);
+}
+check("Surprises stay out of the pick up", ["job-application", "sea-monster"].every(id => roll({ p4: 0, p5: 89, pick: id, sure: true }, rnd) === "fish-ascended"), "job-application, sea-monster");
 check("Below SR streak", maxSR <= 9, String(maxSR) + " / 9");
 check("Without UR streak", maxUR <= 89, String(maxUR) + " / 89");
 

@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,700;1,800&family=M+PLUS+1p:wght@500;800;900&display=swap">
 <link rel="stylesheet" href="css/cursor.css?v=3">
-<link rel="stylesheet" href="css/gacha.css?v=17">
+<link rel="stylesheet" href="css/gacha.css?v=18">
 <link rel="stylesheet" href="css/load.css?v=1">
 <link rel="stylesheet" href="css/bait.css?v=1">
 <link rel="stylesheet" href="css/bank.css?v=10">
@@ -53,12 +53,12 @@
 </header>
 
 <main class="banner">
-<div class="hero"><p class="kanji" aria-hidden="true" lang="ja">魚、昇天。</p><div class="hero-art" id="heroArt" aria-hidden="true"></div><button type="button" class="poke" id="poke" aria-label="Poke the fish"></button><p class="bubble" id="bubble" role="status"></p></div>
+<div class="hero"><p class="kanji" aria-hidden="true" lang="ja"></p><div class="hero-art" id="heroArt" aria-hidden="true"></div><button type="button" class="poke" id="poke" aria-label="Poke"></button><p class="bubble" id="bubble" role="status"></p></div>
 <section class="info">
-<p class="kicker"><b>Pick up</b><span>Limited banner. Ends never.</span></p>
-<h1><span>The Fish,</span> <span>Ascended</span></h1>
+<div class="kicker"><b>Pick up</b><button type="button" class="key swap" id="openPick"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5.5h11M10 2.5l3 3-3 3M14 10.5H3M6 7.5l-3 3 3 3"/></svg>Change</button><span>Limited banner. Ends never.</span></div>
+<h1></h1>
 <p class="rank slab"><b data-t="UR">UR</b><span id="hello"></span></p>
-<div class="depth slab" id="depth"><span class="depth-line" aria-hidden="true"><i class="depth-bob"><b id="depthText"></b></i><svg class="depth-goal" viewBox="0 0 46 26"><path d="M1 13C8 3 22 1 32 11L44 3C41 10 41 16 44 23L32 15C22 25 8 23 1 13Z"/></svg></span><p id="pity"></p></div>
+<div class="depth slab" id="depth"><span class="depth-line" aria-hidden="true"><i class="depth-bob"><b id="depthText"></b></i><svg class="depth-goal" viewBox="0 0 46 26"><path d="M1 13C8 3 22 1 32 11L44 3C41 10 41 16 44 23L32 15C22 25 8 23 1 13Z"/></svg></span><p><span id="pity"></span> <b class="luck" id="luck"></b></p></div>
 <div class="links"><button type="button" class="key" id="openAlbum">Album<span id="albumCount"></span></button><button type="button" class="key market-btn" id="openMarket">Fishnance<span id="marketMove"></span></button><button type="button" class="key" id="openRates">Rates<span>all true</span></button><button type="button" class="key wipe" id="openWipe" aria-label="Reset your progress"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.6-3.7M3.2 1.8v3.4h3.4"/></svg>Reset</button></div>
 </section>
 <div class="pulls">
@@ -321,9 +321,10 @@
 </dialog>
 <!-- end of bank, album and card view -->
 
+<dialog class="sheet pickup" id="pickup" aria-labelledby="pickTitle"><form method="dialog"><button class="key" aria-label="Close without changing">Close</button></form><h2 id="pickTitle">Your pick up</h2><p id="pickNote"></p><ul id="pickList"></ul></dialog>
 <dialog class="sheet" id="rates" aria-labelledby="ratesTitle"><form method="dialog"><button class="key" aria-label="Close the rates">Close</button></form><h2 id="ratesTitle">Rates</h2>
-<table><tr><th data-t="UR">UR</th><td><b>0.6%</b> Half of them are the banner fish.</td></tr><tr><th>SSR</th><td><b>2.4%</b> Fish with statistics.</td></tr><tr><th>SR</th><td><b>12%</b> Fish with problems.</td></tr><tr><th>R</th><td><b>22%</b> Things, but special.</td></tr><tr><th>HN</th><td><b>29%</b> Things.</td></tr><tr><th>N</th><td><b>34%</b> We are sorry.</td></tr></table>
-<p>Every tenth pull in a row without SR gives you at least SR. After 73 pulls without UR the odds climb by 6 points a pull, and pull 90 always lands.</p><p>Some SSR first appear as SR, and some UR as SSR, and turn over in front of you. That is only theatre: the result is decided when you press Pull.</p><p>These are the real numbers in the code. The house does not cheat. It simply does not care.</p></dialog>
+<table><tr><th data-t="UR">UR</th><td><b>0.6%</b> Half of them are the pick up.</td></tr><tr><th>SSR</th><td><b>2.4%</b> Fish with statistics.</td></tr><tr><th>SR</th><td><b>12%</b> Fish with problems.</td></tr><tr><th>R</th><td><b>22%</b> Things, but special.</td></tr><tr><th>HN</th><td><b>29%</b> Things.</td></tr><tr><th>N</th><td><b>34%</b> We are sorry.</td></tr></table>
+<p>Every tenth pull in a row without SR gives you at least SR. After 73 pulls without UR the odds climb by 6 points a pull, and pull 90 always lands.</p><p>The pick up is <b id="ratesPick"></b> now, and you can change it at any time. Half of all UR are the pick up. The other half is shared evenly by the other <span id="ratesOther"></span> UR. If your UR is not the pick up, your next UR is, for certain. Changing the pick up keeps your count and that promise.</p><p>Some SSR first appear as SR, and some UR as SSR, and turn over in front of you. That is only theatre: the result is decided when you press Pull.</p><p>These are the real numbers in the code. The house does not cheat. It simply does not care.</p></dialog>
 
 <dialog class="sheet wipe-sheet" id="wipe" aria-labelledby="wipeTitle" aria-describedby="wipeText"><h2 id="wipeTitle">Start over?</h2>
 <p id="wipeText"></p>
@@ -340,10 +341,10 @@
 <script src="js/tips.js?v=4" defer></script>
 <script src="js/bait.js?v=4" defer></script>
 <script src="js/load.js?v=1" defer></script>
-<script src="js/gacha.js?v=22" defer></script>
+<script src="js/gacha.js?v=23" defer></script>
 <script src="js/share.js?v=7" defer></script>
 <script src="js/market.js?v=7" defer></script>
 <script src="js/exchange.js?v=3" defer></script>
-<script src="js/bank.js?v=11" defer></script>
+<script src="js/bank.js?v=12" defer></script>
 </body>
 </html>

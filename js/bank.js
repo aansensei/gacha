@@ -488,6 +488,8 @@
       pos: 0,
       p5: 0,
       p4: 0,
+      pick: G.state.pick,
+      sure: false,
       own: {},
       log: [["Fresh start. We learned nothing.", 1600]],
       bust: nextBust,
@@ -1342,7 +1344,9 @@
     return '<span class="cv-stars" aria-label="' + n + ' stars">' + s + "</span>";
   }
   function urSingleRate(c) {
-    return c.id === "fish-ascended" ? "0.30%" : "0.007%";
+    var st = G.state;
+    if (c.id === st.pick) return st.sure ? "0.60%" : "0.30%";
+    return st.sure ? "0%, for now" : "0.007%";
   }
   function cardView(c, note) {
     var m = META_BY_ID[c.id] || { no: "0000", kind: cardKind(c) };
