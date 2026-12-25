@@ -69,7 +69,7 @@ While you wait, this is what the sea is made of:
 - **A bank of free diamonds.** It approves everybody.
 - **Fishnance**, a fish market for your spare cards. Prices change every day, ten buyers make one offer each, and the office shows an honest forecast next to an overfitted one.
 - **Poseidonia**, the money of the market. It pays your debt at the bank or becomes diamonds, at a rate that is new every day. The counter tells you the probability that waiting is a mistake.
-- **Your economy**, in the office of the market: a balance sheet of diamonds, fish money and debt, and the Gini coefficient of your duplicates. Selling everything still loses money, as it should.
+- **Your economy**, in the office of the market: a balance sheet of diamonds, fish money and debt, and the Gini coefficient of your duplicates. Pulling to sell loses money on most days. About one day in five it does not, so the day you sell matters.
 - **Pictures to keep.** Any card, a haul of ten or your Fishing Licence with its 15 achievements can be saved or shared. They are drawn in your browser and nothing is uploaded.
 - **Sound made by code.** Every effect comes out of `tools/make_sounds.py`. Effects and music have their own switches, and both start with the first tap. The main screen and Fishnance each have their own song.
 - **No framework, no build step, no tracking.** Your cards and diamonds stay in your own browser.

@@ -230,7 +230,7 @@ for (let i = 0; i < 3650; i++) {
   }
 }
 const bandRate = bandHits / bandTotal;
-let rateOut = 0, rateHits = 0, bestReturn = 0, allReturns = 0;
+let rateOut = 0, rateHits = 0, bestReturn = 0, allReturns = 0, goodDays = 0;
 for (let i = 0; i < 3650; i++) {
   const r = M.poseidoniaRate(d0 + i), f = M.poseidoniaForecast(d0 + i - 1);
   if (!(r >= 2 && r <= 3) || r !== M.poseidoniaRate(d0 + i) || r === M.poseidoniaRate(d0 + i - 1)) rateOut++;
@@ -238,6 +238,7 @@ for (let i = 0; i < 3650; i++) {
   const back = M.expectedPullReturn(M.daySnapshot(d0 + i)).ev / 160;
   bestReturn = Math.max(bestReturn, back);
   allReturns += back;
+  if (back >= 1) goodDays++;
 }
 let oddsGap = 0;
 {
@@ -253,7 +254,7 @@ check("Gini coefficient", Math.abs(M.gini([4, 4, 4])) < 1e-9 && Math.abs(M.gini(
 check("Poseidonia rate new every day", rateOut === 0, rateOut + " repeated or out of [2.00, 3.00]");
 check("Poseidonia 80% band (78-86%)", rateHits / 3650 >= 0.78 && rateHits / 3650 <= 0.86, (rateHits / 36.5).toFixed(2) + "%");
 // The noise of a price is even on both sides, so it does not change what a day returns on average.
-check("Selling never beats pulling", bestReturn < 1, "best day " + (bestReturn * 100).toFixed(1) + "%, average day " + (allReturns / 36.5).toFixed(1) + "%");
+check("Selling beats pulling only on some days", allReturns / 3650 < 0.9 && goodDays / 3650 > 0.1 && goodDays / 3650 < 0.25, (goodDays / 36.5).toFixed(1) + "% of days, best day " + (bestReturn * 100).toFixed(1) + "%, average day " + (allReturns / 36.5).toFixed(1) + "%");
 {
   const c = by.get ? by.get("p-value") : Object.fromEntries(by)["p-value"], snap = M.daySnapshot(d0), at = v => { box.AnGacha.state.noise = { [c.id]: v }; return M.unitPrice(c, d0, snap.factors, snap.wanted.idx); };
   const lo = at(-1), mid = at(0), hi = at(1);

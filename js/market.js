@@ -5,7 +5,7 @@
   if (!G) return;
 
   // Prices are in Poseidonia, the money of the market.
-  var BASE_PRICE = { 1: 9, 2: 15, 3: 23, 4: 53, 5: 230, 6: 690 };
+  var BASE_PRICE = { 1: 14, 2: 23, 3: 35, 4: 80, 5: 345, 6: 1040 };
   // How far the noise of a card can move its price, up or down.
   var NOISE = 0.14;
   var COIN = '<svg class="mk-coin" viewBox="0 0 24 24" aria-hidden="true"><use href="#pos"/></svg>';
