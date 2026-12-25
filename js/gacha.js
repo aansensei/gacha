@@ -601,6 +601,14 @@
   try { var ref = new URL(document.referrer); if (ref.origin === location.origin && ref.pathname !== location.pathname) { $("backName").textContent = "Back to " + (NAMES[ref.pathname] || "the last page"); back.href = ref.pathname; back.addEventListener("click", function (e) { if (history.length > 1 && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); history.back(); } }); } } catch (e) { /* opened directly: the link leads to Home */ }
 
   // Nothing on this page can be selected or dragged, except the text inside a search field.
+  // The right button does what the left one does, and no browser menu opens. Only the search field keeps its menu, for pasting.
+  function typing(e) { return e.target.closest && e.target.closest("input"); }
+  document.addEventListener("contextmenu", function (e) { if (!typing(e)) e.preventDefault(); });
+  document.addEventListener("auxclick", function (e) {
+    if (e.button !== 2 || typing(e)) return;
+    var list = e.target.closest("select"); if (list && list.showPicker) { list.showPicker(); return; }
+    e.target.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window, detail: e.detail, clientX: e.clientX, clientY: e.clientY }));
+  });
   document.addEventListener("selectstart", function (e) { if (!(e.target.closest && e.target.closest("input"))) e.preventDefault(); }); document.addEventListener("dragstart", function (e) { e.preventDefault(); });
   // The heroine and her eye track the pointer by different amounts.
   addEventListener("pointermove", function (e) {
