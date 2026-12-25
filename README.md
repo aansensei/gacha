@@ -1,12 +1,49 @@
-<p align="center"><a href="https://aansensei.dev/gacha/"><img src="images/readme/home.jpg" width="840" alt="The main screen: a young woman with koi patterned hair and a halo floats above a bright sea, with two buttons, Pull x1 and Pull x10"></a></p>
+<p align="center"><a href="https://aansensei.dev/gacha/"><picture><source media="(max-width: 767px)" srcset="images/readme/banner-phone.svg"><img src="images/readme/banner.svg" width="900" alt="Try Catch, a gacha you play by fishing. Three pulls in a loop: pull 88 is a mossy wet sock, pull 89 a statistically significant cod, and pull 90 is The Fish, Ascended, a UR card."></picture></a></p>
 
-<h1 align="center">Feeling Lucky</h1>
+<h1 align="center">Try Catch</h1>
 
-<p align="center">A gacha you play by fishing. The diamonds are free, the odds are real, and most of the sea is garbage.<br><a href="https://aansensei.dev/gacha/"><b>Pull something</b></a></p>
+<p align="center">A gacha you play by fishing. The diamonds are free, the odds are real, and most of the sea is garbage.<br><b><a href="https://aansensei.dev/gacha/">Cast a line</a></b>, or keep scrolling. This page is 90 meters deep.</p>
 
-## How a pull works
+<h3><img src="images/readme/depth-10.svg" width="900" alt="10 meters. How a pull works"></h3>
 
-First you draw your own bait on an order form. Whatever you draw is rolled into a round ball in a random colour, because the fish cannot tell. Then the camera falls from the sky into the water, a shadow comes to the hook, and you reel it in. The colour of the water gives the catch away before you see it. The two best tiers have their own scenes, and pressing Skip does not skip them when the card is new.
+```js
+try {
+  pull(10);            // 1,600 pretend diamonds
+} catch (something) {
+  album.add(something); // 85% of the time it is not even a fish
+} finally {
+  bank.ask();          // free diamonds, always approved
+}
+```
+
+1. **Draw your own bait.** Whatever you draw is rolled into a round ball in a random colour, because the fish cannot tell.
+2. **Fall into the sea.** A shadow comes to the hook. You reel it in, and the colour of the water gives the catch away.
+3. **See what it is.** The two best tiers have scenes of their own, and Skip does not skip them when the card is new. Some cards appear one tier too low and then crack open. That is theatre: the result is decided when the button is pressed.
+
+<h3><img src="images/readme/depth-20.svg" width="900" alt="20 meters. Ten pulls, right here"></h3>
+
+You can play a little without leaving this page. Open them one by one, and please act surprised.
+
+<details><summary><b>Pull</b></summary><br><img src="images/readme/pull-01.svg" width="620" alt="HN. Broken Tin Can. Contained soup. Now contains sea.">
+<details><summary><b>Pull again</b></summary><br><img src="images/readme/pull-02.svg" width="620" alt="N. loss: nan. Epoch 1 of 300.">
+<details><summary><b>Pull again, but with feeling</b></summary><br><img src="images/readme/pull-03.svg" width="620" alt="N. z-index: 99999. Still behind the menu.">
+<details><summary><b>The next one is going to be good</b></summary><br><img src="images/readme/pull-04.svg" width="620" alt="R. Limited Edition Dry Pen. One of only 9,999,999.">
+<details><summary><b>Blue! It is getting better</b></summary><br><img src="images/readme/pull-05.svg" width="620" alt="HN. Mossy Plastic Bag. For a second you thought it was a jellyfish.">
+<details><summary><b>Change hands, that helps</b></summary><br><img src="images/readme/pull-06.svg" width="620" alt="HN. Broken Bucket. Has a hole. Has a song about it.">
+<details><summary><b>It does not help. Pull</b></summary><br><img src="images/readme/pull-07.svg" width="620" alt="HN. Broken Boot. Size 43. Left. The right one is a legend.">
+<details><summary><b>I could stop at any time</b></summary><br><img src="images/readme/pull-08.svg" width="620" alt="R. Haunted Loyalty Card. It whispers. Mostly about shipping.">
+<details><summary><b>One more</b></summary><br><img src="images/readme/pull-09.svg" width="620" alt="N. README.md. Coming soon.">
+<details><summary><b>You pulled this page. Last one, it has to be SR or better</b></summary><br><img src="images/readme/pull-10.svg" width="620" alt="SR. Discount Trout. 70% off. Nobody asks why.">
+
+One fish in ten pulls, exactly as promised. These ten were rolled with the real odds and decided when this file was committed, so they are the same for everybody. **[The sea rolls fresh ones.](https://aansensei.dev/gacha/)**
+
+</details></details></details></details></details></details></details></details></details></details>
+
+<h3><img src="images/readme/depth-50.svg" width="900" alt="50 meters. What lives down here"></h3>
+
+Every small fish below is one pull. There are 500 of them, in the true shares of the odds. The three that glow are UR.
+
+<picture><source media="(max-width: 767px)" srcset="images/readme/odds-phone.svg"><img src="images/readme/odds.svg" width="900" alt="500 small fish: 170 N, 145 HN, 110 R, 60 SR, 12 SSR and 3 UR."></picture>
 
 | Tier | Chance | What bites |
 | --- | ---: | --- |
@@ -17,42 +54,52 @@ First you draw your own bait on an order form. Whatever you draw is rolled into 
 | **HN** | 29% | Things from the sea floor |
 | **N** | 34% | Jokes only programmers have to live with |
 
-Ten pulls in a row always hold at least one SR. After 73 pulls without a UR the chance climbs by 6 points a pull, and pull 90 always lands. Some cards appear one tier too low and then crack open. That is theatre: the result is decided when the button is pressed.
+Ten pulls in a row always hold at least one SR.
 
-<p align="center"><img src="images/readme/ur.jpg" width="415" alt="A UR card: a mermaid with a lantern swims down a glowing reef beside a whale"> <img src="images/readme/haul.jpg" width="415" alt="The result of ten pulls as ten slanted strips"></p>
+<h3><img src="images/readme/depth-73.svg" width="900" alt="73 meters. It is getting warm. From here a UR gets 6 points likelier with every pull"></h3>
 
-## What is inside
+While you wait, this is what the sea is made of:
 
 - **1,000 cards.** 800 fish drawn by code from 40 species, 183 pieces of junk and jokes, 15 characters, one job application and one energy drink.
 - **Wisdom from the Deep.** Every card comes with one real tip about data science or programming. The characters have their own.
+- **An opening film,** because fishing for a sock deserves one.
 - **A sea in one shader.** Sky, clouds, waves and the deep are a single WebGL fragment shader. Everything above it is canvas, SVG and CSS.
+- **An album** with filters, search, sorting and full art. It only draws the cards on the screen.
 - **A bank of free diamonds.** It approves everybody.
-- **An album** with filters, search and sorting in both directions. It only draws the cards on the screen.
-- **Pictures to keep.** Any card, a haul of ten or your Fishing Licence with its 15 achievements can be saved or shared as a picture. They are drawn in your browser and nothing is uploaded.
+- **Pictures to keep.** Any card, a haul of ten or your Fishing Licence with its 15 achievements can be saved or shared. They are drawn in your browser and nothing is uploaded.
 - **Sound made by code.** Every effect comes out of `tools/make_sounds.py`. Effects and music have their own switches, and both start with the first tap.
 - **No framework, no build step, no tracking.** Your cards and diamonds stay in your own browser.
 
-It works with a mouse, a finger or a keyboard, on a phone held upright or on a wide screen, and it calms down for visitors who prefer less motion.
+<img src="images/readme/parade.svg" width="900" alt="Fourteen fish from the game swim by: soggy, discounted, sleepy, burnt, invisible, overworked and one that is statistically significant.">
 
-## Run it
+<h3><img src="images/readme/depth-90.svg" width="900" alt="90 meters. Always UR"></h3>
+
+Pull 90 always lands, if none of the 89 before it did. These are some of the people you may meet on the way down.
+
+<a href="https://aansensei.dev/gacha/"><picture><source media="(max-width: 767px)" srcset="images/readme/cast-phone.svg"><img src="images/readme/cast.svg" width="900" alt="Nine painted characters: Black Box, Overfit, Monte Carlo, Cold Start, The Fish, Ascended, Ground Truth, Gradient Descent, Attention and Recursion."></picture></a>
+
+<p align="center"><img src="images/readme/ur.jpg" width="440" alt="A UR card: a mermaid with a lantern swims down a glowing reef beside a whale"> <img src="images/readme/haul.jpg" width="440" alt="The result of ten pulls as ten slanted strips"></p>
+
+<h3><img src="images/readme/seabed.svg" width="900" alt="The seabed. You can touch it"></h3>
 
 ```
 python tools/live.py
 ```
 
-Then open <http://localhost:4321/gacha/>. The page reloads when a file changes.
+Open <http://localhost:4321/gacha/>. The page reloads when a file changes.
 
 ```
 node tools/check.mjs
 ```
 
-checks all 1,000 cards and simulates a million pulls against the odds above.
+This checks all 1,000 cards and simulates a million pulls against the odds above. It has never pulled anything good either.
 
-## Where things are
+<details><summary><b>Where things are</b></summary>
 
 | Path | What it does |
 | --- | --- |
 | `js/gacha.js` | The odds, the sea, the pull and its scenes |
+| `js/intro.js` | The opening film and the title screen |
 | `js/fish.js`, `js/junk.js` | The cards and their drawings |
 | `js/tips.js` | The advice that comes with every card |
 | `js/bank.js` | The bank, the album and the card view |
@@ -63,8 +110,6 @@ checks all 1,000 cards and simulates a million pulls against the odds above.
 | `css/` | The look, one file for each part, and the pointer |
 | `tools/` | The preview server, the check, the sounds, the pointer and the cut-outs |
 
-No real money, no fish and no statistical significance were harmed.
+</details>
 
-## License
-
-[MIT](LICENSE)
+No real money, no fish and no statistical significance were harmed. [MIT](LICENSE)
