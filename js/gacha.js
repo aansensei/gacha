@@ -8,14 +8,15 @@
   // With art set to 1 a card shows art/<id>.webp, and art/<id>-bust.webp where there is little room.
   // With eyes set to 1 its close-up, art/<id>-eyes.webp, crosses the screen before it lands.
   var POOL = [
-    { id: "fish-ascended", r: 6, jp: "魚、昇天。", art: 0, eyes: 1, n: "The Fish, Ascended", q: "It believed in itself. There was no other evidence." },
+    { id: "fish-ascended", r: 6, jp: "魚、昇天。", art: 1, eyes: 1, n: "The Fish, Ascended", q: "It believed in itself. There was no other evidence." },
     { id: "ground-truth", r: 6, jp: "真実", art: 0, eyes: 1, n: "Ground Truth", q: "Everyone cites her. Nobody has met her." },
-    { id: "p-value", r: 5, jp: "有意", art: 0, eyes: 1, n: "p = 0.049", q: "Publishable. Do not ask how many times it was run." },
+    { id: "cold-start", r: 6, jp: "はじめまして", art: 1, eyes: 1, n: "Cold Start", q: "No data yet. Give her a minute." },
+    { id: "p-value", r: 5, jp: "有意", art: 1, eyes: 1, n: "p = 0.049", q: "Publishable. Do not ask how many times it was run." },
     { id: "null-knight", r: 4, jp: "帰無", art: 0, n: "The Null Hypothesis", q: "You may fail to reject him. He has never been accepted either." },
-    { id: "random-forest", r: 5, jp: "迷いの森", art: 0, eyes: 1, n: "Random Forest", q: "Five hundred trees, and she still asks for directions." },
+    { id: "random-forest", r: 5, jp: "迷いの森", art: 1, eyes: 1, n: "Random Forest", q: "Five hundred trees, and she still asks for directions." },
     { id: "confounder", r: 5, jp: "黒幕", art: 0, eyes: 1, n: "The Confounder", q: "It was him the whole time." },
-    { id: "rubber-duck", r: 4, jp: "先輩", art: 0, n: "Rubber Duck, Senior Engineer", q: "Has fixed more bugs than you. Said nothing." },
-    { id: "local-minimum", r: 4, jp: "ぬくぬく", art: 0, n: "Local Minimum", q: "There may be somewhere better. It is warm here." }
+    { id: "rubber-duck", r: 4, jp: "先輩", art: 1, n: "Rubber Duck, Senior Engineer", q: "Has fixed more bugs than you. Said nothing." },
+    { id: "local-minimum", r: 4, jp: "ぬくぬく", art: 1, n: "Local Minimum", q: "There may be somewhere better. It is warm here." }
   ].concat(AnFish.pool, AnJunk.pool);
   // Names such as <center> are text: n and q are ready for innerHTML, t is the plain name.
   function esc(t) { return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
@@ -44,7 +45,9 @@
     if (old && typeof old === "object") {
       ["g", "taken", "p5", "p4", "bust"].forEach(function (k) { if (isFinite(old[k]) && old[k] >= 0) S[k] = Math.floor(old[k]); });
       POOL.forEach(function (c) { var n = old.own && old.own[c.id]; if (n > 0) S.own[c.id] = Math.floor(n); });
-      if (Array.isArray(old.log)) S.log = old.log.slice(0, 6).filter(function (l) { return Array.isArray(l) && isFinite(l[1]); });
+      if (Array.isArray(old.log)) S.log = old.log.slice(0, 20).filter(function (l) { return Array.isArray(l) && isFinite(l[1]); });
+      ["bankLoans", "bankSmallIdx", "bankLargeIdx", "bankClerkIdx", "albumNext", "albumLastMax"].forEach(function (k) { if (isFinite(old[k]) && old[k] >= 0) S[k] = Math.floor(old[k]); });
+      ["albumView", "albumSeen", "albumMarks"].forEach(function (k) { if (old[k] && typeof old[k] === "object") S[k] = old[k]; });
     }
   } catch (e) { /* a private window keeps everything for this visit only */ }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* same as above */ } }
@@ -74,13 +77,14 @@
       '<path d="' + lit + '" fill="' + a[6] + '" opacity=".75"/><path d="' + sc + '" fill="none" stroke="#6b7fb0" stroke-opacity=".5" stroke-width="3.4"/>' +
       '<path d="M60 286C180 356 330 344 520 214V400H60Z" fill="' + a[6] + '"/><path d="M176 122C250 88 330 104 396 152M414 166L428 178" fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round" opacity=".9"/><path d="M232 214C320 196 400 200 486 210" fill="none" stroke="' + a[5] + '" stroke-width="3.6" stroke-dasharray="11 8" stroke-linecap="round" opacity=".45"/></g>' +
       '<g ' + INK + '><path d="M224 128C250 176 248 252 214 306" fill="none"/><path d="M208 150C228 188 226 240 202 284" fill="none" stroke-width="4" stroke-opacity=".45"/><g class="fin">' + rays("M262 232C312 214 350 232 372 266C328 284 288 278 262 232Z", 258, 236, 116, -8, 42, 7) + '</g><path d="M66 240C82 250 98 250 112 243" fill="none"/>' +
-      (up ? '</g><g><ellipse cx="156" cy="196" rx="38" ry="44" fill="#12304f"/><ellipse cx="156" cy="202" rx="30" ry="34" fill="#17a6c9"/><ellipse cx="156" cy="216" rx="23" ry="19" fill="#7df0f2"/><ellipse cx="156" cy="198" rx="13" ry="17" fill="#0c2440"/><circle cx="143" cy="180" r="13" fill="#fff"/><circle cx="170" cy="216" r="7" fill="#fff"/><path d="M112 178C124 146 176 138 200 172" fill="none" stroke="#12304f" stroke-width="13" stroke-linecap="round"/><path d="M116 168L98 152M134 154L124 134M194 164L212 150" stroke="#12304f" stroke-width="8" stroke-linecap="round"/><ellipse cx="124" cy="256" rx="22" ry="10" fill="#ff8fab" opacity=".75"/></g>' :
+      (up ? '</g><g><ellipse cx="156" cy="196" rx="38" ry="44" fill="#12304f"/><g class="hero-eye-pupil"><ellipse cx="156" cy="202" rx="30" ry="34" fill="#17a6c9"/><ellipse cx="156" cy="216" rx="23" ry="19" fill="#7df0f2"/><ellipse cx="156" cy="198" rx="13" ry="17" fill="#0c2440"/><circle cx="143" cy="180" r="13" fill="#fff"/><circle cx="170" cy="216" r="7" fill="#fff"/></g><path class="hero-lid" d="M116 196a40 46 0 0 1 80 0v8c-22 10-58 10-80 0Z" fill="#fff" stroke="#12304f" stroke-width="5"/><path d="M112 178C124 146 176 138 200 172" fill="none" stroke="#12304f" stroke-width="13" stroke-linecap="round"/><path d="M116 168L98 152M134 154L124 134M194 164L212 150" stroke="#12304f" stroke-width="8" stroke-linecap="round"/><ellipse cx="124" cy="256" rx="22" ry="10" fill="#ff8fab" opacity=".75"/></g>' :
         '<circle cx="158" cy="196" r="25" fill="#fff"/><circle cx="153" cy="198" r="9" fill="#12304f"/></g>') +
       "</svg>";
   }
   function T(x, y, s, t, f) { return '<text x="' + x + '" y="' + y + '" font-family="Dela Gothic One,sans-serif" font-size="' + s + '" text-anchor="middle" fill="' + (f || "#12304f") + '" stroke="none">' + t + "</text>"; }
   var DRAW = {
     "ground-truth": '<path d="M150 34 176 96 150 130 124 96Z" fill="#fff"/><path d="M150 34 176 96 150 130Z" fill="#8fe3f0"/><path d="M58 172C90 140 210 140 242 172C232 220 196 262 150 276C104 262 68 220 58 172Z" fill="#8a7bd0"/><path d="M58 172C90 140 210 140 242 172C220 196 80 196 58 172Z" fill="#7fe0a8"/><path d="m112 164 26 24 54-58" fill="none" stroke="#fff" stroke-width="30"/><path d="m112 164 26 24 54-58" fill="none" stroke="#12a27a" stroke-width="15"/>',
+    "cold-start": '<path d="M150 34A116 116 0 1 1 40 114" fill="none" stroke-width="34"/><path d="M150 34A116 116 0 1 1 40 114" fill="none" stroke="#a9dcf5" stroke-width="23"/><path d="M106 118H194L184 226H116Z" fill="#f59a3c"/><path d="M168 118H194L184 226H162Z" fill="#d9772a"/><path d="M98 100H202V120H98Z" fill="#fff"/><path d="M150 86C132 70 168 62 150 44" fill="none" stroke="#fff" stroke-width="9"/>',
     "p-value": '<path d="M46 122 88 172 122 70 150 156 180 70 214 172 254 122 236 232H64Z" fill="#ffd34d"/><path d="M64 232H236V262H64Z" fill="#ff6f91"/><circle cx="150" cy="150" r="0"/>' + T(150, 214, 40, "0.049"),
     "null-knight": '<path d="M150 34 246 66V150C246 212 206 252 150 274C94 252 54 212 54 150V66Z" fill="#7fb4ea"/><path d="M150 34 246 66V150C246 212 206 252 150 274Z" fill="#4e86cf"/><circle cx="150" cy="146" r="50" fill="none" stroke="#fff" stroke-width="18"/><path d="M106 206 194 86" stroke="#fff" stroke-width="18"/>',
     "random-forest": '<path d="M84 232V262M150 238V272M222 232V262" stroke-width="16"/><path d="M84 62 134 150H110L142 232H26L58 150H34Z" fill="#46c08e"/><path d="M222 76 268 156H248L278 232H168L196 156H176Z" fill="#2fa386"/><path d="M150 92 196 172H174L204 244H96L126 172H104Z" fill="#8fe39b"/>' + T(150, 226, 56, "?"),
@@ -127,14 +131,16 @@
     "float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}",
     "float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}",
     "float f5(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*n(p);p=mat2(1.6,1.2,-1.2,1.6)*p;a*=.5;}return v;}",
-    // one bank of cumulus: round tops, flat feet, two tones like a painted anime sky
-    "vec4 bank(vec2 p,float s,float o,float top){vec2 q=vec2(p.x*s+o,p.y*s*1.35);float hill=top*(.45+.9*n(vec2(p.x*s*.55+o*3.,o)));float d=f5(q*1.5)*1.15-smoothstep(0.,hill,p.y)*.72-.16;float l=f5((q+vec2(.13,.17))*1.5)*1.15-smoothstep(0.,hill,p.y+.09)*.72-.16;float a=smoothstep(.0,.035,d);float lit=smoothstep(-.045,.05,d-l+.012);vec3 c=mix(vec3(.62,.82,.95),vec3(1.),lit);c=mix(c,vec3(.80,.93,.99),smoothstep(.12,0.,p.y)*.7);return vec4(c,a);}",
-    "vec3 sky(vec2 p,float a){vec3 c=mix(vec3(.70,.93,.98),vec3(.07,.47,.86),smoothstep(-.02,.75,p.y));c=mix(c,vec3(.03,.27,.68),smoothstep(.7,1.7,p.y));vec2 s=p-vec2(min(.74,a*.42),.50);float d=length(s);c+=vec3(1.,.95,.75)*(.32*exp(-d*3.2)+.9*smoothstep(.062,.05,d));",
-    "vec4 b=bank(p,1.1,T*.006+3.,.62);c=mix(c,b.rgb*vec3(.90,.97,1.),b.a*.9*smoothstep(1.,.7,p.y));b=bank(p+vec2(0.,.02),1.9,T*.013+11.,.30);c=mix(c,b.rgb,b.a);b=vec4(0.);",
-    "float up=smoothstep(-.06,-.34,C);if(up>0.){b=bank(p-vec2(0.,1.02),1.0,T*.02+5.,.62);c=mix(c,mix(vec3(.55,.80,.98),b.rgb,.82),b.a*up);b=bank(p-vec2(0.,.86),1.7,T*.045+23.,.40);c=mix(c,b.rgb,b.a*up);}","float w=f5(vec2(p.x*1.4+T*.01,p.y*7.));c=mix(c,vec3(1.),smoothstep(.55,.85,w)*.35*smoothstep(.55,.9,p.y));return c;}",
+    // crisp billowing two-tone summer cumulus clouds with rounded domes and flat feet
+    "vec4 bank(vec2 p,float s,float o,float top){vec2 q=vec2(p.x*s+o,p.y*s);float u=q.x*1.15;float puff=max(0.,1.-pow(fract(u)-.5,2.)*3.6)*top;float puff2=max(0.,1.-pow(fract(u*.62+.37)-.5,2.)*3.2)*top*.82;float roof=.08+max(puff,puff2)*(.55+.65*n(vec2(floor(u)*.7+o,1.7)));float d=roof-p.y+(f5(vec2(q.x*2.4,q.y*2.8))-.5)*.20;float dl=roof-(p.y+.055)+(f5(vec2((q.x+.08)*2.4,(q.y+.09)*2.8))-.5)*.20;float a=smoothstep(-.008,.010,d)*smoothstep(-.01,.008,p.y);float lit=smoothstep(-.014,.016,d-dl+.014);vec3 sh=mix(vec3(.58,.80,.95),vec3(.78,.92,.99),smoothstep(.02,.20,p.y));vec3 c=mix(sh,vec3(1.,.995,.98),lit);return vec4(c,a);}",
+    // faint distant islands tucked on the sea horizon
+    "float island(float x){float m1=smoothstep(.24,.04,abs(x+.42))*smoothstep(.0,.028,.028*n(vec2(x*5.+1.2,0.5))+.008);float m2=smoothstep(.16,.03,abs(x-.24))*(.022+.02*sin(x*18.));return max(m1*.038,m2);}",
+    "vec3 sky(vec2 p,float a){vec3 c=mix(vec3(.68,.92,.99),vec3(.06,.45,.86),smoothstep(-.02,.74,p.y));c=mix(c,vec3(.02,.25,.66),smoothstep(.68,1.7,p.y));vec2 s=p-vec2(min(.74,a*.42),.50);float d=length(s);c+=vec3(1.,.95,.76)*(.34*exp(-d*3.1)+.95*smoothstep(.062,.048,d));",
+    "vec4 b=bank(p,1.0,T*.004+2.1,.42);c=mix(c,b.rgb*vec3(.92,.97,1.),b.a*.92*smoothstep(1.05,.62,p.y));b=bank(p+vec2(0.,.01),1.65,T*.009+9.3,.24);c=mix(c,b.rgb,b.a);b=vec4(0.);",
+    "float up=smoothstep(-.06,-.34,C);if(up>0.){b=bank(p-vec2(0.,1.02),1.0,T*.018+5.,.46);c=mix(c,mix(vec3(.55,.80,.98),b.rgb,.84),b.a*up);b=bank(p-vec2(0.,.86),1.65,T*.04+23.,.28);c=mix(c,b.rgb,b.a*up);}float ih=island(p.x);c=mix(c,vec3(.52,.80,.94),smoothstep(ih+.003,ih-.002,p.y)*step(0.,p.y)*.55);return c;}",
     "vec3 KK;","void main(){vec2 u=gl_FragCoord.xy/R;float a=R.x/R.y;float y=u.y-C*2.3,x=(u.x-.5)*a;float hor=.30;float edge=-.07+.018*sin(x*5.+T*1.3)+.010*sin(x*13.-T*2.1);vec3 c;vec2 pm=vec2(x,u.y-.46);KK=mix(K,.62+.38*cos(6.283*(vec3(0.,.33,.67)+length(pm)*.9-T*.22+atan(pm.y,pm.x)*.159)),Q);",
-    "if(y>hor){c=sky(vec2(x,y-hor),a);c=mix(c,vec3(.82,.97,.99),exp(-(y-hor)*26.)*.7);}",
-    "else if(y>edge){float t=(hor-y)/(hor+.07);float z=1./(t*1.25+.035);vec2 q=vec2(x*z*1.5,z*2.2);float w=f5(q*1.3+vec2(T*.12,T*.35)),w2=n(q*3.1-vec2(T*.3,T*.2));c=mix(vec3(.36,.82,.92),vec3(.02,.45,.72),smoothstep(0.,.9,t));c=mix(c,vec3(.70,.95,.98),smoothstep(.52,.66,w)*.55);c=mix(c,vec3(.01,.34,.62),smoothstep(.46,.30,w)*.5);float g=exp(-pow((x-min(.74,a*.42))/(.10+t*.42),2.));c+=vec3(1.,.97,.84)*step(.72,w2*.55+w*.62)*(.18+g*1.1)*smoothstep(.95,.35,t);c+=KK*G*.35;}",
+    "if(y>hor){c=sky(vec2(x,y-hor),a);c=mix(c,vec3(.82,.97,.99),exp(-(y-hor)*28.)*.68);}",
+    "else if(y>edge){float t=(hor-y)/(hor+.07);float z=1./(t*1.12+.055);vec2 q=vec2(x*z*.78,z*1.15);float w=f5(q+vec2(T*.09,T*.28));float w2=n(q*2.6-vec2(T*.22,T*.34));float crest=smoothstep(.48,.70,w*.78+w2*.26);float trough=smoothstep(.48,.24,w);c=mix(vec3(.38,.86,.96),vec3(.02,.46,.76),smoothstep(0.,.92,t));c=mix(c,vec3(.01,.32,.62),trough*.42);c=mix(c,vec3(.68,.95,.99),crest*.42);float foam=smoothstep(.76,.88,w*.68+w2*.42)*smoothstep(.96,.08,t);c=mix(c,vec3(.96,1.,1.),foam*.72);float sx=min(.74,a*.42);float col=exp(-pow((x-sx)/(.055+t*.18),2.));float glint=smoothstep(.62,.78,w2*.62+w*.48)*col*(.55+1.1*smoothstep(.96,.12,t));c+=vec3(1.,.98,.86)*glint;c=mix(c,vec3(.90,.99,1.),exp(-t*22.)*.48);c+=KK*G*.35;}",
     "else{float d=clamp((edge-y)/2.2,0.,1.);c=mix(vec3(.12,.80,.86),vec3(.01,.33,.58),smoothstep(0.,.5,d));c=mix(c,vec3(.005,.10,.28),smoothstep(.4,1.,d));vec2 L=vec2(x-.42,y-.75);float an=L.x/(-L.y+.2);float ry=n(vec2(an*9.+T*.10,T*.12))*n(vec2(an*21.-T*.16,3.));c+=vec3(.55,.95,1.)*pow(ry,1.4)*2.1*exp(-d*1.7);",
     "vec2 q=vec2(x,y)*7.;q+=.6*vec2(sin(q.y+T),cos(q.x-T*.8));float ca=abs(n(q+T*.4)-n(q.yx*1.1-T*.3));c+=vec3(.5,1.,.95)*pow(1.-ca,14.)*.35*exp(-d*7.);",
     "vec2 m=vec2(x,u.y-.44);float r=length(m*vec2(.9,1.));c+=KK*G*(.95*exp(-r*3.)+.28*exp(-r*1.));float an2=atan(m.y,m.x);c+=KK*G*G*.32*pow(n(vec2(an2*5.+T*.3,2.))*n(vec2(an2*11.-T*.4,7.)),1.2)*exp(-r*.9)*3.;",
@@ -239,10 +245,12 @@
 
   // Sound.
   // js/sound.js owns the files and the switch. Without it every call is silent.
-  function play(name, vol, loop) { return window.AnSound ? AnSound.play(name, vol, loop) : null; }
+  function play(name, vol, opt) { return window.AnSound ? AnSound.play(name, vol, opt) : null; }
+  var landTimers = [];
+  function clearLandTimers() { while (landTimers.length) clearTimeout(landTimers.pop()); }
 
   // One pull, from the dive to the haul.
-  var show = $("show"), stage = $("stage"), run = 0, skip = false, wake = null, busy = false;
+  var show = $("show"), stage = $("stage"), run = 0, skip = false, wake = null, busy = false, wiping = false;
   function wait(ms) { return new Promise(function (ok) { if (skip) return ok(); var id = setTimeout(done, ms); function done() { clearTimeout(id); wake = null; ok(); } wake = done; }); }
   function tween(ms, ease, step) {
     return new Promise(function (ok) { var t0 = performance.now(); (function f() { var k = skip ? 1 : Math.min(1, (performance.now() - t0) / ms); step(ease(k)); if (k < 1) requestAnimationFrame(f); else ok(); })(); });
@@ -273,8 +281,16 @@
   }
 
   async function pull(count) {
-    if (busy) return;
-    if (S.g < PRICE * count) { AnGacha.openBank("You are short " + num(PRICE * count - S.g) + " diamonds. Luckily, we have no standards."); return; }
+    if (busy || wiping) return;
+    if (S.g < PRICE * count) {
+      play("denied", 0.75);
+      $("shortText").textContent = "You are short " + num(PRICE * count - S.g) + " diamonds. Luckily, we have no standards.";
+      if (!$("short").open) $("short").showModal();
+      $("shortGo").focus({ preventScroll: true });
+      return;
+    }
+    clearLandTimers();
+    play(count > 1 ? "cast-ten" : "cast", 0.85);
     busy = true; S.g -= PRICE * count; var got = [], i, me = ++run;
     for (i = 0; i < count; i++) {
       var id = roll(S, Math.random), c = BY[id], x = Math.random(), one = { c: c, fresh: !S.own[id], as: c.r }; S.own[id] = (S.own[id] || 0) + 1; one.n = S.own[id];
@@ -356,8 +372,12 @@
   function plate(o, r) {
     var c = o.c; return '<div class="plate"><p class="plate-tier" data-t="' + TIER[r] + '">' + TIER[r] + '</p><h2 class="' + (c.t.length > 21 ? "long" : "") + '">' + c.n + "</h2><p class=\"plate-q\">" + c.q + '</p><p class="plate-tip"><b>Wisdom from the Deep</b>' + tip(c) + '</p><p class="plate-foot"><span>No. ' + String(POOL.indexOf(c) + 1).padStart(4, "0") + "</span>" + (o.fresh ? "<em>New</em>" : "<span>Copy " + num(o.n) + "</span>") + "</p></div>";
   }
+  // Prefix SVG defs IDs per mount site so clipPath urls never resolve into hidden dialogs.
+  function scopeSvg(html, tag) {
+    return html.replace(/id="(f-[^"]+)"/g, 'id="' + tag + '-$1"').replace(/url\(#(f-[^)]+)\)/g, 'url(#' + tag + '-$1)');
+  }
   function scene(o, r) {
-    return '<div class="scene-bg" aria-hidden="true"><span class="rays"></span><span class="tiles"></span><b class="kana">' + (o.c.r > 3 ? o.c.jp : "ハズレ") + "</b></div>" + (r > 3 ? rings("rings-" + r) : "") + '<div class="figure' + (o.c.art ? " has-art" : "") + '" aria-hidden="true"><div class="figure-in">' + art(o.c) + "</div></div>" + plate(o, r) + '<svg class="crack" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M52 0L47 18L58 30L44 46L55 60L46 76L53 100M58 30L78 24L100 34M44 46L22 40L0 52M55 60L80 66L100 62M46 76L24 84L8 100"/></svg>';
+    return '<div class="scene-bg" aria-hidden="true"><span class="rays"></span><span class="tiles"></span><b class="kana">' + (o.c.r > 3 ? o.c.jp : "ハズレ") + "</b></div>" + (r > 3 ? rings("rings-" + r) : "") + '<div class="figure' + (o.c.art ? " has-art" : "") + '" aria-hidden="true"><div class="figure-in">' + scopeSvg(art(o.c), "st") + "</div></div>" + plate(o, r) + '<svg class="crack" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M52 0L47 18L58 30L44 46L55 60L46 76L53 100M58 30L78 24L100 34M44 46L22 40L0 52M55 60L80 66L100 62M46 76L24 84L8 100"/></svg>';
   }
 
   var sheet = ""; // the colour of the card before, seen under the next one while it wipes in
@@ -368,20 +388,20 @@
     await ready(c); if (me !== run) return;
     if (r > 4) sheet = ""; stage.style.background = "";
     if (!quiet && r > 4) { await cutin(c, r, me); if (me !== run) return; }
-    W.col = TINT[r].slice(); stage.style.background = sheet; sheet = HEX[r]; stage.innerHTML = scene(o, r); stage.className = "stage r" + r + " dark"; if (!quiet) { play(r === 6 ? "stamp" : "tap", 0.5); await wait(r === 6 ? 900 : r === 5 ? 620 : r === 4 ? 380 : 90); if (me !== run) return; }
+    W.col = TINT[r].slice(); stage.style.background = sheet; sheet = HEX[r]; stage.innerHTML = scene(o, r); stage.className = "stage r" + r + " dark"; if (!quiet) { if (r === 6) play("stamp", 0.5); await wait(r === 6 ? 900 : r === 5 ? 620 : r === 4 ? 380 : 90); if (me !== run) return; }
     if (r !== c.r) { // the card turns out to be worth one tier more
       if (!quiet) { await wait(520); if (me !== run) return; play("flip", 1); stage.classList.add("cracking"); W.shake = 14; await wait(780); if (me !== run) return; W.shake = 46; hold(90); }
       r = c.r;
       if (!quiet && r === 6) { stage.innerHTML = ""; stage.className = "stage"; await ease(W, "cam", 1, 620, IN); if (me !== run) return; await awaken(me); if (me !== run) return; await breach(6, me); if (me !== run) return; await cutin(c, 6, me); if (me !== run) return; }
       if (!quiet) flash("f" + r); W.col = TINT[r].slice(); stage.innerHTML = scene(o, r); stage.className = "stage r" + r + " dark risen"; if (!quiet) { await wait(560); if (me !== run) return; }
     }
-    stage.classList.remove("dark"); stage.classList.add("lit"); play(r < 4 ? "reveal-low" : "reveal-" + TIER[r].toLowerCase(), 0.9); $("say").textContent = c.t + ", " + TIER[r] + ".";
+    stage.classList.remove("dark"); stage.classList.add("lit"); play(r < 4 ? "reveal-low" : "reveal-" + TIER[r].toLowerCase(), 0.9); if (o.fresh) setTimeout(function () { if (me === run && stage.classList.contains("lit")) play("new", 0.65); }, 180); $("say").textContent = c.t + ", " + TIER[r] + ".";
     if (!quiet) { if (r > 3) { confetti(r, r === 6 ? 230 : r === 5 ? 140 : 60); if (r > 4) flash("f" + r + " soft"); W.shake = r > 4 ? 26 : 10; } F.rings.push({ t: 0, c: HEX[r], y: 0.47 }); }
     await touch(r > 4 ? 1100 : 220);
   }
   function cutin(c, r, me) {
     var z = $("cutin"); F.lines = 0.7; play("cutin", 1);
-    z.innerHTML = '<div class="cutin-band"><div class="cutin-art">' + (c.art && c.eyes ? '<img src="art/' + c.id + '-eyes.webp" alt="" draggable="false">' : art(c)) + '</div></div><div class="cutin-band thin"></div>'; z.className = "cutin go r" + r + (c.art && c.eyes ? " eyes" : c.k ? " small" : "");
+    z.innerHTML = '<div class="cutin-band"><div class="cutin-art">' + (c.art && c.eyes ? '<img src="art/' + c.id + '-eyes.webp" alt="" draggable="false">' : scopeSvg(art(c), "ci")) + '</div></div><div class="cutin-band thin"></div>'; z.className = "cutin go r" + r + (c.art && c.eyes ? " eyes" : c.k ? " small" : "");
     return wait(1200).then(async function () {
       z.className = "cutin"; z.innerHTML = ""; F.lines = 0; if (r !== 6 || me !== run || skip) return;
       z.innerHTML = '<div class="stamps"><b>大</b><b>漁</b><i>The big one</i></div>'; z.className = "cutin go stamped"; play("stamp", 1); W.shake = 30; W.zoom = 0.1; await wait(350); play("stamp", 1); W.shake = 46; W.zoom = 0.2; hold(80); await wait(950); z.className = "cutin"; z.innerHTML = "";
@@ -402,11 +422,29 @@
     stage.innerHTML = ""; stage.className = "stage"; stage.style.background = ""; $("skip").hidden = true; $("count").textContent = ""; wake = null; skip = false;
     var top = got.reduce(function (a, o) { return Math.max(a, o.c.r); }, 0);
     $("verdict").textContent = top === 6 ? "The sea will talk about this." : top === 5 ? "Statistically, this should not have happened." : count === 1 ? (top < 4 ? "It came out of the sea, and it wants to go back." : got[0].c.k ? "A fish. An actual fish." : "Someone was living down there.") : "A normal amount of garbage.";
-    $("haul").innerHTML = got.map(function (o, i) { return '<li class="strip r' + o.c.r + '" style="--i:' + i + '"><div class="strip-in"><span class="strip-art" aria-hidden="true">' + bust(o.c) + '</span><b class="strip-tier" data-t="' + TIER[o.c.r] + '">' + TIER[o.c.r] + "</b><span class=\"strip-name\">" + o.c.n.replace(/([A-Za-z]{3})(esis|founder|fish\b|head\b|shark\b|propagat)/g, "$1&shy;$2") + "</span></div>" + (o.fresh ? "<em>New</em>" : "") + "</li>"; }).join("");
+    // Order landing animation so the best card lands last with weight.
+    var order = got.map(function (o, i) { return { i: i, score: o.c.r * 10 + (o.fresh ? 1 : 0) }; });
+    order.sort(function (a, b) { return a.score - b.score || a.i - b.i; });
+    var rankOf = [], bestIdx = order[order.length - 1].i;
+    order.forEach(function (item, k) { rankOf[item.i] = k; });
+    $("haul").innerHTML = got.map(function (o, i) {
+      var no = String(POOL.indexOf(o.c) + 1).padStart(4, "0");
+      var st = ""; for (var j = 0; j < o.c.r; j++) st += '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#star"/></svg>';
+      return '<li class="strip r' + o.c.r + (i === bestIdx && count > 1 ? " is-best" : "") + '" style="--i:' + i + ";--d:" + rankOf[i] + '"><div class="strip-in"><span class="strip-art" aria-hidden="true">' + scopeSvg(bust(o.c), "hl" + i) + '</span><b class="strip-tier" data-t="' + TIER[o.c.r] + '">' + TIER[o.c.r] + '</b><span class="strip-name">' + o.c.n + '</span><span class="strip-meta"><span class="strip-stars" aria-label="' + o.c.r + ' stars">' + st + '</span><span class="strip-no">No. ' + no + "</span></span></div>" + (o.fresh ? "<em>New</em>" : "") + "</li>";
+    }).join("");
+    clearLandTimers();
+    if (!calm.matches) {
+      for (var k = 0; k < count; k++) {
+        (function (step) { landTimers.push(setTimeout(function () { if (!show.open || $("results").hidden) return; play("land", 0.6, { rate: 0.94 + step * 0.029 }); }, Math.round(step * 75 + 280))); })(k);
+      }
+      if (count > 1) landTimers.push(setTimeout(function () { if (!show.open || $("results").hidden) return; play("haul", 0.78); }, Math.round(count * 75 + 340)));
+    } else if (count > 1) {
+      play("haul", 0.75);
+    }
     $("haul").className = count === 1 ? "one" : ""; $("again").className = "tank" + (count > 1 ? " tank-ten" : ""); $("again").innerHTML = tank(count, "Again x" + count); $("again").dataset.n = count; $("results").hidden = false; busy = false; $("again").focus({ preventScroll: true });
     if (window.AnSound && AnSound.duck) AnSound.duck(false);
   }
-  function home() { run++; busy = false; if (show.open) show.close(); document.body.classList.remove("diving"); var a = W.cam, me = run; skip = false; tween(calm.matches ? 1 : 900, IO, function (k) { if (me === run) W.cam = a * (1 - k); }).then(function () { if (me === run) { F.on = false; g2.clearRect(0, 0, fx.width, fx.height); } }); }
+  function home() { clearLandTimers(); run++; busy = false; if (show.open) show.close(); $("haul").innerHTML = ""; document.body.classList.remove("diving"); var a = W.cam, me = run; skip = false; tween(calm.matches ? 1 : 900, IO, function (k) { if (me === run) W.cam = a * (1 - k); }).then(function () { if (me === run) { F.on = false; g2.clearRect(0, 0, fx.width, fx.height); } }); }
 
   // What bank.js builds on.
   window.AnGacha = {
@@ -435,40 +473,165 @@
   // The fish on the main screen can be poked. She has opinions.
   var LINES = ["Blub.", "I was a salmon last week.", "You tapped me. That does not count as a pull.", "I have 800 cousins. Most of them have problems.", "The halo is held up by confidence.", "Be honest. You came for the diamonds.", "I can hear you calculating the odds.", "I left the water once. Nobody clapped.", "The sea is mostly garbage. So is the pool.", "Pull ten and I will act surprised.", "Do not look at the depth meter. Look at me.", "I am not a mermaid. I am management.", "Somebody pulled a tire today. They kept it.", "Stop. I have a photo shoot."], said = -1, hush = 0;
   $("poke").addEventListener("click", function () {
-    var i; do { i = Math.floor(Math.random() * LINES.length); } while (i === said); said = i; var b = $("bubble"), f = $("heroArt").querySelector(".hero-fish"), m = ["hop", "flip", "wag"][i % 3];
-    b.textContent = LINES[i]; b.className = "bubble"; void b.offsetWidth; b.className = "bubble on"; clearTimeout(hush); hush = setTimeout(function () { b.className = "bubble"; }, 3600); play("tap", 0.5);
+    var i; do { i = Math.floor(Math.random() * LINES.length); } while (i === said); said = i; var b = $("bubble"), f = $("heroArt").querySelector(".hero-fish"), rx = i % 3, m = ["hop", "flip", "wag"][rx];
+    b.textContent = LINES[i]; b.className = "bubble"; void b.offsetWidth; b.className = "bubble on"; clearTimeout(hush); hush = setTimeout(function () { b.className = "bubble"; }, 3600); play("poke-" + (rx + 1), 0.72);
     f.classList.remove("hop", "flip", "wag"); void f.offsetWidth; f.classList.add(m);
   });
 
+  // Short-on-diamonds dialog leads straight to the bank in one tap.
+  $("shortNo").addEventListener("click", function () { $("short").close(); play("close", 0.55); });
+  $("shortGo").addEventListener("click", function () {
+    var msg = $("shortText").textContent;
+    $("short").close();
+    AnGacha.openBank(msg);
+  });
+
   // Album and buttons.
-  $("openRates").addEventListener("click", function () { $("rates").showModal(); });
-  // Reset removes the saved game and loads the page again, so every part of it starts from the beginning.
+  $("openRates").addEventListener("click", function () { play("open", 0.65); $("rates").showModal(); });
+  // Reset removes the saved game after a brief sink animation and reloads from the beginning.
   $("openWipe").addEventListener("click", function () {
+    if (wiping) return;
     var n = Object.keys(S.own).length;
     $("wipeText").textContent = (n ? "Your " + num(n) + (n === 1 ? " card goes" : " cards go") + " back into the sea. " : "") + "Diamonds return to 1,600, and the pull counter and the bank records return to zero. This cannot be undone.";
+    play("open", 0.65);
     $("wipe").showModal(); $("wipeNo").focus();
   });
-  $("wipeNo").addEventListener("click", function () { $("wipe").close(); });
+  $("wipeNo").addEventListener("click", function () { play("close", 0.55); $("wipe").close(); });
   $("wipeYes").addEventListener("click", function () {
+    if (wiping) return;
+    wiping = true;
+    $("wipe").close();
+    play("bankrupt", 0.9);
+    document.body.classList.add("is-sinking");
     S = { g: 1600, taken: 0, p5: 0, p4: 0, own: {}, log: [], bust: 0 };
-    try { localStorage.removeItem(KEY); } catch (e) { /* nothing was saved */ }
-    location.reload();
+    try { localStorage.removeItem(KEY); sessionStorage.removeItem("an_intro"); } catch (e) { /* nothing was saved */ }
+    setTimeout(function () { location.reload(); }, calm.matches ? 320 : 800);
   });
-  document.querySelectorAll("dialog").forEach(function (d) { if (d !== show) d.addEventListener("click", function (e) { if (e.target === d) d.close(); }); });
+  ["rates", "wipe", "short"].forEach(function (id) {
+    var d = $(id);
+    d.addEventListener("click", function (e) { if (e.target === d) { play("close", 0.55); d.close(); } });
+    d.addEventListener("cancel", function () { play("close", 0.55); });
+  });
+  $("rates").querySelector("form").addEventListener("submit", function () { play("close", 0.55); });
   document.querySelectorAll("[data-pull]").forEach(function (b) { b.addEventListener("click", function () { pull(+b.dataset.pull); }); });
-  $("again").addEventListener("click", function (e) { e.stopPropagation(); pull(+this.dataset.n); }); $("done").addEventListener("click", function (e) { e.stopPropagation(); home(); });
-  function doSkip() { skip = true; if (wake) wake(); }
+  $("again").addEventListener("click", function (e) { e.stopPropagation(); pull(+this.dataset.n); });
+  $("done").addEventListener("click", function (e) { e.stopPropagation(); play("close", 0.6); home(); });
+  function doSkip() { if (!skip) play("skip", 0.7); skip = true; if (wake) wake(); }
   $("skip").addEventListener("click", function (e) { e.stopPropagation(); doSkip(); });
-  show.addEventListener("cancel", function (e) { e.preventDefault(); if (busy) doSkip(); else home(); });
-  
+  show.addEventListener("cancel", function (e) { e.preventDefault(); if (busy) doSkip(); else { play("close", 0.6); home(); } });
+  // Mouse hover and generic press sounds on main buttons.
+  document.addEventListener("pointerenter", function (e) {
+    if (e.pointerType !== "mouse" || !e.target.closest) return;
+    var btn = e.target.closest(".tank, .key, .bk-take, .bk-submit, .bk-close, .alb-close");
+    if (btn && !btn.disabled) play("hover", 0.25);
+  }, true);
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest(".back");
+    if (b) play("press", 0.5);
+  });
+
+  // Sound menu panel activates only when AnSound exposes fx and music switches.
+  var soundBtn = $("sound"), soundMenu = $("soundMenu"), soundFx = $("soundFx"), soundMusic = $("soundMusic");
+  function syncSoundMenu() {
+    if (!window.AnSound || typeof AnSound.fx !== "function" || typeof AnSound.music !== "function") return;
+    var fxOn = !!AnSound.fx(), muOn = !!AnSound.music();
+    soundFx.setAttribute("aria-checked", fxOn ? "true" : "false");
+    soundMusic.setAttribute("aria-checked", muOn ? "true" : "false");
+    soundBtn.textContent = fxOn && muOn ? "Sound on" : fxOn ? "Effects only" : muOn ? "Music only" : "Sound off";
+    soundBtn.setAttribute("aria-pressed", fxOn || muOn ? "true" : "false");
+  }
+  function closeSoundMenu() {
+    if (soundMenu.hidden) return;
+    soundMenu.hidden = true;
+    soundBtn.setAttribute("aria-expanded", "false");
+  }
+  function wireSoundMenu() {
+    if (!window.AnSound || typeof AnSound.fx !== "function" || typeof AnSound.music !== "function" || soundBtn.hasAttribute("data-menu")) return;
+    soundBtn.setAttribute("data-menu", "");
+    soundBtn.setAttribute("aria-haspopup", "dialog");
+    soundBtn.setAttribute("aria-expanded", "false");
+    soundBtn.setAttribute("aria-controls", "soundMenu");
+    syncSoundMenu();
+    soundBtn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      var open = soundMenu.hidden;
+      soundMenu.hidden = !open;
+      soundBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      if (open) { syncSoundMenu(); soundFx.focus({ preventScroll: true }); }
+    });
+    soundFx.addEventListener("click", function (e) {
+      e.stopPropagation();
+      AnSound.fx(!AnSound.fx());
+      syncSoundMenu();
+      play("press", 0.5);
+    });
+    soundMusic.addEventListener("click", function (e) {
+      e.stopPropagation();
+      AnSound.music(!AnSound.music());
+      syncSoundMenu();
+    });
+    document.addEventListener("click", function (e) {
+      if (!soundMenu.hidden && !e.target.closest(".sound-wrap")) closeSoundMenu();
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && !soundMenu.hidden) { closeSoundMenu(); soundBtn.focus({ preventScroll: true }); }
+    });
+  }
+  document.addEventListener("ansound", function () { wireSoundMenu(); syncSoundMenu(); });
+  wireSoundMenu();
+
+  // Keep state synced when another tab updates localStorage.
+  addEventListener("storage", function (e) {
+    if (e.key !== KEY || busy) return;
+    try {
+      var next = JSON.parse(e.newValue || "null");
+      if (next && typeof next === "object") {
+        S = { g: 1600, taken: 0, p5: 0, p4: 0, own: {}, log: [], bust: 0 };
+        ["g", "taken", "p5", "p4", "bust", "bankLoans", "bankSmallIdx", "bankLargeIdx", "bankClerkIdx", "albumNext", "albumLastMax"].forEach(function (k) { if (isFinite(next[k]) && next[k] >= 0) S[k] = Math.floor(next[k]); });
+        POOL.forEach(function (c) { var n = next.own && next.own[c.id]; if (n > 0) S.own[c.id] = Math.floor(n); });
+        if (Array.isArray(next.log)) S.log = next.log.slice(0, 20).filter(function (l) { return Array.isArray(l) && isFinite(l[1]); });
+        ["albumView", "albumSeen", "albumMarks"].forEach(function (k) { if (next[k] && typeof next[k] === "object") S[k] = next[k]; });
+        paint();
+      }
+    } catch (err) { /* ignore malformed cross-tab write */ }
+  });
+
   // Back goes to the page the visitor came from, and names it.
   var back = document.querySelector(".back"), NAMES = { "/": "Home", "/about/": "About Me", "/experience/": "Experience", "/projects/": "Projects", "/contact/": "Contact", "/blog/": "Blog" };
   try { var ref = new URL(document.referrer); if (ref.origin === location.origin && ref.pathname !== location.pathname) { $("backName").textContent = "Back to " + (NAMES[ref.pathname] || "the last page"); back.href = ref.pathname; back.addEventListener("click", function (e) { if (history.length > 1 && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); history.back(); } }); } } catch (e) { /* opened directly: the link leads to Home */ }
 
   // Nothing on this page can be selected or dragged, except the text inside a search field.
   document.addEventListener("selectstart", function (e) { if (!(e.target.closest && e.target.closest("input"))) e.preventDefault(); }); document.addEventListener("dragstart", function (e) { e.preventDefault(); });
-  // The heroine and the picture behind her follow the pointer by different amounts.
-  addEventListener("pointermove", function (e) { if (calm.matches || e.pointerType === "touch") return; document.body.style.setProperty("--mx", (e.clientX / vw - 0.5).toFixed(3)); document.body.style.setProperty("--my", (e.clientY / vh - 0.5).toFixed(3)); }, { passive: true });
+  // The heroine and her eye track the pointer by different amounts.
+  addEventListener("pointermove", function (e) {
+    if (calm.matches || e.pointerType === "touch") return;
+    var mx = e.clientX / vw - 0.5, my = e.clientY / vh - 0.5;
+    document.body.style.setProperty("--mx", mx.toFixed(3));
+    document.body.style.setProperty("--my", my.toFixed(3));
+    document.body.style.setProperty("--ex", (mx * 10).toFixed(1));
+    document.body.style.setProperty("--ey", (my * 8).toFixed(1));
+  }, { passive: true });
 
-  $("heroArt").innerHTML = rings("rings-6") + '<div class="hero-fish">' + art(POOL[0]) + "</div>"; stage.tabIndex = -1; paint(); document.body.classList.add("ready");
+  // Brief non-blocking first-visit opening: bobber drops, rings spread, title rises.
+  function runIntro() {
+    if (calm.matches) return;
+    var played = false;
+    try { played = sessionStorage.getItem("an_intro") === "1"; sessionStorage.setItem("an_intro", "1"); } catch (e) { /* keep in memory */ }
+    if (played) return;
+    var el = $("intro"), done = false;
+    el.hidden = false;
+    document.body.classList.add("intro-on");
+    var end = function () {
+      if (done) return; done = true;
+      el.hidden = true;
+      document.body.classList.remove("intro-on");
+      removeEventListener("pointerdown", end);
+      removeEventListener("keydown", end);
+    };
+    addEventListener("pointerdown", end, { passive: true });
+    addEventListener("keydown", end);
+    setTimeout(end, 1520);
+  }
+
+  $("heroArt").innerHTML = rings("rings-6") + '<div class="hero-fish">' + art(POOL[0]) + "</div>"; stage.tabIndex = -1; paint(); document.body.classList.add("ready"); runIntro();
 })();

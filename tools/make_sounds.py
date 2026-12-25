@@ -24,9 +24,26 @@ NAMES = {
     "cutin": 1.2, "flip": 1.1, "stamp": .35, "reveal-low": .5,
     "reveal-sr": 1.2, "reveal-ssr": 2.6, "reveal-ur": 6, "coins": .8,
 }
-LOOPS = {"sea", "reel"}
-IMPACTS = {"tap", "bite", "snap", "stamp", "flip", "reveal-ssr", "reveal-ur"}
-TARGETS = {"sea": -30, "reveal-ssr": -14, "reveal-ur": -14}
+NEW_NAMES = {
+    "press": .12, "hover": .05, "cast": .7, "cast-ten": .9,
+    "open": .35, "close": .25, "filter": .08, "turn": .4,
+    "new": .45, "land": .22, "haul": 1.4, "denied": .35,
+    "count": .05, "approve": .5, "bankrupt": 1.6,
+    "poke-1": .3, "poke-2": .3, "poke-3": .3,
+    "milestone": 1.6, "skip": .35, "theme": 48.0,
+}
+ALL_NAMES = {**NAMES, **NEW_NAMES}
+STEREO_NEW = {"haul", "milestone", "theme"}
+LOOPS = {"sea", "reel", "theme"}
+IMPACTS = {"tap", "bite", "snap", "stamp", "flip", "reveal-ssr", "reveal-ur", "press", "filter", "land", "approve", "count", "new"}
+TARGETS = {
+    "sea": -30, "reveal-ssr": -14, "reveal-ur": -14,
+    "hover": -27, "count": -25, "filter": -22, "press": -20,
+    "open": -19, "close": -19, "turn": -19, "land": -19, "skip": -19,
+    "new": -18, "denied": -18, "poke-1": -18, "poke-2": -18, "poke-3": -18,
+    "approve": -17.5, "cast": -17.5, "cast-ten": -17,
+    "haul": -17, "milestone": -17, "bankrupt": -17, "theme": -24,
+}
 FF = shutil.which("ffmpeg")
 
 
@@ -194,10 +211,77 @@ def room(y, wet, loop=False):
     return y+wet*r
 
 
-def make(name, second=False):
-    d=NAMES[name]; t=time(d); y=np.zeros((len(t),2))
-    rng=np.random.default_rng(6500+list(NAMES).index(name))
+def make_theme(d, rng):
+    # The 16 bars at 96 BPM occupy 40 seconds and the remaining eight seconds form a free breathing coda.
+    beat = 60.0 / 96.0
+    bar = beat * 4.0
+    y = np.zeros((round(d * FS), 2))
+    chords = [
+        [50, 54, 57, 61], [47, 54, 57, 62], [43, 50, 54, 59], [45, 52, 54, 61],
+        [50, 54, 57, 61], [42, 49, 52, 57], [40, 47, 50, 55], [45, 52, 55, 62],
+        [43, 50, 54, 59], [43, 52, 57, 61], [42, 49, 52, 57], [47, 54, 57, 62],
+        [40, 47, 50, 55], [42, 49, 52, 57], [43, 50, 54, 59], [45, 52, 55, 61],
+    ]
+    # Eight bars that can be hummed, followed by eight that answer and return home.
+    mel = [
+        [(off, note, dur) for off, note, dur in zip((0,.75,1.5,2.5,3.5), MOTIF[:5], (.7,.5,.8,.8,.5))],
+        [(off, note, dur) for off, note, dur in zip((0,.75,1.5,2.5,3.5), MOTIF[5:], (.7,.6,.8,.7,.5))],
+        [(0, 78, 1.0), (1.0, 76, .75), (2.0, 74, 1.0), (3.0, 71, 1.0)],
+        [(0, 73, 2.0), (2.5, 74, .5), (3.0, 76, 1.0)],
+        [(0, 78, 1.0), (1.0, 81, .75), (2.0, 86, 1.25), (3.5, 85, .5)],
+        [(0, 81, 1.5), (2.0, 78, 1.0), (3.0, 76, 1.0)],
+        [(0, 74, 1.0), (1.0, 76, .5), (1.5, 78, .5), (2.0, 79, 1.0), (3.0, 74, 1.0)],
+        [(0, 76, 2.0), (2.5, 73, 1.25)],
+        [(0, 79, 1.0), (1.0, 78, .75), (2.0, 74, 1.0), (3.0, 79, 1.0)],
+        [(0, 81, 1.5), (2.0, 76, 1.0), (3.0, 78, 1.0)],
+        [(0, 78, 1.0), (1.0, 81, .75), (2.0, 85, 1.25), (3.5, 81, .5)],
+        [(0, 83, 1.5), (2.0, 81, 1.0), (3.0, 78, 1.0)],
+        [(0, 76, 1.0), (1.0, 74, .75), (2.0, 71, 1.0), (3.0, 74, 1.0)],
+        [(0, 78, 1.0), (1.0, 76, .75), (2.0, 73, 1.0), (3.0, 76, 1.0)],
+        [(0, 79, 1.0), (1.0, 78, .5), (1.5, 76, .5), (2.0, 74, 1.0), (3.0, 78, 1.0)],
+        [(0, 76, 1.5), (2.0, 73, 1.0), (3.0, 76, .75)],
+    ]
+    for bi, ch in enumerate(chords):
+        t0 = bi * bar
+        # Soft round bass on beat 1 and light fifth pickup on beat 3.5.
+        add(y, bass(ch[0] - 12, beat * 2.1, .65), t0, .42, -.05, True)
+        add(y, bass(ch[0] - 5 if bi % 2 else ch[0] - 12, beat * 1.1, .45), t0 + beat * 2.5, .20, .05, True)
+        # Plucked string arpeggio with open space.
+        arp = [(0, ch[1] + 12, .22), (0.5, ch[2] + 12, .16), (1.5, ch[3] + 12, .20),
+               (2.0, ch[1] + 12, .15), (3.0, ch[2] + 12, .18)]
+        for off, note, g in arp:
+            add(y, koto(note, beat * 1.6, rng), t0 + off * beat, g, .34 if off < 2 else -.26, True)
+        # Soft mallet melody line.
+        for off, note, dur in mel[bi]:
+            add(y, celesta(note, max(.45, dur * beat * 1.3), .42), t0 + off * beat, .36, -.12 if bi < 8 else .14, True)
+            if off == 0:
+                add(y, bell(note, .95, .30, .28), t0 + off * beat, .09, .24 if bi < 8 else -.20, True)
+        # Gentle pad underneath the answering B section only, preserving airy A section.
+        if bi >= 8:
+            add(y, pad([n + 12 for n in ch[:3]], bar + .35, False, .35, .55), t0, .14, 0, True)
+        # Brushed percussion on beats 2 and 4 with light off-beat shaker.
+        for b2 in (1.0, 3.0):
+            add(y, noise(.18, rng, 1800, 7200) * shape(time(.18), .012, .055), t0 + b2 * beat, .10, -.22 if b2 < 2 else .22, True)
+        for sh in (.5, 1.5, 2.5, 3.5):
+            add(y, noise(.05, rng, 4200, 9500) * shape(time(.05), .004, .016), t0 + sh * beat, .035, .3, True)
+    # A gentle coda keeps the 48-second loop exact without speeding up the 16-bar melody.
+    for i,(note,at,gain) in enumerate([(74,40,.22),(78,40.625,.17),(81,41.25,.20),(76,42.5,.19),(73,43.75,.14),(74,45,.13)]):
+        add(y,celesta(note,1.8,.62),at,gain,(-1)**i*.3,True)
+        add(y,koto(note-12,.8,rng),at,.16,(-1)**i*.45,True)
+    add(y,pad([50,57,62,66],7.5,False,.8,2.6),40,.095,0,True)
+    # Soft sunlit sea air underneath ties the loop together.
+    n = noise(d, rng, 200, 1400, True)
+    t = time(d)
+    y += stereo(n * (.022 + .012 * np.sin(2 * np.pi * t / 10)), 0)
+    return cinema_space(y, .12, .10, .05, True)
+
+
+def legacy_make(name, second=False):
+    d=ALL_NAMES[name]; t=time(d); y=np.zeros((len(t),2))
+    rng=np.random.default_rng(6500+list(ALL_NAMES).index(name))
     wet=.14
+    if name=="theme":
+        return make_theme(d, rng)
     if name=="sea":
         for c in range(2):
             n=noise(d,rng,80,2100,True)
@@ -343,6 +427,117 @@ def make(name, second=False):
             at=.022*i+rng.uniform(0,.014)
             add(y,bell(note,.33,.075,.59),at,.20+rng.uniform(0,.11),rng.uniform(-.65,.65))
         add(y,noise(.36,rng,800,4400)*shape(time(.36),.008,.10),0,.08)
+    elif name=="press":
+        add(y,drum(d,rng,.85),0,.38)
+        add(y,np.sin(phase(310+260*t/d,t))*shape(t,.0006,.022),0,.55)
+        add(y,noise(.06,rng,500,2400)*shape(time(.06),.0005,.016),0,.24)
+        wet=.03
+    elif name=="hover":
+        add(y,noise(d,rng,650,2400)*shape(t,.004,.010),0,.58)
+        add(y,noise(d,rng,2500,4600)*shape(t,.005,.008),0,.12)
+        add(y,np.sin(phase(630-110*t/d,t))*shape(t,.004,.009),0,.12)
+        wet=.01
+    elif name=="cast":
+        add(y,sweep(.42,rng,True),0,.75)
+        add(y,noise(.45,rng,1200,5600)*shape(time(.45),.04,.16),.16,.28)
+        add(y,np.sin(phase(480-160*t/d,t))*shape(t,.002,.04),.02,.18)
+        wet=.10
+    elif name=="cast-ten":
+        add(y,sweep(.62,rng,True),0,.72,-.25)
+        add(y,sweep(.58,rng,False),.18,.48,.25)
+        for i in range(5):
+            at=.34+i*.07
+            add(y,np.sin(phase(220+i*18,time(.14)))*shape(time(.14),.001,.035),at,.20,rng.uniform(-.4,.4))
+            add(y,noise(.09,rng,900,4200)*shape(time(.09),.001,.02),at,.14)
+        wet=.14
+    elif name=="open":
+        add(y,sweep(.22,rng,True),0,.34)
+        add(y,noise(.25,rng,800,3600)*shape(time(.25),.01,.08),0,.22)
+        add(y,celesta(74,.28,.12),.03,.42)
+        add(y,celesta(81,.26,.11),.11,.46)
+        wet=.14
+    elif name=="close":
+        add(y,sweep(.18,rng,False),0,.30)
+        add(y,celesta(81,.18,.08),.01,.36)
+        add(y,celesta(74,.22,.09),.07,.40)
+        wet=.10
+    elif name=="filter":
+        add(y,noise(.04,rng,1400,5400)*shape(time(.04),.0004,.008),0,.55)
+        add(y,np.sin(phase(620+260*t/d,t))*shape(t,.001,.012),0,.35)
+        wet=.02
+    elif name=="turn":
+        add(y,noise(.24,rng,700,3800)*np.sin(np.pi*np.clip(time(.24)/.24,0,1))**1.1,0,.62)
+        add(y,drum(.14,rng,.75),.20,.50)
+        add(y,celesta(78,.22,.08),.20,.22)
+        wet=.08
+    elif name=="new":
+        add(y,drum(.22,rng,.9),0,.58)
+        add(y,bell(86,.42,.18,.52),.02,.65)
+        add(y,celesta(93,.34,.14),.08,.36)
+        wet=.18
+    elif name=="land":
+        add(y,drum(.16,rng,.95),0,.72)
+        add(y,noise(.08,rng,600,2600)*shape(time(.08),.0005,.018),0,.65)
+        add(y,np.sin(phase(370-100*t/d,t))*shape(t,.001,.028),0,.48)
+        wet=.05
+    elif name=="haul":
+        add(y,noise(1.1,rng,180,2400)*np.sin(np.pi*np.clip(time(1.1)/1.1,0,1))**1.2,0,.16)
+        for i,note in enumerate([62,66,69,74,78]):
+            add(y,koto(note,1.2,rng),.04*i,.32,(-1)**i*.35)
+            add(y,celesta(note+12 if note<70 else note,1.15,.42),.04*i,.25,(-1)**i*.25)
+        add(y,pad([50,62,66,69,74],1.3,False,.09,.55),0,.40)
+        wet=.26
+    elif name=="denied":
+        add(y,celesta(69,.22,.10),0,.52)
+        add(y,celesta(64,.28,.13),.11,.55)
+        add(y,np.sin(phase(196,time(.18)))*shape(time(.18),.01,.07),.11,.20)
+        wet=.10
+    elif name=="count":
+        add(y,noise(d,rng,1650,4200)*shape(t,.004,.010),0,.43)
+        add(y,bell(86,.048,.009,.19)*np.minimum(time(.048)/.004,1),0,.23)
+        wet=.01
+    elif name=="approve":
+        add(y,drum(.26,rng,1.25),0,.90)
+        add(y,noise(.12,rng,180,1900)*shape(time(.12),.0005,.030),0,.45)
+        add(y,bell(86,.40,.14,.42),.10,.52)
+        add(y,bell(93,.35,.12,.36),.15,.46)
+        wet=.08
+    elif name=="bankrupt":
+        # A sad little brassy slide downward followed by one rolling coin.
+        tt=time(1.05)
+        f=np.interp(tt,[0,.24,.34,.52,.65,.81,.92,1.05],[146.8,146.8,138.6,138.6,130.8,130.8,110,82])
+        env=np.minimum(tt/.03,1)*np.where(tt<.92,1,np.exp(-(tt-.92)/.08))
+        p=phase(f,tt)
+        tuba=(.65*np.sin(p)+.32*np.sin(2*p)+.18*np.sin(3*p)+.09*np.sin(4*p))*env
+        tuba=signal.sosfilt(signal.butter(2,720,fs=FS,output="sos"),tuba)
+        add(y,tuba,0,.78)
+        for i in range(9):
+            at=.95+i*.055*(1-i*.05)
+            add(y,bell(93+((i%2)*2),.10,.024,.35),at,.14*(1-i/12))
+        add(y,impact_body(.15,rng,.22),1.43,.11)
+        wet=.14
+    elif name in ("poke-1","poke-2","poke-3"):
+        idx={"poke-1":0,"poke-2":1,"poke-3":2}[name]
+        f0=[360,440,320][idx]
+        f1=[620,290,540][idx]
+        f2=[480,520,390][idx]
+        f=np.where(t<.12,f0+(f1-f0)*(t/.12),f1+(f2-f1)*((t-.12)/.18))
+        p=phase(f,t)
+        v=(np.sin(p)+.35*np.sin(2*p))*shape(t,.006,.095)
+        add(y,v,0,.62)
+        add(y,bubble(.14,rng),.02+idx*.03,.42)
+        wet=.10
+    elif name=="milestone":
+        for i,note in enumerate([69,74,78,81,86]):
+            add(y,bell(note,1.1,.34,.52),i*.09,.48,(-1)**i*.30)
+            add(y,koto(note-12,.6,rng),i*.09,.28,(-1)**i*.25)
+        add(y,pad([62,66,69,74],1.45,False,.05,.55),.08,.36)
+        wet=.24
+    elif name=="skip":
+        add(y,sweep(.20,rng,True),0,.55)
+        add(y,noise(.16,rng,2200,7600)*shape(time(.16),.002,.045),.01,.36)
+        add(y,splash(.22,rng,.55),.14,.52)
+        wet=.09
     y=room(y,wet, name in LOOPS)
     # A high-mid shelf keeps glass, noise and transients comfortable on small speakers.
     if name in LOOPS:
@@ -354,7 +549,7 @@ def make(name, second=False):
         y-=.29*harsh
     y-=y.mean(axis=0)
     if name not in LOOPS:
-        y=fade(y,.0005 if name in IMPACTS else .002,.002)
+        y=fade(y,.0005 if name in IMPACTS else .002,.012 if name in NEW_NAMES else .002)
         if name=="bite":
             end=round(.40*FS); y[end:]=0; y[end-round(.015*FS):end]*=np.linspace(1,0,round(.015*FS))[:,None]
         if name=="flip":
@@ -442,18 +637,31 @@ def write_audio(name,y):
     OUT.mkdir(exist_ok=True)
     if not FF:
         path=OUT/(name+".wav"); wav24(path,y); return [path]
+    is_new=name in NEW_NAMES
+    is_mono=is_new and name not in STEREO_NEW
+    if is_mono:
+        y_out=np.repeat(y.mean(axis=1,keepdims=True),2,axis=1)
+    else:
+        y_out=y
     targets=[OUT/(name+".mp3")]
     if name in LOOPS: targets.append(OUT/(name+".ogg"))
     with tempfile.TemporaryDirectory() as tmp:
         p=Path(tmp)/"master.wav"
         for attempt in range(3):
-            wav24(p,y)
+            wav24(p,y_out)
             for path in targets:
-                codec=["-c:a","libmp3lame","-b:a","160k"] if path.suffix==".mp3" else ["-c:a","libvorbis","-q:a","5"]
-                run(["-i",p,"-ar","44100","-ac","2",*codec,path])
+                if path.suffix==".mp3":
+                    br="128k" if name=="theme" else ("96k" if name in STEREO_NEW else ("64k" if is_mono else "160k"))
+                    ac="1" if is_mono else "2"
+                    codec=["-c:a","libmp3lame","-b:a",br]
+                else:
+                    q="4" if name=="theme" else "5"
+                    ac="2"
+                    codec=["-c:a","libvorbis","-q:a",q]
+                run(["-i",p,"-ar","44100","-ac",ac,*codec,path])
             highest=max(peak(decode(path)) for path in targets)
             if highest<=-1: break
-            y*=10**((-1.25-highest)/20)
+            y_out*=10**((-1.25-highest)/20)
     return targets
 
 
@@ -494,46 +702,575 @@ def metrics(path):
         q=a[:,0]+256*a[:,1]+65536*a[:,2]; x=((q+8388608)%16777216-8388608).reshape(-1,2)/8388608
     hp=signal.sosfilt(signal.butter(4,180,"highpass",fs=fs,output="sos"),x,axis=0)
     n=round(.05*fs)
+    # Measure leading silence below -45 dB relative to peak.
+    env=np.max(np.abs(x),axis=1)
+    thr=max(np.max(env)*10**(-45/20),1e-6)
+    nz=np.flatnonzero(env>thr)
+    lead_ms=round(float(nz[0]/fs*1000),2) if len(nz) else round(len(x)/fs*1000,2)
     return {"file":path.name,"seconds":round(len(x)/fs,4),"peak_dbtp":round(peak(x),2),"lufs":round(lufs(x,fs),2),"bytes":path.stat().st_size,
+            "lead_ms":lead_ms,
             "dc":round(float(np.max(np.abs(x.mean(axis=0)))),7),
             "above_180_db":round(10*np.log10(max(np.mean(hp**2)/max(np.mean(x*x),1e-20),1e-20)),2),
             "seam_jump":round(float(np.max(np.abs(x[0]-x[-1]))),6),
             "seam_rms_delta_db":round(float(10*np.log10(max(np.mean(x[:n]**2),1e-20)/max(np.mean(x[-n:]**2),1e-20))),2)}
 
 
-def preview(sounds):
-    y=np.zeros((18*FS,2))
-    events=[("dive",0,.8),("approach",1.35,.63),("bite",3.25,1),("reel",3.7,.46),
-            ("upgrade",4.9,.8),("upgrade",5.9,.94),("snap",6.6,1),("awake",7.5,.92),
-            ("breach",9.1,1),("cutin",10,1),("stamp",11.2,.9),("stamp",11.55,.9),("reveal-ur",12,1)]
-    for name,at,gain in events:
+# The motif is shared by the theme and the UR fanfare.
+MOTIF = [74, 78, 76, 81, 78, 83, 81, 85, 88, 86]
+CINEMA = ["dive", "approach", "bite", "reel", "upgrade", "snap", "awake",
+          "breach", "cutin", "stamp", "flip", "reveal-sr", "reveal-ssr", "reveal-ur", "sea"]
+CINEMA_LUFS = {"sea": -30, "dive": -19, "approach": -23, "bite": -17, "reel": -22,
+               "upgrade": -18, "snap": -24, "awake": -18, "breach": -17, "cutin": -19,
+               "stamp": -18, "flip": -18, "reveal-sr": -22, "reveal-ssr": -17, "reveal-ur": -12.5}
+UI_REDO = {"hover", "count", "filter", "land", "milestone", "bankrupt", "press", "skip"}
+
+
+def cinema_ir(duration, dark, seed):
+    # Three rooms use separated early reflections and a diffuse frequency-dependent decay.
+    rng = np.random.default_rng(seed)
+    t = time(duration)
+    ir = np.zeros((len(t),2))
+    for c in range(2):
+        for lo,hi,level,decay in [(110,650,.7,duration*.32),(650,2500,.52,duration*.22),(2500,7500,.27 if dark else .48,duration*.12)]:
+            n = noise(duration,rng,lo,hi)
+            ir[:,c] += level*n*np.exp(-t/decay)*np.clip((t-.026)/.07,0,1)
+        for at,g in ((.017,.75),(.031,.54),(.048,.42),(.076,.32),(.115,.22)):
+            i = round((at+c*.004)*FS)
+            ir[i,c] += g*28
+        ir[:,c] *= np.minimum((duration-t)/.1,1)
+        ir[:,c] /= np.sqrt(np.sum(ir[:,c]**2))
+    return ir
+
+
+CIN_IR = [cinema_ir(2.1,False,821), cinema_ir(2.9,False,822), cinema_ir(3.8,True,823)]
+
+
+def reverb_only(y, ir, loop=False):
+    out=np.zeros_like(y)
+    for c in range(2):
+        data=signal.fftconvolve(.83*y[:,c]+.17*y[:,1-c], ir[:,c])
+        out[:,c]=data[:len(y)]
+        if loop:
+            rest=data[len(y):]
+            for i in range(0,len(rest),len(y)):
+                block=rest[i:i+len(y)]
+                out[:len(block),c]+=block
+    return out
+
+
+def cinema_space(y, near=.08, middle=.18, far=.14, loop=False):
+    return y+sum(w*reverb_only(y,ir,loop) for w,ir in zip((near,middle,far),CIN_IR) if w)
+
+
+def env_curve(t, attack, release):
+    return np.sin(np.pi/2*np.clip(t/attack,0,1))**1.4 * np.sin(np.pi/2*np.clip((len(t)/FS-t)/release,0,1))**1.4
+
+
+def falling_sub(d, hi=67, lo=38, swell=False):
+    t=time(d)
+    f=lo+(hi-lo)*np.exp(-t/.14)
+    e=env_curve(t,.05 if swell else .003,.12)*np.exp(-t/(.8 if swell else .28))
+    return np.sin(phase(f,t))*e
+
+
+def impact_body(d,rng,weight=1):
+    t=time(d)
+    body=drum(d,rng,weight)*.72
+    for f,a,decay in ((120,.52,.105),(237,.36,.063),(356,.22,.042),(580,.09,.025)):
+        body+=a*np.sin(phase(f*(.85+.15*np.exp(-t/.04)),t))*shape(t,.001,decay)
+    body+=noise(d,rng,230,1900)*shape(t,.001,.036)*.26
+    return body
+
+
+def breath(d,rng,up=True):
+    t=time(d)
+    return noise(d,rng,180,5400)*np.sin(np.pi*t/d)**1.2*(.3+.7*t/d) + sweep(d,rng,up)*.30
+
+
+def living(notes,d,rng,kind="strings",attack=.08,release=.3,spread=1):
+    # Each section uses four detuned voices per note with delayed vibrato, breathing and evolving harmonic weights.
+    t=time(d); y=np.zeros((len(t),2))
+    for ni,note in enumerate(notes):
+        f=freq(note)
+        for j in range(4):
+            det=[-.0045,-.0015,.0017,.0043][j]
+            vib=(1-np.exp(-np.maximum(t-.15,0)/.32))*np.sin(2*np.pi*(4.6+j*.38)*t+rng.uniform(0,6.28))
+            motion=1+.0015*np.sin(2*np.pi*(.34+j*.08)*t+j)+det+.0027*vib
+            p=phase(f*motion,t)+rng.uniform(0,2*np.pi)
+            sound=np.zeros_like(t)
+            color=.45+.55*np.sin(np.pi*np.clip(t/d,0,1))
+            for h in range(1,min(13,int(10500/f))+1):
+                hf=h*f
+                if kind=="choir":
+                    form=.14+1.05*np.exp(-.5*((hf-650)/260)**2)+.65*np.exp(-.5*((hf-1200)/380)**2)+.12*np.exp(-.5*((hf-2300)/410)**2)
+                    a=form/(h**.73)
+                elif kind=="brass":
+                    a=1/(h**(.66+.65*(1-color)))
+                else:
+                    a=(1 if h%2 else .72)/(h**1.22)
+                sound+=a*np.sin(h*p+.12*np.sin(2*np.pi*(.6+j*.05)*t+h))
+            sound*=env_curve(t,attack*(1+j*.08),release)*( .78+.22*np.sin(2*np.pi*(.27+j*.041)*t+j)**2)
+            sound+=noise(d,rng,320,1800)*env_curve(t,attack,release)*(.019 if kind=="choir" else .009)
+            pan=spread*([-.87,-.31,.35,.85][j])
+            y+=stereo(sound,pan)/np.sqrt(len(notes)*4)
+    return y
+
+
+def prepare_hit(layers,at,rng,d=.24,gain=.26,gap=.045):
+    # The breath precedes the hit and leaves a short pocket of air.
+    start=max(0,at-d-gap)
+    length=at-gap-start
+    if length>.025:
+        add(layers["texture"],breath(length,rng,True),start,gain,-.32)
+
+
+def cinematic(name,stage):
+    d=NAMES[name]; t=time(d); rng=np.random.default_rng(9020+CINEMA.index(name))
+    L={k:np.zeros((len(t),2)) for k in ("sub","body","texture","tail")}
+    sub,body,texture,tail=(L[k] for k in L)
+    far=.17; middle=.16; near=.06
+    if name=="sea":
+        for c in range(2):
+            surf=noise(d,rng,95,2850,True)
+            wind=noise(d,rng,500,6800,True)
+            wave=.40+.29*np.sin(2*np.pi*t/6+c*.7)+.22*np.sin(2*np.pi*t/8+c*.36)
+            texture[:,c]=.20*surf*wave+.028*wind*(.6+.4*np.sin(2*np.pi*t/12+c))
+        add(sub,.018*np.sin(2*np.pi*48*t)*(.6+.4*np.sin(2*np.pi*t/8)),0)
+        a=noise(d,rng,120,750,True)
+        add(body,a*(.035+.05*np.sin(2*np.pi*t/6)**2))
+        for i,(at,n) in enumerate([(3.2,81),(10.7,78),(16.1,85),(21.1,76)]):
+            add(tail,bell(n,2.3,.7,.25),at,.022,(-1)**i*.7,True)
+        far=.25; middle=.13
+    elif name=="dive":
+        prepare_hit(L,.75,rng,.32,.26,.065)
+        add(texture,sweep(.66,rng,False),0,.35,-.65)
+        add(texture,breath(.62,rng,False),.02,.28,.65)
+        add(sub,falling_sub(.75),.75,.85)
+        add(body,splash(.72,rng,.48),.75,1.12)
+        add(body,impact_body(.62,rng,.8),.75,.58)
+        add(tail,living([38,45],.72,rng,"strings",.035,.15),.78,.21)
+        for i in range(10):
+            add(texture,bubble(.10,rng),.81+i*.062,.12,rng.uniform(-.9,.9))
+    elif name=="approach":
+        for at,g in ((.04,.17),(.49,.24),(.88,.34),(1.23,.43),(1.49,.54)):
+            add(sub,falling_sub(.27,64,42),at,g)
+            add(body,impact_body(.22,rng,.6),at,g*.55)
+        add(body,living([38,45,50],1.77,rng,"strings",.47,.20),0,.62)
+        add(tail,living([45,57],1.78,rng,"choir",.7,.17),0,.11)
+        add(texture,breath(1.77,rng,True),0,.13)
+        add(texture,noise(.18,rng,180,620)*shape(time(.18),.002,.05),0,.06)
+    elif name=="bite":
+        add(sub,falling_sub(.27),0,.6)
+        add(body,impact_body(.26,rng),0,.86)
+        add(texture,noise(.09,rng,750,6500)*shape(time(.09),.0004,.012),0,.9,-.55)
+        for i,n in enumerate((69,74)):
+            add(body,celesta(n,.27,.085),i*.055,.65)
+            add(texture,bell(n+12,.26,.075,.5),i*.055,.52,(-1)**i*.50)
+        add(tail,noise(.27,rng,230,1800)*shape(time(.27),.0008,.065),0,.18,.45)
+        far=.07
+    elif name=="reel":
+        for i in range(28):
+            at=i/14
+            add(body,impact_body(.047,rng,.35),at,.19,(-1)**i*.19,True)
+            add(texture,noise(.045,rng,650,3500)*shape(time(.045),.001,.010),at,.29,(-1)**i*.4,True)
+        # Octave glissandi crossfade as each rises through the register and wrap into a continuous Shepard cycle.
+        tt=time(4)
+        for i,n in enumerate((26,38,50,62,74,86)):
+            f=freq(n)*2**(tt/2)
+            p=phase(f,tt)
+            weight=np.exp(-.5*(np.log2(f/340)/1.45)**2)*np.sin(np.pi*tt/4)**2
+            v=(np.sin(p)+.23*np.sin(2*p)+.09*np.sin(3*p))*weight
+            add(body,v,0,.16,(-1)**i*.48,True)
+        add(sub,.036*np.sin(2*np.pi*48*t)*(.7+.3*np.cos(2*np.pi*t)),0)
+        add(tail,noise(d,rng,180,700,True)*(.12+.1*np.sin(2*np.pi*t)**2),0,.15,.55)
+        far=.06; middle=.10
+    elif name=="upgrade":
+        add(sub,falling_sub(.6),0,.70)
+        add(body,impact_body(.4,rng,.8),0,.55)
+        for i,n in enumerate([62,66,69,74,78,81,86]):
+            add(texture,koto(n,.38,rng),.065*i,.31,(-1)**i*.62)
+            add(texture,bell(n+12 if n<78 else n,.5,.20,.43),.065*i,.38,(-1)**i*.69)
+        add(body,living([62,66,69,74],.86,rng,"brass",.055,.28),0,.37)
+        add(tail,living([66,69,74,81],.7,rng,"choir",.12,.34),.15,.3)
+    elif name=="snap":
+        add(sub,falling_sub(.13,70,39),0,.17)
+        add(body,impact_body(.08,rng,.5),0,.32)
+        add(texture,noise(.075,rng,400,7200)*shape(time(.075),.0004,.007),0,1)
+        add(tail,.006*np.sin(2*np.pi*49*t)*shape(t,.025,.5),0)
+        near=middle=far=0
+    elif name=="awake":
+        add(sub,falling_sub(d,64,38,True),0,.85)
+        f=78+68*np.sin(np.pi*t/d)**1.2
+        p=phase(f,t); e=env_curve(t,.28,.12)
+        for i in range(3):
+            v=e*(np.sin(p*(1+i*.004))+.56*np.sin(2*p+i*.7)+.37*np.sin(3*p+i*1.5)+.20*np.sin(5*p))
+            add(body,v,0,.18,(-1)**i*.5)
+        add(body,living([38,45,50,57],d,rng,"strings",.35,.17),0,.38)
+        add(tail,living([50,57,62,69],d,rng,"choir",.52,.09),0,.80)
+        add(texture,breath(d,rng,False),0,.10)
+        far=.28
+    elif name=="breach":
+        prepare_hit(L,.28,rng,.21,.38,.045)
+        add(texture,sweep(.59,rng,True),0,.32,-.6)
+        add(sub,falling_sub(.6),.28,.82)
+        add(body,splash(.62,rng,1.25),.28,.92)
+        add(body,impact_body(.5,rng,1),.28,.74)
+        add(texture,noise(.53,rng,1700,6500)*shape(time(.53),.008,.15),.30,.42,.8)
+        add(body,living([50,57,62,66,69],.59,rng,"brass",.03,.22),.29,.60)
+        add(tail,living([62,66,69,74],.57,rng,"choir",.045,.20),.30,.48)
+        for i,n in enumerate((74,81,86)):
+            add(texture,bell(n,.45,.16,.35),.31+i*.046,.19,(-1)**i*.83)
+    elif name=="cutin":
+        prepare_hit(L,.18,rng,.15,.38,.020)
+        add(sub,falling_sub(.7),.18,.74)
+        add(body,impact_body(.78,rng,1.12),.18,.9)
+        add(texture,noise(.72,rng,1100,6500)*shape(time(.72),.002,.15),.18,.29,.56)
+        add(tail,bell(74,.9,.33,.46),.18,.24,-.82)
+        add(texture,sweep(.31,rng,False),.88,.44,.87)
+    elif name=="stamp":
+        add(sub,falling_sub(d),0,.65)
+        add(body,impact_body(d,rng,1.15),0,.97)
+        add(texture,noise(.12,rng,550,3200)*shape(time(.12),.001,.027),0,.45)
+        add(tail,bell(50,d,.10,.19),0,.09)
+        far=.05
+    elif name=="flip":
+        for i,at in enumerate((0,.10,.19)):
+            add(texture,noise(.05,rng,1900,7000)*shape(time(.05),.0005,.012),at,.62,(-1)**i*.75)
+            add(body,bell(86+i,.055,.016,.4),at,.29)
+        add(sub,falling_sub(.51),.365,.75)
+        add(body,impact_body(.56,rng),.365,.69)
+        add(body,living([62,66,69,74],.71,rng,"brass",.016,.30),.365,.37)
+        add(tail,living([66,69,74],.71,rng,"choir",.04,.30),.365,.34)
+        add(texture,bell(86,.69,.27,.47),.365,.6,.67)
+    else:
+        # The three reveal cues use the same motif with successively larger sections and drum layers.
+        isur=name=="reveal-ur"; isssr=name=="reveal-ssr"
+        count=10 if isur else 6 if isssr else 3
+        times=[0,.31,.64,1.0,1.52,2.6,2.91,3.25,3.6,4.05] if isur else ([0,.17,.38,.69,1.08,1.48] if isssr else [0,.19,.42])
+        power=1 if isur else .63 if isssr else .32
+        add(sub,falling_sub(min(d,.95)),0,power*.92)
+        add(body,impact_body(min(d,.85),rng,1.4 if isur else .9),0,power)
+        for i,(at,n) in enumerate(zip(times,MOTIF[:count])):
+            remain=d-at
+            add(texture,bell(n,min(1.15,remain),.38,.40),at,.44,(-1)**i*.83)
+            add(texture,koto(n-12,min(.65,remain),rng),at,.26,(-1)**i*.42)
+            add(body,celesta(n-12,min(.80,remain),.28),at,.24)
+            if isur or isssr:
+                span=min(.35 if i<count-1 else .7,remain)
+                add(body,living([n-12,n],span,rng,"brass",.035,.10),at,.33 if isur else .18)
+                if isur:
+                    add(tail,living([n,n+12],span,rng,"strings",.025,.12),at,.24)
+        span=2.36 if isur else d
+        add(body,living([50,57,62,66,69],span,rng,"strings",.045,.32),0,power*.62)
+        add(tail,living([50,57,62,66,69,74],span,rng,"choir",.05,.30),0,power*.85)
+        if isur:
+            add(body,living([50,57,62,66,69],2.25,rng,"brass",.028,.38),0,.47)
+            prepare_hit(L,2.6,rng,.24,.30,.09)
+            add(sub,falling_sub(1.1),2.6,1.18)
+            add(body,impact_body(1.05,rng,1.35),2.6,1.05)
+            add(body,living([45,57,62,66,69,73,78],1.65,rng,"brass",.025,.40),2.6,.63)
+            add(tail,living([57,62,66,69,74,78],1.76,rng,"choir",.025,.4),2.6,.9)
+            add(body,living([50,62,66,69,74],1.73,rng,"strings",.028,.48),2.6,.64)
+            add(texture,celesta(86,1.9,.70),4.10,.34)
+            far=.28; middle=.24
+        else:
+            far=.15 if isssr else .10
+    # The dry near field and the middle and far reflections remain independent of the centered sub.
+    non_sub=body+texture+tail
+    if stage>=2:
+        sub*=1.32 if name not in ("stamp","snap","sea") else .84 if name=="stamp" else 1.0
+        if name=="stamp":
+            add(non_sub,np.sin(phase(360-95*t/d,t))*shape(t,.001,.048),0,.78)
+            add(non_sub,noise(.12,rng,260,950)*shape(time(.12),.001,.032),0,.30)
+        if name=="awake":
+            q=time(.48)
+            wave=phase(255+48*np.sin(np.pi*q/.48),q)
+            add(non_sub,(np.sin(wave)+.36*np.sin(2*wave))*env_curve(q,.018,.18),0,.28,.18)
+        if name=="cutin":
+            add(non_sub,noise(.15,rng,300,2600)*shape(time(.15),.008,.06),0,.12,-.68)
+        if name=="reveal-ur":
+            for at,note in zip(times,MOTIF):
+                add(non_sub,celesta(note,min(.65,d-at),.28),at,.24,(-1)**note*.55)
+        # A restrained midrange lift preserves the main hit on small speakers.
+        mid=signal.sosfilt(signal.butter(2,[220,650],"bandpass",fs=FS,output="sos"),body,axis=0)
+        non_sub+=.27*mid
+        if name=="reveal-ur":
+            non_sub=(non_sub.mean(axis=1,keepdims=True)+1.40*(non_sub-non_sub.mean(axis=1,keepdims=True)))
+        elif name not in ("sea","reel"):
+            m=non_sub.mean(axis=1,keepdims=True); non_sub=m+.83*(non_sub-m)
+        if name=="stamp":
+            non_sub+=.24*mid
+    if stage>=3:
+        if name=="awake":
+            q=time(.40)
+            p=phase(285+44*q/.40,q)
+            add(non_sub,(np.sin(p)+.37*np.sin(2*p))*env_curve(q,.012,.18),0,.55,.18)
+        if name=="cutin":
+            q=time(.34)
+            add(non_sub,np.sin(phase(410-125*q/.34,q))*shape(q,.001,.062),.18,.57)
+        if name=="reveal-ur":
+            m=non_sub.mean(axis=1,keepdims=True); non_sub=m+1.16*(non_sub-m)
+        if name in ("bite","breach","stamp","cutin","dive"):
+            non_sub+=.14*signal.sosfilt(signal.butter(2,[300,950],"bandpass",fs=FS,output="sos"),body,axis=0)
+    y=sub+cinema_space(non_sub,near,middle,far,name in LOOPS)
+    if name=="dive":
+        muffled=signal.sosfilt(signal.butter(2,800,fs=FS,output="sos"),y,axis=0)
+        k=np.clip((t-.78)/.16,0,1)[:,None]; y=y*(1-k)+muffled*k
+    if name=="approach":
+        y*=np.clip((1.81-t)/.055,0,1)[:,None]
+    if name=="bite":
+        y*=np.clip((.37-t)/.035,0,1)[:,None]
+    if name=="flip":
+        y*=np.where((t>=.245)&(t<.365),0,np.where((t>=.234)&(t<.245),(.245-t)/.011,1))[:,None]
+    if name=="snap":
+        y*=np.where(t<.09,1,np.exp(-(t-.09)/.016)+.10)[:,None]
+    if name=="reveal-ur":
+        if stage>=2:
+            pocket=np.interp(t,[0,2.43,2.49,2.58,2.60,d],[1,1,.13,.13,1,1])
+            y*=pocket[:,None]
+        # The last instrument remains while the surrounding orchestra falls away.
+        late=np.clip((5.1-t)/.75,0,1)[:,None]
+        solo=np.zeros_like(y)
+        add(solo,celesta(86,1.78,.83 if stage>=2 else .65),4.22,.44 if stage>=2 else .22)
+        y=y*late+solo
+    if name in LOOPS:
+        y-=y.mean(axis=0)
+    else:
+        y=fade(y,.0005 if name in IMPACTS else .002,.035 if name!="awake" else .024)
+        mask=np.maximum(np.max(np.abs(y),axis=1),0)
+        mask=np.clip(mask/(max(mask.max(),1e-10)*.02),0,1)
+        y-=mask[:,None]*y.sum(axis=0)/max(mask.sum(),1)
+    return y
+
+
+def plain_master(y,target,cap=-2.0):
+    # A single gain change preserves the transient crest and quiet passages.
+    return y*min(10**((target-lufs(y))/20),10**((cap-peak(y))/20))
+
+
+def loop_seam(x,fs):
+    # Compare the join with a thousand ordinary points around the circular waveform.
+    n=round(.05*fs); e=np.sum(x*x,axis=1)
+    cs=np.concatenate(([0.],np.cumsum(np.tile(e,3))))
+    i=np.arange(len(x),2*len(x),max(1,len(x)//1200))
+    a=(cs[i]-cs[i-n])/n; b=(cs[i+n]-cs[i])/n
+    changes=np.abs(10*np.log10(np.maximum(a,1e-16)/np.maximum(b,1e-16)))
+    slope=np.sqrt(np.mean(np.diff(x,axis=0)**2,axis=0))
+    jump=np.sqrt(np.mean((x[0]-x[-1])**2))
+    seam_level=abs(10*np.log10(np.mean(x[:n]**2)/np.mean(x[-n:]**2)))
+    return {"level_delta_db":float(seam_level),"level_p95_db":float(np.percentile(changes,95)),
+            "slope_jump":float(jump),"ordinary_slope_rms":float(np.sqrt(np.mean(slope**2))),
+            "slope_p95":float(np.percentile(np.sqrt(np.mean(np.diff(x,axis=0)**2,axis=1)),95))}
+
+
+def trim_seam(y, search_all=True):
+    # Choose a quiet natural boundary without changing the sound or its period.
+    n=round(.05*FS); e=np.sum(y*y,axis=1)
+    cs=np.concatenate(([0.],np.cumsum(np.tile(e,3))))
+    i=np.arange(len(y),len(y)*2 if search_all else len(y)+round(.045*FS),11)
+    a=(cs[i]-cs[i-n])/n; b=(cs[i+n]-cs[i])/n
+    delta=np.abs(10*np.log10(np.maximum(a,1e-16)/np.maximum(b,1e-16)))
+    jump=np.sqrt(np.mean((y[i%len(y)]-y[(i-1)%len(y)])**2,axis=1))
+    k=i[np.argmin(delta+25*jump)]%len(y)
+    return np.roll(y,-k,axis=0)
+
+
+def sound_array(path):
+    return signal.resample_poly(decode(path),160,147,axis=0)
+
+
+def timeline(full=False):
+    # Timing follows the unskipped, unflipped, no-tap UR branch of gacha.js.
+    a=1.53; b=a+1.9; r=b+.52
+    snap=r+.86/.30+.14/.12
+    awake=snap+1.41; breach=awake+.62+1.15+.26
+    cutin=breach+1.5; stamp=cutin+1.2; card=stamp+.35+.95
+    reveal=card+.9
+    events=[("dive",0,.8),("approach",a,.7),("bite",b,1),("reel",r,.5),
+            ("upgrade",r+.42/.30,.8),("upgrade",r+.76/.30,1),("snap",snap,1),
+            ("awake",awake,1),("breach",breach,1),("cutin",cutin,1),
+            ("stamp",stamp,1),("stamp",stamp+.35,1),("stamp",card,.5),("reveal-ur",reveal,.9)]
+    if full:
+        events=[("cast",0,.85)]+events+[("new",reveal+.18,.65),("land",reveal+6+.28,.60)]
+    return events
+
+
+def cinematic_mix(sounds,stage,full=False):
+    events=timeline(full)
+    times={name:at for name,at,g in events}
+    reel_at=times["reel"]; snap_at=times["snap"]; breach_at=times["breach"]
+    total=times["reveal-ur"]+(8.65 if full else 7.1)
+    t=time(total); y=np.zeros((len(t),2))
+    # The sea ducks and the camera drives the same low-pass range as the page.
+    sea=np.tile(sounds["sea"],(2,1))[:len(t)]
+    duck=.42+.58*np.exp(-t/.08)
+    if stage>=2:
+        duck*=np.interp(t,[0,snap_at,snap_at+.12,times["awake"]-.02,times["awake"]+.16,total],[1,1,.12,.12,1,1])
+        end=times["reveal-ur"]+6
+        duck+=.58*np.clip((t-end)/.25,0,1)
+    y+=sea*duck[:,None]
+    count=0
+    for name,at,g in events:
         x=sounds[name]
-        if name=="reel": x=fade(np.tile(x,(2,1))[:round(2.9*FS)],.002,.04)
-        if name=="upgrade" and at==5.9: x=signal.resample_poly(x,400,449,axis=0)
-        add(y,x,at,gain)
-    return master(y,-14,cap=-2)
+        if name=="reel":
+            x=fade(np.tile(x,(4,1))[:round((snap_at-reel_at+.04)*FS)],.005,.04)
+        if name=="upgrade":
+            count+=1
+            if count==2: x=signal.resample_poly(x,400,449,axis=0)
+        if name=="land": x=signal.resample_poly(x,100,94,axis=0)
+        add(y,x,at,g)
+    def io(k):
+        return np.where(k<.5,4*k**3,1-(-2*k+2)**3/2)
+    dive=io(np.clip((t-.23)/1.30,0,1))*1.05-.05
+    cam=np.where(t<breach_at,dive,1-1.5*io(np.clip((t-breach_at)/1.5,0,1)))
+    depth=np.clip(cam*1.5,0,1)
+    cutoff=20000*(700/20000)**depth
+    z=np.zeros_like(y)
+    state=np.zeros((1,2,2))
+    for i in range(0,len(y),round(.015*FS)):
+        j=min(len(y),i+round(.015*FS))
+        sos=signal.butter(2,float(cutoff[(i+j-1)//2]),fs=FS,output="sos")
+        z[i:j],state=signal.sosfilt(sos,y[i:j],axis=0,zi=state)
+    if full:
+        # The theme uses the same pause offset and separate, unfiltered music bus as the player.
+        music=sounds["theme"]
+        base=6*FS; stop=round(.5*FS)
+        start_return=round((times["reveal-ur"]+7)*FS)
+        z[:stop]+=music[base:base+stop]*np.linspace(.48,0,stop)[:,None]
+        length=len(z)-start_return
+        z[start_return:]+=music[base+stop:base+stop+length]*np.minimum(np.arange(length)/(1.5*FS),1)[:,None]*.48
+    return fade(z*.88*min(1,10**((-2.0-peak(z*.88))/20)),.005,.12)
 
 
-def main():
-    p=argparse.ArgumentParser(); p.add_argument("--pass",dest="stage",type=int,choices=[1,2],default=2); args=p.parse_args()
-    QC.mkdir(exist_ok=True); OUT.mkdir(exist_ok=True)
-    rows=[]; sounds={}; panels=[]
-    for name in NAMES:
-        y=master(make(name,args.stage==2),TARGETS.get(name,-16),name in LOOPS)
-        sounds[name]=y
-        for path in write_audio(name,y):
+def arc_stats(x,events):
+    t=time(len(x)/FS); n=FS
+    f,P=signal.welch(x,FS,nperseg=16384,axis=0)
+    total=P.sum()
+    side=(x[:,0]-x[:,1])/2; mid=(x[:,0]+x[:,1])/2
+    widths=[]; powers=[]
+    for i in range(0,len(x)-n+1,round(.10*FS)):
+        a=x[i:i+n]
+        m=(a[:,0]+a[:,1])/2; s=(a[:,0]-a[:,1])/2
+        powers.append((i/FS,10*np.log10(max(np.mean(a*a),1e-14))))
+        widths.append((i/FS,10*np.log10(max(np.mean(s*s),1e-14)),10*np.log10(max(np.mean(s*s),1e-14)/max(np.mean(m*m),1e-14))))
+    loud=max(powers,key=lambda v:v[1]); quiet=min(powers,key=lambda v:v[1])
+    wide=max(widths,key=lambda v:v[1])
+    hp=signal.sosfilt(signal.butter(4,200,"highpass",fs=FS,output="sos"),x,axis=0)
+    hits={}
+    for name,at,g in events:
+        offset={"dive":.75,"breach":.28,"cutin":.18}.get(name,0)
+        i=round((at+offset)*FS); j=min(len(x),i+round(.12*FS))
+        loss=10*np.log10(max(np.mean(hp[i:j]**2),1e-14)/max(np.mean(x[i:j]**2),1e-14))
+        hits[f"{name}@{at:.3f}"]=round(float(loss),2)
+    return {"sub80_percent":float(P[f<80].sum()*100/total),
+            "side_mid_db":float(10*np.log10(np.mean(side*side)/np.mean(mid*mid))),
+            "loudest_second":loud,"quietest_second":quiet,"dynamic_range_db":loud[1]-quiet[1],
+            "widest_second":wide,"phone_hit_loss_db":hits}
+
+
+def new_main():
+    p=argparse.ArgumentParser()
+    p.add_argument("--phase",choices=["baseline","cinema","theme","ui","preview","all"],default="all")
+    p.add_argument("--pass",dest="stage",type=int,choices=[1,2,3],default=3)
+    p.add_argument("--new",action="store_true")
+    args=p.parse_args(); QC.mkdir(exist_ok=True); OUT.mkdir(exist_ok=True)
+    def check(name,paths,rows,panels,tag):
+        for path in paths:
             m=metrics(path); rows.append(m); print(m,flush=True)
-        panel=plot(y); png(QC/f"pass{args.stage}-{name}.png",panel); panels.append(panel)
-    y=preview(sounds)
-    for path in write_audio("preview-ur",y):
-        m=metrics(path); rows.append(m); print(m,flush=True)
-    panel=plot(y); png(QC/f"pass{args.stage}-preview-ur.png",panel); panels.append(panel)
-    atlas=np.full((5*184,4*366,3),[23,33,48],np.uint8)
-    for i,panel in enumerate(panels):
-        r,c=divmod(i,4); atlas[r*184:r*184+178,c*366:c*366+360]=panel
-    png(QC/f"pass{args.stage}-atlas.png",atlas)
-    (QC/f"pass{args.stage}-metrics.json").write_text(json.dumps(rows,indent=2),encoding="utf-8")
+        if paths:
+            y=decode(paths[0]); panel=plot(y,44100)
+            png(QC/f"{tag}-{name}.png",panel); panels.append(panel)
+    def atlas(panels,tag,rows):
+        cols=4; out=np.full((math.ceil(len(panels)/cols)*184,cols*366,3),[23,33,48],np.uint8)
+        for i,a in enumerate(panels):
+            r,c=divmod(i,cols); out[r*184:r*184+178,c*366:c*366+360]=a
+        png(QC/f"{tag}-atlas.png",out)
+        (QC/f"{tag}-metrics.json").write_text(json.dumps(rows,indent=2),encoding="utf8")
+    if args.phase=="baseline":
+        rows=[]; panels=[]
+        sounds={name:sound_array(OUT/(name+".mp3")) for name in CINEMA}
+        mix=cinematic_mix(sounds,0)
+        png(QC/"cinema-before.png",plot(mix,width=1100,height=250))
+        data=arc_stats(mix,timeline())
+        for name in CINEMA:
+            v=sounds[name]; a=np.max(np.abs(v),axis=1)
+            nz=np.flatnonzero(a>a.max()*.01)
+            data.setdefault("tail_end_db40_s",{})[name]=float(nz[-1]/FS) if len(nz) else 0
+        (QC/"cinema-before.json").write_text(json.dumps(data,indent=2),encoding="utf8")
+        for name in NEW_NAMES:
+            paths=[OUT/(name+".mp3")]
+            if name=="theme":paths.append(OUT/"theme.ogg")
+            check(name,paths,rows,panels,"sound2-draft")
+        atlas(panels,"sound2-draft",rows)
+        return
+    if args.phase in ("cinema","all") and not args.new:
+        tag=f"cinema-pass{args.stage}"; rows=[]; panels=[]
+        for name in CINEMA:
+            y=cinematic(name,args.stage)
+            if name in LOOPS:y=trim_seam(y)
+            y=plain_master(y,CINEMA_LUFS[name])
+            check(name,write_audio(name,y),rows,panels,tag)
+        sounds={name:sound_array(OUT/(name+".ogg" if name in LOOPS else name+".mp3")) for name in CINEMA}
+        mix=cinematic_mix(sounds,args.stage)
+        path=write_audio("preview-cinema",mix)
+        check("preview-cinema",path,rows,panels,tag)
+        png(QC/f"{tag}-arc.png",plot(mix,width=1100,height=280))
+        hp=signal.sosfilt(signal.butter(4,200,"highpass",fs=FS,output="sos"),mix,axis=0)
+        png(QC/f"{tag}-phone.png",plot(hp,width=1100,height=280))
+        data=arc_stats(mix,timeline())
+        for name,y in sounds.items():
+            a=np.max(np.abs(y),axis=1); nz=np.flatnonzero(a>a.max()*.01)
+            data.setdefault("tail_end_db40_s",{})[name]=float(nz[-1]/FS) if len(nz) else 0
+        data["events"]=timeline()
+        (QC/f"{tag}-arc.json").write_text(json.dumps(data,indent=2),encoding="utf8")
+        atlas(panels,tag,rows)
+    if args.phase in ("theme","all") or args.new:
+        rng=np.random.default_rng(6500+list(ALL_NAMES).index("theme"))
+        y=make_theme(48,rng)
+        y-=y.mean(axis=0)
+        y=trim_seam(y,False); y=plain_master(y,-24)
+        rows=[]; panels=[]
+        check("theme",write_audio("theme",y),rows,panels,"sound2-theme")
+        x=decode(OUT/"theme.ogg")
+        (QC/"sound2-theme-seam.json").write_text(json.dumps(loop_seam(x,44100),indent=2))
+        joined=np.concatenate([x,x]); n=round(.15*44100)
+        png(QC/"sound2-theme-join.png",plot(joined[len(x)-n:len(x)+n],44100,width=720,height=220))
+        preview=fade(np.tile(sound_array(OUT/"theme.ogg"),(2,1))[:72*FS],.1,.6)
+        check("preview-theme",write_audio("preview-theme",preview),rows,panels,"sound2-theme")
+        atlas(panels,"sound2-theme",rows)
+    if args.phase in ("ui","all") or args.new:
+        rows=[]; panels=[]; seq=[]
+        for name in NEW_NAMES:
+            if name=="theme":continue
+            if name in UI_REDO or not (OUT/(name+".mp3")).exists():
+                y=legacy_make(name,True)
+                targets={"hover":-30,"count":-29,"filter":-24,"land":-21,"milestone":-26,"bankrupt":-20,"press":-22,"skip":-19}
+                if name=="milestone":y*=.88
+                # Decode mono as dual mono for the stereo preview, but normalize before encoding.
+                if name not in STEREO_NEW:
+                    y=np.repeat(y.mean(axis=1,keepdims=True),2,axis=1)
+                    target=targets.get(name,TARGETS.get(name,-20))-0.5
+                else:target=targets.get(name,TARGETS.get(name,-20))
+                paths=write_audio(name,plain_master(y,target))
+            else:paths=[OUT/(name+".mp3")]
+            check(name,paths,rows,panels,"sound2-ui")
+            seq.append(sound_array(paths[0]))
+        gap=np.zeros((round(.5*FS),2))
+        y=np.concatenate([v for i,x in enumerate(seq) for v in ([x,gap] if i<len(seq)-1 else [x])])
+        check("preview-ui",write_audio("preview-ui",y),rows,panels,"sound2-ui")
+        atlas(panels,"sound2-ui",rows)
+    if args.phase in ("preview","all") and not args.new:
+        sounds={name:sound_array(OUT/(name+".ogg" if name in LOOPS else name+".mp3")) for name in CINEMA+["cast","new","land","theme"]}
+        mix=cinematic_mix(sounds,3,True)
+        rows=[]; panels=[]
+        check("preview-cinema",write_audio("preview-cinema",mix),rows,panels,"sound2-final")
+        png(QC/"sound2-final-arc.png",plot(mix,width=1100,height=280))
+        hp=signal.sosfilt(signal.butter(4,200,"highpass",fs=FS,output="sos"),mix,axis=0)
+        png(QC/"sound2-final-phone.png",plot(hp,width=1100,height=280))
+        data=arc_stats(mix,timeline(True)); data["events"]=timeline(True)
+        (QC/"sound2-final-arc.json").write_text(json.dumps(data,indent=2),encoding="utf8")
+        atlas(panels,"sound2-final",rows)
 
 
 if __name__=="__main__":
-    main()
+    new_main()

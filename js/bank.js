@@ -200,7 +200,7 @@
 
   function buildClerkBadge() {
     var host = $("bankClerkArt");
-    var fishHtml = G.fish(1);
+    var fishHtml = scopeSvgIds(G.fish(1), "bk");
     host.innerHTML =
       '<span class="bk-clerk-fish">' + fishHtml + "</span>" +
       '<svg class="bk-clerk-tie" viewBox="0 0 24 30" aria-hidden="true">' +
@@ -229,6 +229,14 @@
   }
   function clerkSay(pool) {
     $("bankClerkLine").textContent = nextLine(pool, "bankClerkIdx");
+  }
+  function slamClerkStamp() {
+    if (G.calm.matches) return;
+    var el = $("bankClerkStamp");
+    if (!el) return;
+    el.classList.remove("is-stamping");
+    void el.offsetWidth;
+    el.classList.add("is-stamping");
   }
   function getRatingInfo(taken) {
     var step = 0;
@@ -340,7 +348,7 @@
     }
   }
 
-  function deposit(amount, reason, line, sourceEl, clerkPool) {
+  function deposit(amount, reason, line, sourceEl, clerkPool, silent) {
     var prev = G.state.g;
     G.state.g += amount;
     G.state.taken += amount;
@@ -350,9 +358,10 @@
     G.paint();
     if (G.state.g >= 10000000) clerkSay(CLERK_RICH);
     else clerkSay(clerkPool);
+    slamClerkStamp();
     paintBank(line, prev);
     flyGems(sourceEl, amount >= 100000 ? 28 : amount >= 16000 ? 18 : 10);
-    G.play("coins", amount >= 100000 ? 0.95 : 0.75);
+    if (!silent) G.play("count", amount >= 16000 ? 0.8 : 0.65);
   }
 
   function openBank(line) {
@@ -364,13 +373,16 @@
     if (G.state.g >= 10000000) clerkSay(CLERK_RICH);
     else clerkSay(CLERK_OPEN);
     paintBank(line || "Everything is free. Please do not tell the other banks.");
-    if (!bank.open) bank.showModal();
+    if (!bank.open) { G.play("open", 0.65); bank.showModal(); }
   }
   bank.addEventListener("close", function () {
     if (rollRaf) { cancelAnimationFrame(rollRaf); rollRaf = 0; }
     bkFx.textContent = "";
     if (bankOpener && bankOpener.focus) bankOpener.focus({ preventScroll: true });
   });
+  bank.addEventListener("click", function (e) { if (e.target === bank) { G.play("close", 0.55); bank.close(); } });
+  bank.addEventListener("cancel", function () { G.play("close", 0.55); });
+  bank.querySelector("form").addEventListener("submit", function () { G.play("close", 0.55); });
 
   document.querySelectorAll(".bk-take[data-take]").forEach(function (b) {
     b.addEventListener("click", function () {
@@ -398,7 +410,7 @@
     loanAnswers[+opt.dataset.q] = opt.dataset.a;
     syncLoanUI();
     clerkSay(CLERK_QUIZ);
-    G.play("tap", 0.4);
+    G.play("press", 0.42);
   });
   $("bankLoanSubmit").addEventListener("click", function () {
     if (loanSubmitted || loanAnswers.indexOf(null) >= 0) return;
@@ -413,7 +425,8 @@
     }
     syncLoanUI();
     var reason = LOAN_REASONS[(G.state.bankLoans - 1) % LOAN_REASONS.length];
-    deposit(100000, reason, "Loan approved for 100,000 pretend diamonds.", this, CLERK_LOAN);
+    G.play("approve", 0.9);
+    deposit(100000, reason, "Loan approved for 100,000 pretend diamonds.", this, CLERK_LOAN, true);
   });
   $("bankLoanReset").addEventListener("click", function () {
     loanAnswers = [null, null, null];
@@ -427,14 +440,17 @@
   $("reset").addEventListener("click", function () {
     $("bankCeremony").hidden = true;
     $("bankConfirm").hidden = false;
+    G.play("open", 0.55);
     $("bankCancelBust").focus({ preventScroll: true });
   });
   $("bankCancelBust").addEventListener("click", function () {
     $("bankConfirm").hidden = true;
     clerkSay(CLERK_CANCEL);
+    G.play("close", 0.5);
     $("reset").focus({ preventScroll: true });
   });
   $("bankConfirmBust").addEventListener("click", function () {
+    if ($("bankConfirm").hidden) return;
     var keepView = G.state.albumView || defaultView();
     var nextBust = (G.state.bust || 0) + 1;
     G.state = {
@@ -465,9 +481,10 @@
     lastRatingStep = 0;
     G.save();
     G.paint();
+    slamClerkStamp();
     clerkSay(CLERK_BUST);
     paintBank("Bankruptcy accepted. Fresh 1,600 pretend diamonds issued.");
-    G.play("tap", 0.6);
+    G.play("bankrupt", 0.9);
   });
 
   G.openBank = openBank;
@@ -486,8 +503,11 @@
       .replace(/\sfill="(?!none)[^"]*"/g, ' fill="#44637e"')
       .replace(/\sstroke="(?!none)[^"]*"/g, ' stroke="#44637e"');
   }
+  function scopeSvgIds(html, tag) {
+    return html.replace(/id="(f[^"]*)"/g, 'id="' + tag + '-$1"').replace(/url\(#(f[^)]+)\)/g, 'url(#' + tag + '-$1)');
+  }
   function createArtNode(c, missing) {
-    var html = G.bust(c);
+    var html = scopeSvgIds(G.bust(c), "alb");
     if (missing) html = stripSilhouetteMarkup(html);
     scratch.innerHTML = html;
     var wrap = document.createElement("div");
@@ -674,6 +694,32 @@
         queueToast(newlyHit.length + " MILESTONES", "New archive marks reached", names, topPct === 100);
       }
     }
+    if (checkMilestones && window.AnFish && Array.isArray(AnFish.species)) {
+      if (!Array.isArray(marks.species)) marks.species = [];
+      var spTotal = {}, spGot = {}, spDone = [];
+      for (var si = 0; si < META.length; si++) {
+        var sc = META[si].c;
+        if (typeof sc.s === "number") {
+          spTotal[sc.s] = (spTotal[sc.s] || 0) + 1;
+          if (own[sc.id] > 0) spGot[sc.s] = (spGot[sc.s] || 0) + 1;
+        }
+      }
+      for (var sk in spTotal) {
+        var sIdx = +sk;
+        if (spGot[sk] === spTotal[sk] && marks.species.indexOf(sIdx) < 0) {
+          marks.species.push(sIdx);
+          spDone.push(AnFish.species[sIdx] || "Species #" + (sIdx + 1));
+        }
+      }
+      if (spDone.length) {
+        G.save();
+        if (spDone.length === 1) {
+          queueToast("SPECIES COMPLETE", spDone[0], "All 20 versions caught", true);
+        } else {
+          queueToast(spDone.length + " SPECIES COMPLETE", "Full collections found", spDone.join(", "), true);
+        }
+      }
+    }
   }
 
   function queueToast(tag, title, sub, isBig) {
@@ -694,7 +740,7 @@
     albToast.style.animation = "none";
     void albToast.offsetWidth;
     albToast.style.animation = "";
-    G.play(item.isBig ? "reveal-ur" : "tap", 0.55);
+    G.play("milestone", item.isBig ? 0.85 : 0.7);
     toastTimer = setTimeout(function () {
       albToast.hidden = true;
       toastTimer = 0;
@@ -1103,6 +1149,7 @@
     else arr.push(val);
   }
   function applyViewChange() {
+    G.play("filter", 0.48);
     G.save();
     refreshAlbum(true);
   }
@@ -1216,7 +1263,7 @@
     ensureState();
     albumOpener = document.activeElement;
     syncSeen();
-    if (!alb.open) alb.showModal();
+    if (!alb.open) { G.play("open", 0.65); alb.showModal(); }
     albScroll.scrollTop = 0;
     updateProgress(true);
     computeFiltered();
@@ -1224,10 +1271,15 @@
     measureLayout();
     renderWindow(true);
   }
+  alb.querySelector("form").addEventListener("submit", function () { G.play("close", 0.55); });
+  alb.addEventListener("click", function (e) { if (e.target === alb) { G.play("close", 0.55); alb.close(); } });
   alb.addEventListener("cancel", function (e) {
     if (filterSheetOpen) {
       e.preventDefault();
+      G.play("close", 0.5);
       closeFilterSheet();
+    } else {
+      G.play("close", 0.55);
     }
   });
   alb.addEventListener("close", function () {
@@ -1255,7 +1307,7 @@
   }
   function cardView(c, note) {
     var m = META_BY_ID[c.id] || { no: "0000", kind: cardKind(c) };
-    var artHtml = G.art(c).replace("<img ", '<img draggable="false" ');
+    var artHtml = scopeSvgIds(G.art(c).replace("<img ", '<img draggable="false" '), "cv");
     var owned = G.state.own[c.id] || 0;
     var seq = G.state.albumSeen[c.id] || 0;
     var jpText = c.jp || "";
@@ -1416,7 +1468,8 @@
     if (front) front.setAttribute("aria-hidden", isFlipped ? "true" : "false");
     if (back) back.setAttribute("aria-hidden", isFlipped ? "false" : "true");
     lookFlipBtn.textContent = isFlipped ? "Show front" : "Flip card";
-    G.play("tap", 0.45);
+    lookHint.textContent = isFlipped ? "Tap the card or press Enter to see the front." : "Tap the card or press Enter for copy stats.";
+    G.play("turn", 0.55);
   }
 
   function renderLookCard(dir) {
@@ -1454,7 +1507,7 @@
     if (next < 0 || next >= ownedList.length) return;
     lookPos = next;
     renderLookCard(dir);
-    G.play("tap", 0.35);
+    G.play("turn", 0.5);
   }
 
   function flipTransformBetween(fromRect, toRect) {
@@ -1479,14 +1532,15 @@
     isClosingLook = false;
     look.classList.remove("is-closing");
     renderLookCard(0);
-    if (!look.open) look.showModal();
+    if (!look.open) { G.play("turn", 0.55); look.showModal(); }
     startGyro();
     if (!G.calm.matches && lookCard.animate && fromRect.width > 0) {
       var toRect = lookCard.getBoundingClientRect();
       lookCard.animate([
         { transform: flipTransformBetween(fromRect, toRect), opacity: 0.72 },
+        { transform: "translate3d(0,0,0) scale(1.03)", opacity: 1, offset: 0.78 },
         { transform: "translate3d(0,0,0) scale(1)", opacity: 1 }
-      ], { duration: 340, easing: "cubic-bezier(0.2, 0.9, 0.25, 1)" });
+      ], { duration: 360, easing: "cubic-bezier(0.2, 1.08, 0.3, 1)" });
     }
     var cardEl = lookCard.querySelector(".cv-root.cv-r6");
     if (cardEl) cardEl.focus({ preventScroll: true });
@@ -1509,6 +1563,7 @@
 
   function closeLook() {
     if (!look.open || isClosingLook) return;
+    G.play("close", 0.5);
     isClosingLook = true;
     stopGyro();
     clearTilt(lookCard.querySelector(".cv-root"));

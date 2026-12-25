@@ -19,15 +19,34 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,700;1,800&family=M+PLUS+1p:wght@500;800;900&display=swap">
 <link rel="stylesheet" href="css/cursor.css?v=3">
-<link rel="stylesheet" href="css/gacha.css?v=5">
-<link rel="stylesheet" href="css/bank.css?v=4">
+<link rel="stylesheet" href="css/gacha.css?v=11">
+<link rel="stylesheet" href="css/bank.css?v=7">
 </head>
 <body>
 <canvas id="world" aria-hidden="true"></canvas>
+<div class="intro" id="intro" aria-hidden="true" hidden>
+<svg class="intro-art" viewBox="0 0 240 160">
+<ellipse class="intro-ring intro-ring-a" cx="120" cy="108" rx="18" ry="6"/>
+<ellipse class="intro-ring intro-ring-b" cx="120" cy="108" rx="18" ry="6"/>
+<g class="intro-bob">
+<path d="M120 12v72" stroke="#16325c" stroke-width="3" stroke-linecap="round"/>
+<path d="M120 76a16 16 0 0 1 16 16h-32a16 16 0 0 1 16-16Z" fill="#ff5f8f" stroke="#16325c" stroke-width="3.5" stroke-linejoin="round"/>
+<path d="M120 108a16 16 0 0 1-16-16h32a16 16 0 0 1-16 16Z" fill="#fff" stroke="#16325c" stroke-width="3.5" stroke-linejoin="round"/>
+<path d="M120 108v14" stroke="#16325c" stroke-width="3" stroke-linecap="round"/>
+<path d="M111 85c1.5-4 4-6 7-7" stroke="#fff" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+</g>
+</svg>
+</div>
 
 <header class="bar">
 <a class="key back" href="/"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 3 2 8l5 5M2.5 8H14"/></svg><span id="backName">Back to Home</span></a>
+<div class="sound-wrap">
 <button type="button" class="key sound" id="sound" aria-pressed="true" hidden>Sound on</button>
+<div class="sound-menu" id="soundMenu" role="dialog" aria-label="Audio settings" hidden>
+<button type="button" class="sound-opt" id="soundFx" role="switch" aria-checked="true"><span>Sound</span><i aria-hidden="true"></i></button>
+<button type="button" class="sound-opt" id="soundMusic" role="switch" aria-checked="true"><span>Music</span><i aria-hidden="true"></i></button>
+</div>
+</div>
 <button type="button" class="key purse" id="openBank" aria-label="Open the bank"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#gem"/></svg><b id="gems">0</b><i aria-hidden="true">+</i></button>
 </header>
 
@@ -103,7 +122,15 @@
 </section>
 
 <section class="bk-clerk" aria-label="Desk clerk">
-<div class="bk-clerk-av" id="bankClerkArt" aria-hidden="true"></div>
+<div class="bk-window" aria-hidden="true">
+<span class="bk-window-top">WINDOW 1 &middot; OPEN</span>
+<div class="bk-window-glass">
+<div class="bk-clerk-av" id="bankClerkArt"></div>
+<span class="bk-clerk-stamp" id="bankClerkStamp"></span>
+<span class="bk-window-bars"></span>
+</div>
+<div class="bk-window-ledge"></div>
+</div>
 <div class="bk-clerk-body">
 <div class="bk-clerk-meta"><strong>Branch Fish</strong><span>Senior Approver</span></div>
 <p class="bk-line" id="bankLine">Everything is free. Please do not tell the other banks.</p>
@@ -273,13 +300,15 @@
 </div>
 <div class="look-stage" id="lookStage">
 <button type="button" class="look-nav look-prev" id="lookPrev" aria-label="Previous owned card"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg></button>
+<div class="look-main">
 <div class="look-card-host" id="lookCard"></div>
-<button type="button" class="look-nav look-next" id="lookNext" aria-label="Next owned card"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></button>
-</div>
 <div class="look-bottom">
 <p class="look-tip" id="lookTip"></p>
 <button type="button" class="look-flip-btn" id="lookFlipBtn" hidden>Flip card</button>
 <p class="look-hint" id="lookHint"></p>
+</div>
+</div>
+<button type="button" class="look-nav look-next" id="lookNext" aria-label="Next owned card"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></button>
 </div>
 </div>
 </dialog>
@@ -293,12 +322,16 @@
 <p id="wipeText"></p>
 <div class="wipe-actions"><button type="button" class="key" id="wipeNo">Keep playing</button><button type="button" class="key wipe-yes" id="wipeYes">Reset everything</button></div></dialog>
 
+<dialog class="sheet short-sheet" id="short" aria-labelledby="shortTitle" aria-describedby="shortText"><h2 id="shortTitle">Not enough diamonds</h2>
+<p id="shortText"></p>
+<div class="wipe-actions"><button type="button" class="key" id="shortNo">Maybe later</button><button type="button" class="key short-go" id="shortGo">Open the Bank</button></div></dialog>
+
 <svg class="defs" aria-hidden="true"><symbol id="gem" viewBox="0 0 24 24"><path d="M7 3h10l5 7-10 12L2 10z" fill="#39c6e6"/><path d="M7 3h10l-2 7H9z" fill="#d7fbff"/><path d="M2 10h7l3 12z" fill="#8be9f7"/><path d="M22 10h-7l-3 12z" fill="#1391c4"/></symbol><symbol id="star" viewBox="0 0 24 24" width="24" height="24"><path d="m12 2 3 6.7 7.2.7-5.5 4.8 1.7 7.2L12 17.6l-6.4 3.8 1.7-7.2L1.8 9.4 9 8.7z"/></symbol></svg>
 <script src="js/sound.js?v=3" defer></script>
-<script src="js/fish.js?v=2" defer></script>
-<script src="js/junk.js?v=2" defer></script>
-<script src="js/tips.js?v=1" defer></script>
-<script src="js/gacha.js?v=6" defer></script>
-<script src="js/bank.js?v=3" defer></script>
+<script src="js/fish.js?v=3" defer></script>
+<script src="js/junk.js?v=4" defer></script>
+<script src="js/tips.js?v=2" defer></script>
+<script src="js/gacha.js?v=9" defer></script>
+<script src="js/bank.js?v=6" defer></script>
 </body>
 </html>
