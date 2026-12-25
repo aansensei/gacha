@@ -469,8 +469,10 @@
       bankLoans: 0,
       bankSmallIdx: G.state.bankSmallIdx || 0,
       bankLargeIdx: G.state.bankLargeIdx || 0,
-      bankClerkIdx: G.state.bankClerkIdx || 0
+      bankClerkIdx: G.state.bankClerkIdx || 0,
+      market: { sold: 0, earned: 0, rounds: 0, regret: 0, best: 0, calls: [0, 0, 0, 0], got: 0, got2: 0, round: null }
     };
+    if (window.AnMarket && AnMarket.reset) AnMarket.reset();
     loanAnswers = [null, null, null];
     loanSubmitted = false;
     $("bankStamp").hidden = true;
@@ -1297,6 +1299,10 @@
   $("openAlbum").addEventListener("click", openAlbum);
   $("openLicence").addEventListener("click", function () {
     if (window.AnShare) AnShare.open({ mode: "licence" });
+  });
+  var albSellSpares = $("albSellSpares");
+  if (albSellSpares) albSellSpares.addEventListener("click", function () {
+    if (window.AnMarket) AnMarket.open({ tab: "stall" });
   });
 
   /* ---------- card view (cv-*) ---------- */

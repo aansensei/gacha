@@ -179,7 +179,7 @@
     return {
       own: own,
       unique: unique,
-      copies: copies,
+      copies: copies + ((S.market && S.market.sold) || 0),
       urOwned: urOwned,
       urTotal: urTotal,
       jokes: jokes,

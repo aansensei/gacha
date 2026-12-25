@@ -139,6 +139,67 @@ check("Known results", !unknown, unknown + " unknown");
 check("Rarity order", counts.slice(1).every((count, i) => i === 0 || count < counts[i]), counts.slice(1).join(" > "));
 check("Below SR streak", maxSR <= 9, String(maxSR) + " / 9");
 check("Without UR streak", maxUR <= 89, String(maxUR) + " / 89");
+
+// Fish Market math checks: bounds, determinism, 80% forecast band calibration, and Ten Buyers simulation.
+const stubEl = () => ({
+  style: {}, classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
+  setAttribute() {}, getAttribute() { return ""; }, appendChild() {}, remove() {},
+  addEventListener() {}, removeEventListener() {}, querySelector() { return stubEl(); },
+  querySelectorAll() { return []; }, focus() {}, showModal() {}, close() {},
+  set innerHTML(v) {}, get innerHTML() { return ""; }, textContent: "", hidden: false, open: false
+});
+box.AnGacha = { state: { g: 1600, own: {}, log: [], market: null }, pool: POOL, by: Object.fromEntries(by), tier: {1:"N",2:"HN",3:"R",4:"SR",5:"SSR",6:"UR"}, num: String, save() {}, paint() {}, calm: { matches: false } };
+box.document = { body: stubEl(), createElement: stubEl, getElementById: () => null, activeElement: null };
+box.CustomEvent = class { constructor(n, o) { this.type = n; this.detail = o && o.detail; } };
+box.dispatchEvent = () => {};
+runInContext(read("market.js"), context, { filename: "market.js" });
+const M = box.AnMarket.math;
+const d0 = M.localDay();
+let outOfBounds = 0, notDet = 0, bandHits = 0, bandTotal = 0;
+for (let i = 0; i < 3650; i++) {
+  const d = d0 + i;
+  for (const tk of M.TICKERS) {
+    const f1 = M.priceFactor(tk, d);
+    const f2 = M.priceFactor(tk, d);
+    if (f1 < 0.5 || f1 > 2.0 || !Number.isFinite(f1)) outOfBounds++;
+    if (f1 !== f2) notDet++;
+    const fc = M.forecast(M.xValue(tk, d - 1), 1);
+    bandTotal++;
+    if (f1 >= fc.lo && f1 <= fc.hi) bandHits++;
+  }
+}
+const bandRate = bandHits / bandTotal;
+check("Market bounds [0.5, 2.0]", outOfBounds === 0, outOfBounds + " out of range");
+check("Market deterministic prices", notDet === 0, notDet + " mismatches");
+check("Market 80% band (78-82%)", bandRate >= 0.78 && bandRate <= 0.82, (bandRate * 100).toFixed(2) + "%");
+
+let firstSum = 0, rule3Sum = 0;
+const SIM_N = 200000;
+let mSeed = 0xCAFE2026;
+function mrnd() {
+  mSeed = (mSeed + 0x6D2B79F5) | 0;
+  let t = Math.imul(mSeed ^ (mSeed >>> 15), 1 | mSeed);
+  t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+function mNorm() {
+  const u1 = Math.max(1e-12, mrnd()), u2 = mrnd();
+  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+}
+for (let r = 0; r < SIM_N; r++) {
+  let max3 = 0, picked = 0;
+  for (let b = 0; b < 10; b++) {
+    const sh = 0.86 * Math.exp(0.25 * mNorm() - 0.03125);
+    if (b === 0) firstSum += sh;
+    if (b < 3) { if (sh > max3) max3 = sh; }
+    else if (!picked && (sh > max3 || b === 9)) picked = sh;
+  }
+  rule3Sum += picked;
+}
+const avgFirst = firstSum / SIM_N, avgRule3 = rule3Sum / SIM_N;
+check("Buyers first offer ~0.86", Math.abs(avgFirst - 0.86) <= 0.01, avgFirst.toFixed(4));
+check("Buyers rule of 3 ~1.05", Math.abs(avgRule3 - 1.05) <= 0.01, avgRule3.toFixed(4));
+
 console.table(checks);
 console.table(counts.slice(1).map((count, i) => ({ tier: i + 1, count, percent: (count / 10000).toFixed(3) + "%" })));
 if (checks.some(c => c.result === "FAIL")) process.exitCode = 1;

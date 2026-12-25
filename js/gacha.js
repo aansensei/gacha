@@ -13,19 +13,23 @@
     { id: "ground-truth", r: 6, jp: "真実", art: 1, eyes: 1, scene: 1, n: "Ground Truth", q: "Everyone cites her. Nobody has met her." },
     { id: "cold-start", r: 6, jp: "はじめまして", art: 1, eyes: 1, scene: 1, n: "Cold Start", q: "No data yet. Give her a minute." },
     { id: "gradient-descent", r: 6, jp: "勾配降下", art: 1, eyes: 1, scene: 1, n: "Gradient Descent", q: "She only knows one direction." },
-    { id: "job-application", r: 6, jp: "お祈りメール", art: 0, n: "Job Application", q: "Thank you for your interest. We have decided to move forward with another fish." },
-    { id: "sea-monster", r: 6, jp: "徹夜の友", art: 0, n: "Sea Monster, 473 ml", q: "Unleash your full potential. Sleep is a hyperparameter." },
+    { id: "job-application", r: 6, jp: "お祈りメール", art: 1, eyes: 1, scene: 1, n: "Job Application", q: "Thank you for your interest. We have decided to move forward with another fish." },
+    { id: "sea-monster", r: 6, jp: "徹夜の友", art: 1, eyes: 1, scene: 1, n: "Sea Monster, 473 ml", q: "Unleash your full potential. Sleep is a hyperparameter." },
     { id: "black-box", r: 5, jp: "黙秘", art: 1, eyes: 1, scene: 1, n: "Black Box", q: "Right 99% of the time. Will not say why." },
     { id: "overfit", r: 5, jp: "丸暗記", art: 1, eyes: 1, scene: 1, n: "Overfit", q: "Knows every song you ever sang. Cannot sing a new one." },
     { id: "monte-carlo", r: 5, jp: "一万回", art: 1, eyes: 1, scene: 1, n: "Monte Carlo", q: "Rolled ten thousand times to avoid thinking once." },
     { id: "attention", r: 5, jp: "注目", art: 1, eyes: 1, scene: 1, n: "Attention", q: "All you need, apparently." },
     { id: "recursion", r: 5, jp: "再帰", art: 1, eyes: 1, scene: 1, n: "Recursion", q: "To meet her, first meet her." },
-    { id: "p-value", r: 5, jp: "有意", art: 1, eyes: 1, n: "p = 0.049", q: "Publishable. Do not ask how many times it was run." },
-    { id: "null-knight", r: 4, jp: "帰無", art: 0, n: "The Null Hypothesis", q: "You may fail to reject him. He has never been accepted either." },
-    { id: "random-forest", r: 5, jp: "迷いの森", art: 1, eyes: 1, n: "Random Forest", q: "Five hundred trees, and she still asks for directions." },
-    { id: "confounder", r: 5, jp: "黒幕", art: 0, eyes: 1, n: "The Confounder", q: "It was him the whole time." },
-    { id: "rubber-duck", r: 4, jp: "先輩", art: 1, n: "Rubber Duck, Senior Engineer", q: "Has fixed more bugs than you. Said nothing." },
-    { id: "local-minimum", r: 4, jp: "ぬくぬく", art: 1, n: "Local Minimum", q: "There may be somewhere better. It is warm here." }
+    { id: "p-value", r: 5, jp: "有意", art: 1, eyes: 1, scene: 1, n: "p = 0.049", q: "Publishable. Do not ask how many times it was run." },
+    { id: "null-knight", r: 4, jp: "帰無", art: 1, scene: 1, n: "The Null Hypothesis", q: "You may fail to reject her. She has never been accepted either." },
+    { id: "random-forest", r: 5, jp: "迷いの森", art: 1, eyes: 1, scene: 1, n: "Random Forest", q: "Five hundred trees, and she still asks for directions." },
+    { id: "confounder", r: 5, jp: "黒幕", art: 1, eyes: 1, scene: 1, n: "The Confounder", q: "It was him the whole time." },
+    { id: "rubber-duck", r: 4, jp: "先輩", art: 1, scene: 1, n: "Rubber Duck, Senior Engineer", q: "Has fixed more bugs than you. Said nothing." },
+    { id: "local-minimum", r: 4, jp: "ぬくぬく", art: 1, scene: 1, n: "Local Minimum", q: "There may be somewhere better. It is warm here." },
+    { id: "outlier", r: 4, jp: "規格外", art: 1, scene: 1, n: "Outlier", q: "Three sigmas from everyone. Loves it." },
+    { id: "data-leakage", r: 4, jp: "予習済み", art: 1, scene: 1, n: "Data Leakage", q: "She knew the answers. Nobody asks how." },
+    { id: "dropout", r: 4, jp: "半分休み", art: 1, scene: 1, n: "Dropout", q: "Skips half of every training. Somehow improves." },
+    { id: "legacy-code", r: 4, jp: "触るな", art: 1, scene: 1, n: "Legacy Code", q: "Nobody knows how she works. Everything depends on her." }
   ].concat(AnFish.pool, AnJunk.pool);
   // Names such as <center> are text: n and q are ready for innerHTML, t is the plain name.
   function esc(t) { return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
@@ -48,7 +52,34 @@
   }
 
   // What the visitor owns.
-  var S = { g: 1600, taken: 0, p5: 0, p4: 0, own: {}, log: [], bust: 0 };
+  function blankMarket() { return { sold: 0, earned: 0, rounds: 0, regret: 0, best: 0, calls: [0, 0, 0, 0], got: 0, got2: 0, round: null }; }
+  function sanitizeMarket(raw) {
+    var m = blankMarket();
+    if (!raw || typeof raw !== "object") return m;
+    ["sold", "earned", "rounds", "best"].forEach(function (k) { if (isFinite(raw[k]) && raw[k] >= 0) m[k] = Math.floor(raw[k]); });
+    ["regret", "got", "got2"].forEach(function (k) { if (isFinite(raw[k]) && raw[k] >= 0) m[k] = raw[k]; });
+    if (Array.isArray(raw.calls) && raw.calls.length === 4) {
+      m.calls = raw.calls.map(function (v) { return isFinite(v) && v >= 0 ? Math.floor(v) : 0; });
+    }
+    var r = raw.round;
+    if (r && typeof r === "object" && Array.isArray(r.offers) && r.offers.length === 10 && Array.isArray(r.shares) && r.shares.length === 10 && Array.isArray(r.buyers) && r.buyers.length === 10 && Array.isArray(r.crate) && r.crate.length > 0 && isFinite(r.basePrice) && r.basePrice > 0) {
+      m.round = {
+        day: isFinite(r.day) ? Math.floor(r.day) : 0,
+        basePrice: r.basePrice,
+        crate: r.crate.filter(function (it) { return it && typeof it.id === "string" && isFinite(it.qty) && it.qty > 0; }),
+        offers: r.offers.map(function (v) { return isFinite(v) && v > 0 ? Math.round(v) : 1; }),
+        shares: r.shares.map(function (v) { return isFinite(v) && v > 0 ? v : 0.86; }),
+        buyers: r.buyers.map(function (v) { return isFinite(v) && v >= 0 ? Math.floor(v) % 10 : 0; }),
+        idx: isFinite(r.idx) && r.idx >= 0 ? Math.min(9, Math.floor(r.idx)) : 0,
+        askUsed: !!r.askUsed,
+        askWin: !!r.askWin,
+        decisions: Array.isArray(r.decisions) ? r.decisions : []
+      };
+      if (!m.round.crate.length) m.round = null;
+    }
+    return m;
+  }
+  var S = { g: 1600, taken: 0, p5: 0, p4: 0, own: {}, log: [], bust: 0, market: blankMarket() };
   try {
     var old = JSON.parse(localStorage.getItem(KEY) || "null");
     if (old && typeof old === "object") {
@@ -57,6 +88,7 @@
       if (Array.isArray(old.log)) S.log = old.log.slice(0, 20).filter(function (l) { return Array.isArray(l) && isFinite(l[1]); });
       ["bankLoans", "bankSmallIdx", "bankLargeIdx", "bankClerkIdx", "albumNext", "albumLastMax"].forEach(function (k) { if (isFinite(old[k]) && old[k] >= 0) S[k] = Math.floor(old[k]); });
       ["albumView", "albumSeen", "albumMarks"].forEach(function (k) { if (old[k] && typeof old[k] === "object") S[k] = old[k]; });
+      S.market = sanitizeMarket(old.market);
     }
   } catch (e) { /* a private window keeps everything for this visit only */ }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* same as above */ } }
@@ -283,7 +315,7 @@
   function colour(r) { W.col = TINT[r].slice(); F.rings.push({ t: 0, c: HEX[r], y: 0.44 }); }
   // The main screen speaks to this visitor: what it says depends on what they have pulled so far.
   function hello() {
-    var n = 0, k; for (k in S.own) n += S.own[k];
+    var n = (S.market && S.market.sold) || 0, k; for (k in S.own) n += S.own[k];
     if (S.own["fish-ascended"]) return "You already have her. She remembers being a fish. She does not remember you.";
     if (S.bust && !n) return "Welcome back after bankruptcy number " + S.bust + ". The fish did not notice.";
     if (!n) return "It was a fish. Then it believed in itself. Her rate is greatly increased, to 0.3%.";
@@ -301,6 +333,7 @@
   function paint() {
     runTo(S.g); $("albumCount").textContent = num(Object.keys(S.own).length) + " / " + num(POOL.length); $("hello").textContent = hello();
     $("depth").style.setProperty("--d", S.p5 / 90); $("depthText").textContent = S.p5 + " m"; $("pity").textContent = 90 - S.p5 === 1 ? "The next pull is UR." : "UR guaranteed in " + (90 - S.p5) + " pulls";
+    if (window.AnMarket && AnMarket.updateBadges) AnMarket.updateBadges();
   }
 
   async function pull(count) {
@@ -541,6 +574,7 @@
 
   // Album and buttons.
   $("openRates").addEventListener("click", function () { play("open", 0.65); $("rates").showModal(); });
+  $("openMarket").addEventListener("click", function () { if (window.AnMarket) AnMarket.open(); });
   // Reset removes the saved game after a brief sink animation and reloads from the beginning.
   $("openWipe").addEventListener("click", function () {
     if (wiping) return;
@@ -556,9 +590,10 @@
     $("wipe").close();
     play("bankrupt", 0.9);
     document.body.classList.add("is-sinking");
-    S = { g: 1600, taken: 0, p5: 0, p4: 0, own: {}, log: [], bust: 0 };
+    S = { g: 1600, taken: 0, p5: 0, p4: 0, own: {}, log: [], bust: 0, market: blankMarket() };
     lastHaul = null;
     if (window.AnShare && AnShare.reset) AnShare.reset();
+    if (window.AnMarket && AnMarket.reset) AnMarket.reset();
     try { localStorage.removeItem(KEY); localStorage.removeItem("an_gacha_name"); sessionStorage.removeItem("an_intro"); } catch (e) { /* nothing was saved */ }
     setTimeout(function () { location.reload(); }, calm.matches ? 320 : 800);
   });
@@ -656,11 +691,12 @@
     try {
       var next = JSON.parse(e.newValue || "null");
       if (next && typeof next === "object") {
-        S = { g: 1600, taken: 0, p5: 0, p4: 0, own: {}, log: [], bust: 0 };
+        S = { g: 1600, taken: 0, p5: 0, p4: 0, own: {}, log: [], bust: 0, market: blankMarket() };
         ["g", "taken", "p5", "p4", "bust", "bankLoans", "bankSmallIdx", "bankLargeIdx", "bankClerkIdx", "albumNext", "albumLastMax"].forEach(function (k) { if (isFinite(next[k]) && next[k] >= 0) S[k] = Math.floor(next[k]); });
         POOL.forEach(function (c) { var n = next.own && next.own[c.id]; if (n > 0) S.own[c.id] = Math.floor(n); });
         if (Array.isArray(next.log)) S.log = next.log.slice(0, 20).filter(function (l) { return Array.isArray(l) && isFinite(l[1]); });
         ["albumView", "albumSeen", "albumMarks"].forEach(function (k) { if (next[k] && typeof next[k] === "object") S[k] = next[k]; });
+        S.market = sanitizeMarket(next.market);
         paint();
       }
     } catch (err) { /* ignore malformed cross-tab write */ }

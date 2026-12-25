@@ -18,7 +18,11 @@ var AnTips = (function () {
     "random-forest": "Start with a random forest before anything deep. On tables it is hard to beat and quick to try.",
     "confounder": "Before you say that A causes B, draw what could cause both.",
     "rubber-duck": "Explain the bug out loud, line by line. You will hear the mistake before you finish.",
-    "local-minimum": "Run it again with other random seeds. If the result moves a lot, report the spread and not the best one."
+    "local-minimum": "Run it again with other random seeds. If the result moves a lot, report the spread and not the best one.",
+    "outlier": "Run the analysis with and without the strange points. If the answer changes, say so in the report.",
+    "data-leakage": "Split the data before you scale, fill in or select anything. What the test set knows has to stay in the test set.",
+    "dropout": "Switch dropout off when you predict. In PyTorch that is model.eval(), and without it the same input gives a different answer every time.",
+    "legacy-code": "Before you change old code, write a test that records what it does today. Then change one thing."
   };
   var LIST = [
     // looking at data

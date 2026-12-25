@@ -60,12 +60,13 @@ Ten pulls in a row always hold at least one SR.
 
 While you wait, this is what the sea is made of:
 
-- **1,000 cards.** 800 fish drawn by code from 40 species, 183 pieces of junk and jokes, 15 characters, one job application and one energy drink.
+- **1,000 cards.** 800 fish drawn by code from 40 species, 179 pieces of junk and jokes, 19 characters, one job application and one energy drink.
 - **Wisdom from the Deep.** Every card comes with one real tip about data science or programming. The characters have their own.
 - **An opening film,** because fishing for a sock deserves one.
 - **A sea in one shader.** Sky, clouds, waves and the deep are a single WebGL fragment shader. Everything above it is canvas, SVG and CSS.
 - **An album** with filters, search, sorting and full art. It only draws the cards on the screen.
 - **A bank of free diamonds.** It approves everybody.
+- **A Fish Market** for your spare cards. Prices change every day, ten buyers make one offer each, and the back office shows an honest forecast next to an overfitted one. Selling everything still loses money, as it should.
 - **Pictures to keep.** Any card, a haul of ten or your Fishing Licence with its 15 achievements can be saved or shared. They are drawn in your browser and nothing is uploaded.
 - **Sound made by code.** Every effect comes out of `tools/make_sounds.py`. Effects and music have their own switches, and both start with the first tap.
 - **No framework, no build step, no tracking.** Your cards and diamonds stay in your own browser.
@@ -82,17 +83,15 @@ Pull 90 always lands, if none of the 89 before it did. These are some of the peo
 
 <h3><img src="images/readme/seabed.svg" width="900" alt="The seabed. You can touch it"></h3>
 
-```
-python tools/live.py
-```
+You made it to the bottom, and there is a sock here. The real sea is one click away: **[aansensei.dev/gacha](https://aansensei.dev/gacha/)**. It runs in the browser, on a phone or a computer, with nothing to install and no account.
 
-Open <http://localhost:4321/gacha/>. The page reloads when a file changes.
+<details><summary><b>Take the sea home</b></summary>
 
-```
-node tools/check.mjs
-```
+It is a plain static site. `python tools/live.py` serves it and prints the address, and the page reloads when a file changes.
 
-This checks all 1,000 cards and simulates a million pulls against the odds above. It has never pulled anything good either.
+`node tools/check.mjs` checks all 1,000 cards and the market, and simulates a million pulls against the odds above. It has never pulled anything good either.
+
+</details>
 
 <details><summary><b>Where things are</b></summary>
 
@@ -103,6 +102,7 @@ This checks all 1,000 cards and simulates a million pulls against the odds above
 | `js/fish.js`, `js/junk.js` | The cards and their drawings |
 | `js/tips.js` | The advice that comes with every card |
 | `js/bank.js` | The bank, the album and the card view |
+| `js/market.js` | The Fish Market, its prices and its buyers |
 | `js/bait.js` | The order form and the bait you draw |
 | `js/share.js` | The pictures to save and share, and the achievements |
 | `js/sound.js` | The sound and its switch |
