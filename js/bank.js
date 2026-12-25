@@ -511,7 +511,7 @@
     if (missing) html = stripSilhouetteMarkup(html);
     scratch.innerHTML = html;
     var wrap = document.createElement("div");
-    wrap.className = "alb-art-node";
+    wrap.className = "alb-art-node" + (c.scene ? " is-scene" : "");
     while (scratch.firstChild) {
       var child = scratch.firstChild;
       if (child.tagName === "IMG") {
@@ -879,7 +879,7 @@
       msg = "You already own every card that fits the active filters.";
     } else if (v.kinds.length === 1) {
       var k = v.kinds[0];
-      if (k === "character") { title = "No characters match"; msg = "There are 8 main characters in the pool. Adjust your other filters to see them."; }
+      if (k === "character") { title = "No characters match"; msg = "They are in the album. Change your other filters to see them."; }
       else if (k === "joke") { title = "No jokes match"; msg = "Try clearing the tier or status filters to see the 64 programmer jokes."; }
       else if (k === "junk") { title = "No junk matches"; msg = "No sea-floor finds match right now. Clear a filter to look again."; }
       else { title = "No fish match"; msg = "Not a single fish fits these filters. Clear one and cast again."; }
@@ -1322,6 +1322,8 @@
     var outerArt = "";
     var innerArt = '<div class="cv-art" aria-hidden="true">' + artHtml + "</div>";
 
+    // A painted card is all painting. A UR stands in front of its empty place and breaks out of the frame.
+    if (c.scene && !isUR) innerArt = '<div class="cv-art" aria-hidden="true"><img src="' + G.painting(c, 1) + '" alt="" draggable="false"></div>';
     if (c.r === 1) {
       extra = '<span class="cv-crop" aria-hidden="true"></span>';
     } else if (c.r === 3) {
@@ -1332,7 +1334,7 @@
       extra = '<span class="cv-layer cv-sparks-back" aria-hidden="true"></span><span class="cv-layer cv-sparks-front" aria-hidden="true"></span><span class="cv-layer cv-gold-sheen" aria-hidden="true"></span><span class="cv-corners" aria-hidden="true"></span>';
     } else if (isUR) {
       extra = '<span class="cv-layer cv-prism" aria-hidden="true"></span><span class="cv-layer cv-sparks-front" aria-hidden="true"></span><span class="cv-layer cv-light" aria-hidden="true"></span>' + (jpText ? '<span class="cv-jp" lang="ja" aria-hidden="true">' + jpText + "</span>" : "");
-      innerArt = "";
+      innerArt = c.scene ? '<img class="cv-place" src="art/' + c.id + '-back.webp" alt="" draggable="false">' : "";
       outerArt = '<div class="cv-art-break" aria-hidden="true">' + artHtml + "</div>";
     }
 
@@ -1366,7 +1368,7 @@
         "</div>";
     }
 
-    var cls = "cv-root cv-r" + c.r + (c.art ? " cv-has-art" : "");
+    var cls = "cv-root cv-r" + c.r + (c.art ? " cv-has-art" : "") + (c.scene ? " cv-scene" : "");
     var attrs = isUR ? ' role="button" tabindex="0" aria-pressed="false" aria-label="' + c.t.replace(/"/g, "&quot;") + ', UR. Press Enter to flip card."' : ' aria-label="' + c.t.replace(/"/g, "&quot;") + ", " + G.tier[c.r] + '"';
     return '<article class="' + cls + '"' + attrs + '><div class="cv-tilt"><div class="cv-flip">' + front + back + "</div></div></article>";
   }

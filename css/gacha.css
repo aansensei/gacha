@@ -141,7 +141,7 @@ body.is-sinking .hero-fish { animation: none; transform: rotate(22deg); transiti
 .bubble::after { content: ""; position: absolute; left: 34%; top: calc(100% - 2px); border: 12px solid transparent; border-top-color: var(--ink); border-bottom: 0; border-left-width: 2px; }
 .bubble.on { visibility: visible; animation: say .4s cubic-bezier(.2, 1.9, .4, 1); }
 .hero-fish.hop { animation: hop .8s cubic-bezier(.3, 0, .3, 1), bob 5.6s .8s ease-in-out infinite; } .hero-fish.flip { animation: flip .9s cubic-bezier(.3, 0, .2, 1), bob 5.6s .9s ease-in-out infinite; } .hero-fish.wag { animation: wag .7s ease-in-out, bob 5.6s .7s ease-in-out infinite; }
-.hero-fish img { position: absolute; left: 50%; top: 50%; height: min(94vh, 190%); transform: translate(-50%, -50%); }
+.hero-fish img { position: absolute; left: 50%; top: 53%; height: min(86vh, 176%); transform: translate(-50%, -50%); }
 .tail, .fin, .halo { transform-box: fill-box; }
 .tail { transform-origin: 0 45%; animation: tail 2.4s ease-in-out infinite; }
 .fin { transform-origin: 20% 90%; animation: fin 3.1s ease-in-out infinite; }
@@ -226,6 +226,17 @@ dialog { color: var(--ink); }
 .r6 .scene-bg { background: linear-gradient(118deg, #f2fdff 26%, #a9ecff 26.1% 42%, #c5b2ff 42.1% 60%, #ffb1da 60.1% 80%, #ffe08a 80.1%); }
 .scene-bg::after { content: ""; position: absolute; inset: 0; background: #0d2350; opacity: 0; transition: opacity .3s; }
 .dark .scene-bg::after { opacity: .66; }
+/* A painted card: the place, then the character in it, with a slow push of the camera. */
+.paint { position: absolute; inset: 0; z-index: 2; overflow: hidden; background: #071527; }
+.paint-lean { position: absolute; inset: -2.5%; transform: translate3d(calc(var(--mx, 0) * -22px), calc(var(--my, 0) * -14px), 0); transition: transform .5s ease-out; }
+.paint-cam { position: absolute; inset: 0; will-change: transform; }
+.paint img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 68% 40%; }
+.dark .paint-cam { transform: scale(1.12); } .dark .paint-room { animation: room .5s ease-out both; }
+.dark .paint-full { opacity: 0; }
+.lit .paint-cam { animation: push 1.5s cubic-bezier(.12, .8, .2, 1) both, drift 16s 1.5s ease-in-out infinite alternate; }
+.lit .paint-full { animation: appear .5s ease-out both; }
+.paint-shade { position: absolute; inset: 0; background: #050d1c; opacity: 0; transition: opacity .45s; } .dark .paint-shade { opacity: .52; }
+.paint-jp { position: absolute; right: calc(var(--pad) + env(safe-area-inset-right)); top: 13vh; writing-mode: vertical-rl; font-size: clamp(20px, 2.5vw, 38px); line-height: 1; letter-spacing: .16em; font-weight: 900; color: #fff; text-shadow: 0 2px 14px rgba(5, 13, 28, .8); } .dark .paint-jp { opacity: 0; } .lit .paint-jp { animation: jp .9s .35s cubic-bezier(.1, .9, .2, 1) both; }
 .rays { position: absolute; left: 62%; top: 47%; width: 190vmax; height: 190vmax; margin: -95vmax 0 0 -95vmax; background: repeating-conic-gradient(#fff 0 4deg, transparent 4deg 15deg); opacity: .34; -webkit-mask: radial-gradient(closest-side, #000, transparent 74%); mask: radial-gradient(closest-side, #000, transparent 74%); animation: spin 60s linear infinite; }
 .r1 .rays, .r2 .rays, .r3 .rays { display: none; }
 .tiles { position: absolute; inset: -120px; background: var(--tri); opacity: .55; animation: tiles 14s linear infinite; }
@@ -344,6 +355,7 @@ table { width: 100%; border-collapse: collapse; } th, td { padding: 10px 0; text
   .scene-bg { background: linear-gradient(152deg, var(--bg1) 26%, var(--c) 26.1% 48%, var(--bg2) 48.1%); }
   .kana { right: auto; left: 4vw; top: 36%; font-size: 31vw; }
   .plate { left: 14px; right: 14px; bottom: calc(26px + env(safe-area-inset-bottom)); width: auto; } .plate-tier { font-size: 38vw; } .plate h2 { padding: 18px 34px 0 26px; font-size: 31px; } .plate h2.long { font-size: 25px; } .plate-q { padding: 8px 30px 18px 21px; }
+  .paint img { object-position: 50% 0; } .dark .paint-full { opacity: 1; filter: brightness(.34) saturate(.5); } .dark .paint-shade { opacity: .26; } .lit .paint-full { animation-name: wake; } .paint-jp { top: 12.5vh; right: 16px; font-size: 20px; }
   .cutin-band { height: 28vh; } .cutin-band.thin { height: 8px; margin-top: 40vh; } .cutin-art { height: 92%; width: auto; } .eyes .cutin-art { width: 160%; height: auto; }
   #haul { grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 0 6px; row-gap: 10px; column-gap: 3px; max-width: 640px; } .strip { --cut: 7px; height: min(33vh, 274px); margin: 0; } .one .strip { --cut: 16px; height: 48vh; } .strip-art { flex-basis: 52%; } .strip-in { background: linear-gradient(transparent 52%, #fff 52.2%), var(--tri) 0 0 / 50px 44px, linear-gradient(150deg, var(--bg1), var(--bg2)); } .strip.r6 .strip-in { background: linear-gradient(transparent 52%, #fff 52.2%), var(--tri) 0 0 / 50px 44px, linear-gradient(150deg, #7fe5ff, #b79cff 40%, #ff9bd0 75%, #ffe07a); } .strip-tier { font-size: 28px; margin: -.44em 0 0 6px; -webkit-text-stroke-width: 4px; } .strip.r6 .strip-tier { font-size: 32px; } .strip-name { padding: 1px 6px 0 5px; font-family: "Barlow Condensed", "M PLUS 1p", sans-serif; font-style: normal; font-weight: 700; font-size: 13px; line-height: 1.08; letter-spacing: -.01em; -webkit-line-clamp: 4; } .strip-meta { padding: 4px 8px 5px 4px; gap: 2px; } .strip-stars svg { width: 9px; height: 9px; } .strip-no { font-size: 12px; } .one .strip-name { font-family: "M PLUS 1p", sans-serif; font-size: 18px; padding: 2px 16px 0; } .one .strip-meta { padding: 6px 18px 8px 10px; } .strip em { font-size: 12px; padding: 1px 6px; top: 4px; right: 2px; }
   .results { gap: 18px; } .results-actions { gap: 20px; } .results-actions .tank { min-width: 190px; padding-left: 66px; } .results-actions .key { min-height: 80px; min-width: 104px; }
@@ -423,6 +435,12 @@ table { width: 100%; border-collapse: collapse; } th, td { padding: 10px 0; text
 @keyframes kana { from { transform: translate(3vw, -50%); } }
 @keyframes ringpop { from { transform: translate(-50%, -50%) scale(.3) rotate(-60deg); } }
 @keyframes colour { from { filter: brightness(5) saturate(0); transform: translate(-50%, -50%) scale(1.16); } }
+@keyframes room { from { opacity: 0; } }
+@keyframes appear { from { opacity: 0; filter: brightness(2.6) saturate(.3); } }
+@keyframes wake { from { filter: brightness(.3) saturate(.5); } 35% { filter: brightness(2) saturate(.5); } }
+@keyframes push { from { transform: scale(1.12); } to { transform: scale(1); } }
+@keyframes drift { to { transform: scale(1.035); } }
+@keyframes jp { from { opacity: 0; transform: translateY(-26px); } }
 @keyframes tier { from { transform: translateX(-70px) scale(1.7); opacity: 0; } }
 @keyframes enter { from { transform: translateX(-46px); opacity: 0; } }
 @keyframes crack { 0% { clip-path: inset(0 40% 62% 40%); } 34% { clip-path: inset(0 18% 34% 18%); } 68% { clip-path: inset(0); } }

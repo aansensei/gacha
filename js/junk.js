@@ -452,6 +452,9 @@
   }
 
   var pool = J.map(function (j, i) { return { id: "n-" + String(i + 1).padStart(2, "0"), r: 1, s: i, k: "meme", jp: "ハズレ", n: j[1], q: j[2] }; });
+  // These jokes stay out of the pool, which keeps the album at 1,000. Their numbers stay free, so every other joke keeps the id it is saved under.
+  var REST = ['commit -m "fix fix"', "commit -m \"asdfgh\"", "x = x", "Unknown error", "margin: -3px", "return true;", "commit -m \"wip\"", "New Folder (9)"];
+  pool = pool.filter(function (c) { return REST.indexOf(c.n) < 0; });
   O.forEach(function (o, i) { V.forEach(function (v) { pool.push({ id: v[0] + "-" + o[0].toLowerCase().replace(/ /g, "-"), r: v[1], s: i, k: v[0], jp: v[1] === 2 ? "ゴミ" : "レア…？", n: v[2] + " " + o[0], q: v[1] === 2 ? o[1] : v[3] }); }); });
   window.AnJunk = { pool: pool, draw: draw };
 })();

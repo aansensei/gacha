@@ -39,7 +39,7 @@
     { id: "tech-debt", name: "Technical Debt", hint: "All " + countJokes() + " joke cards", tag: "RARE", test: function (st) { return st.jokes >= st.jokesTotal && st.jokesTotal > 0; } },
     { id: "one-each", name: "One of Each", hint: "All 20 versions of one species", tag: "RARE", test: function (st) { return st.hasSpecies; } },
     { id: "sample-size", name: "Sample Size", hint: "300 different cards", tag: "EPIC", test: function (st) { return st.unique >= 300; } },
-    { id: "full-cast", name: "Full Cast", hint: "All nine characters", tag: "EPIC", test: function (st) { return st.chars >= st.charsTotal && st.charsTotal > 0; } },
+    { id: "full-cast", name: "Full Cast", hint: "Every character", tag: "EPIC", test: function (st) { return st.chars >= st.charsTotal && st.charsTotal > 0; } },
     { id: "serial-restruct", name: "Serial Restructuring", hint: "Five bankruptcies", tag: "FIN", test: function (st) { return st.bust >= 5; } },
     { id: "dup-rows", name: "Duplicate Rows", hint: "10 copies of one card", tag: "DATA", test: function (st) { return st.maxCopies >= 10; } },
     { id: "regular-cust", name: "Regular Customer", hint: "Three large loans", tag: "BANK", test: function (st) { return st.loans >= 3; } },

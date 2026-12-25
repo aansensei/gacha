@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createContext, runInContext } from "node:vm";
 import { fileURLToPath } from "node:url";
 import { resolve, dirname } from "node:path";
@@ -88,9 +88,16 @@ function validXML(s) {
   return !stack.length && roots === 1;
 }
 const badXML = [], invalidNumbers = [], drawingDashes = [], exceptional = [];
+const noPicture = [];
 for (const card of POOL) {
+  // A card with pictures must have every file it can ask for. The others are drawn.
+  if (card.art) {
+    const parts = ["", "-bust"].concat(card.eyes ? ["-eyes"] : [], card.scene ? ["-wide", "-tall", "-back"] : []);
+    for (const part of parts) if (!existsSync(resolve(root, "art", card.id + part + ".webp"))) noPicture.push(card.id + part);
+    continue;
+  }
   try {
-    const svg = art({ ...card, art: 0 });
+    const svg = art(card);
     if (!validXML(svg)) badXML.push(card.id);
     const text = svg.replace(/<[^>]*>/g, "");
     if (forbidden.test(text)) drawingDashes.push(card.id);
@@ -105,7 +112,8 @@ for (const card of POOL) {
     badXML.push(card.id + ": " + e.message);
   }
 }
-check("SVG well formed", !badXML.length, badXML.join(", ") || "All 1,000 drawings");
+check("SVG well formed", !badXML.length, badXML.join(", ") || "All drawings");
+check("Pictures on disk", !noPicture.length, noPicture.join(", ") || POOL.filter(c => c.art).length + " characters");
 check("No NaN or undefined", !invalidNumbers.length, invalidNumbers.join(", ") || "Joke exceptions: " + (exceptional.join(", ") || "none"));
 check("No dashes in SVG text", !drawingDashes.length, drawingDashes.join(", ") || "All drawings");
 

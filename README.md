@@ -19,12 +19,12 @@ First you draw your own bait on an order form. Whatever you draw is rolled into 
 
 Ten pulls in a row always hold at least one SR. After 73 pulls without a UR the chance climbs by 6 points a pull, and pull 90 always lands. Some cards appear one tier too low and then crack open. That is theatre: the result is decided when the button is pressed.
 
-<p align="center"><img src="images/readme/ur.jpg" width="415" alt="A UR card: the same character in front of slanted stripes in blue, violet and pink"> <img src="images/readme/haul.jpg" width="415" alt="The result of ten pulls as ten slanted strips"></p>
+<p align="center"><img src="images/readme/ur.jpg" width="415" alt="A UR card: a mermaid with a lantern swims down a glowing reef beside a whale"> <img src="images/readme/haul.jpg" width="415" alt="The result of ten pulls as ten slanted strips"></p>
 
 ## What is inside
 
-- **1,000 cards.** 800 fish drawn by code from 40 species, 191 pieces of junk and jokes, and 9 characters.
-- **Wisdom from the Deep.** Every card comes with one real tip about data science or programming. The nine characters have their own.
+- **1,000 cards.** 800 fish drawn by code from 40 species, 183 pieces of junk and jokes, 15 characters, one job application and one energy drink.
+- **Wisdom from the Deep.** Every card comes with one real tip about data science or programming. The characters have their own.
 - **A sea in one shader.** Sky, clouds, waves and the deep are a single WebGL fragment shader. Everything above it is canvas, SVG and CSS.
 - **A bank of free diamonds.** It approves everybody.
 - **An album** with filters, search and sorting in both directions. It only draws the cards on the screen.

@@ -1434,6 +1434,10 @@
 .alb-slot.is-missing .alb-art-node img {
   filter: brightness(0) opacity(0.32);
 }
+/* A painting that is still missing is a blurred, colourless hint of its place. */
+.alb-slot.is-missing .alb-art-node.is-scene img {
+  filter: grayscale(1) blur(7px) brightness(0.78) opacity(0.6);
+}
 
 .alb-plate {
   padding: 5px 7px 6px;
@@ -1892,6 +1896,39 @@
 }
 .cv-root.cv-has-art .cv-art img {
   object-position: 50% 100%;
+}
+.cv-root.cv-scene .cv-art {
+  inset: 0;
+}
+.cv-root.cv-scene .cv-art img {
+  object-fit: cover;
+  object-position: 50% 0;
+}
+.cv-place {
+  position: absolute;
+  z-index: 3;
+  inset: -4%;
+  width: 108%;
+  height: 108%;
+  object-fit: cover;
+  object-position: 66% 40%;
+  transform: translate3d(calc(var(--px) * -8px), calc(var(--py) * -8px), 0);
+}
+/* Labels on a painting are light with a dark edge, and fewer sparks cross the faces. */
+.cv-scene .cv-front .cv-no {
+  color: #fff;
+  -webkit-text-stroke: 0.9cqw #0e2945;
+  paint-order: stroke fill;
+}
+.cv-scene .cv-jp {
+  color: rgba(255, 255, 255, 0.95);
+  text-shadow: 0 0.4cqw 2.4cqw rgba(5, 13, 28, 0.9);
+}
+.cv-root.cv-scene .cv-sparks-front {
+  opacity: 0.35;
+}
+.cv-root.cv-scene .cv-prism {
+  opacity: 0.4;
 }
 .cv-art .tail,
 .cv-art .fin,

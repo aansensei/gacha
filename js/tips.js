@@ -1,10 +1,18 @@
 // One piece of real advice for every card of /gacha/. A card always gives the same advice.
-// The nine characters have their own. The others share the list, spread out so that neighbours differ.
+// The characters have their own. The others share the list, spread out so that neighbours differ.
 var AnTips = (function () {
   var OWN = {
     "fish-ascended": "Confidence is a number you can check. Of everything your model calls 90% sure, about nine in ten should be right.",
     "ground-truth": "Read a hundred labels by hand before you train. The labels are often the bug.",
     "cold-start": "A new user has no history yet. Start with what is popular, then learn quickly from the first few clicks.",
+    "gradient-descent": "If the loss jumps around, make the learning rate ten times smaller before you change anything else.",
+    "job-application": "Put your three most relevant results at the top of your resume. The first look at it is short.",
+    "sea-monster": "Stuck after midnight? Write down what you tried and go to sleep. The bug is often obvious in the morning.",
+    "black-box": "A right answer without a reason is hard to trust. Shuffle one feature at a time and see what the model really uses.",
+    "overfit": "When training keeps getting better and validation does not, stop there. The rest is memorising.",
+    "monte-carlo": "Cannot solve it on paper? Simulate it ten thousand times. For half the error you need four times the runs.",
+    "attention": "Look at a few examples the model gets wrong with full confidence. They teach more than the average score.",
+    "recursion": "Write the case that stops first. Then write the step that brings you closer to it.",
     "p-value": "Write down the test before you see the data. Try twenty ideas at 0.05 and one of them is likely to work by luck.",
     "null-knight": "Failing to find an effect is not proof that there is none. Look at how wide the confidence interval is.",
     "random-forest": "Start with a random forest before anything deep. On tables it is hard to beat and quick to try.",
