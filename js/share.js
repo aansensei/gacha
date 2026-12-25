@@ -324,14 +324,14 @@
     if (imgCache.has(key)) return Promise.resolve(imgCache.get(key).canvas || imgCache.get(key).img);
 
     if (sceneFmt && card.scene === 1) {
-      var sSrc = "art/" + card.id + "-" + (sceneFmt === "wide" ? "wide" : "tall") + ".webp";
+      var sSrc = G.artUrl(card.id, sceneFmt === "wide" ? "-wide" : "-tall");
       return loadHtmlImage(sSrc).then(function (img) {
         if (img) { imgCache.set(key, { img: img }); return img; }
         return loadCardRaster(card, useBust, "");
       });
     }
     if (card.art) {
-      var aSrc = "art/" + card.id + (useBust ? "-bust.webp" : ".webp");
+      var aSrc = G.artUrl(card.id, useBust ? "-bust" : "");
       return loadHtmlImage(aSrc).then(function (img) {
         if (img) imgCache.set(key, { img: img });
         return img;

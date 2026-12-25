@@ -1370,12 +1370,12 @@
     } else if (c.r === 3) {
       extra = '<span class="cv-layer cv-gloss" aria-hidden="true"></span>';
     } else if (c.r === 4) {
-      extra = '<span class="cv-layer cv-tri-foil" aria-hidden="true"></span><span class="cv-layer cv-tri-sheen" aria-hidden="true"></span>';
+      extra = '<span class="cv-layer cv-foil" aria-hidden="true"></span><span class="cv-layer cv-glare" aria-hidden="true"></span>';
     } else if (c.r === 5) {
-      extra = '<span class="cv-layer cv-sparks-back" aria-hidden="true"></span><span class="cv-layer cv-sparks-front" aria-hidden="true"></span><span class="cv-layer cv-gold-sheen" aria-hidden="true"></span><span class="cv-corners" aria-hidden="true"></span>';
+      extra = '<span class="cv-layer cv-sparks-back" aria-hidden="true"></span><span class="cv-layer cv-foil" aria-hidden="true"></span><span class="cv-layer cv-sparks-front" aria-hidden="true"></span><span class="cv-layer cv-glare" aria-hidden="true"></span><span class="cv-corners" aria-hidden="true"></span>';
     } else if (isUR) {
-      extra = '<span class="cv-layer cv-prism" aria-hidden="true"></span><span class="cv-layer cv-sparks-front" aria-hidden="true"></span><span class="cv-layer cv-light" aria-hidden="true"></span>' + (jpText ? '<span class="cv-jp" lang="ja" aria-hidden="true">' + jpText + "</span>" : "");
-      innerArt = c.scene ? '<img class="cv-place" src="art/' + c.id + '-back.webp" alt="" draggable="false">' : "";
+      extra = '<span class="cv-layer cv-foil" aria-hidden="true"></span><span class="cv-layer cv-sparks-front" aria-hidden="true"></span><span class="cv-layer cv-glare" aria-hidden="true"></span>' + (jpText ? '<span class="cv-jp" lang="ja" aria-hidden="true">' + jpText + "</span>" : "");
+      innerArt = c.scene ? '<img class="cv-place" src="' + G.artUrl(c.id, "-back") + '" alt="" draggable="false">' : "";
       outerArt = '<div class="cv-art-break" aria-hidden="true">' + artHtml + "</div>";
     }
 
@@ -1462,6 +1462,30 @@
       }
     });
   }
+
+  // The light on an album slot of SR and above follows the mouse. Only the slot under the pointer is touched.
+  var litSlot = null, litRaf = 0, litAt = null;
+  function dimSlot() {
+    if (litSlot) ["--px", "--py"].forEach(function (k) { litSlot.style.removeProperty(k); });
+    litSlot = null;
+  }
+  document.addEventListener("pointermove", function (e) {
+    if (e.pointerType !== "mouse" || G.calm.matches) return;
+    var slot = e.target.closest ? e.target.closest(".alb-slot:not(.is-missing)") : null;
+    if (slot && +slot.dataset.r < 4) slot = null;
+    if (slot !== litSlot) dimSlot();
+    if (!slot) return;
+    litSlot = slot;
+    litAt = [e.clientX, e.clientY];
+    if (litRaf) return;
+    litRaf = requestAnimationFrame(function () {
+      litRaf = 0;
+      if (!litSlot) return;
+      var q = litSlot.getBoundingClientRect();
+      litSlot.style.setProperty("--px", (((litAt[0] - q.left) / q.width - 0.5) * 2).toFixed(3));
+      litSlot.style.setProperty("--py", (((litAt[1] - q.top) / q.height - 0.5) * 2).toFixed(3));
+    });
+  }, { passive: true });
 
   function bindCard(host) {
     if (!host || host._cvBound) return;

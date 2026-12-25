@@ -2067,12 +2067,6 @@
   color: rgba(255, 255, 255, 0.95);
   text-shadow: 0 0.4cqw 2.4cqw rgba(5, 13, 28, 0.9);
 }
-.cv-root.cv-scene .cv-sparks-front {
-  opacity: 0.35;
-}
-.cv-root.cv-scene .cv-prism {
-  opacity: 0.4;
-}
 .cv-art .tail,
 .cv-art .fin,
 .cv-art .halo {
@@ -2232,10 +2226,11 @@
   transform: translate3d(calc(var(--px) * 30%), calc(var(--py) * 30%), 0);
 }
 
-/* Tier 4 (SR): violet and cyan foil in a pattern of small triangles. */
+/* Tier 4 (SR): cut crystal, violet and cyan. */
 .cv-r4 .cv-shell {
   border-radius: 5cqw;
-  border: 2.8cqw solid var(--bk-white);
+  border: 2.8cqw solid transparent;
+  background: linear-gradient(var(--bk-white), var(--bk-white)) padding-box, conic-gradient(from calc(210deg + var(--px) * 80deg + var(--py) * 50deg), #f6f2ff, #9a7bff 12%, #5fd9ff 24%, #ffffff 33%, #7a58ee 47%, #b9f2ff 60%, #ffffff 70%, #8d6cf6 84%, #f6f2ff) border-box;
   outline: 1.2cqw solid var(--bk-t4);
   box-shadow: 0 22px 42px rgba(18, 22, 68, 0.42);
 }
@@ -2247,32 +2242,13 @@
 .cv-r4 .cv-plate {
   border-top: 1cqw solid #7c62e8;
 }
-.cv-r4 .cv-tri-foil {
-  z-index: 3;
-  inset: -25%;
-  opacity: 0.48;
-  mix-blend-mode: multiply;
-  background-image:
-    linear-gradient(60deg, rgba(132, 92, 240, 0.34) 25%, transparent 25.5%, transparent 75%, rgba(42, 208, 255, 0.34) 75.5%),
-    linear-gradient(120deg, rgba(42, 208, 255, 0.32) 25%, transparent 25.5%, transparent 75%, rgba(132, 92, 240, 0.32) 75.5%);
-  background-size: 9cqw 15.6cqw;
-  transform: translate3d(calc(var(--px) * -10%), calc(var(--py) * -10%), 0);
-}
-.cv-r4 .cv-tri-sheen {
-  z-index: 7;
-  inset: -35%;
-  opacity: 0.65;
-  mix-blend-mode: color-dodge;
-  background:
-    conic-gradient(from 30deg at 50% 50%, rgba(140, 92, 240, 0.5), rgba(42, 211, 255, 0.65), rgba(255, 255, 255, 0.75), rgba(140, 92, 240, 0.5));
-  transform: translate3d(calc(var(--px) * 26%), calc(var(--py) * 26%), 0);
-}
 .cv-r4 .cv-stars svg { fill: #9b6dff; stroke: #0e2945; }
 
 /* Tier 5 (SSR): gold foil frame, layered sparkles, and 3-layer parallax art. */
 .cv-r5 .cv-shell {
   border-radius: 5.2cqw;
-  border: 3cqw solid #f6d365;
+  border: 3cqw solid transparent;
+  background: linear-gradient(var(--bk-white), var(--bk-white)) padding-box, conic-gradient(from calc(210deg + var(--px) * 80deg + var(--py) * 50deg), #fff8d6, #d79a17 11%, #ffe89a 23%, #fffdf0 31%, #a86c04 46%, #ffd95e 60%, #fffbe2 70%, #c4840c 85%, #fff8d6) border-box;
   box-shadow:
     inset 0 0 0 0.7cqw #a86c04,
     inset 0 0 0 1.4cqw #fff2b2,
@@ -2304,15 +2280,10 @@
   background-image:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cpath d='M36 44l3.5 10.5L50 58l-10.5 3.5L36 72l-3.5-10.5L22 58l10.5-3.5z' fill='%23ffffff'/%3E%3Cpath d='M124 88l3 9 9 3-9 3-3 9-3-9-9-3 9-3z' fill='%23fff6c4'/%3E%3Cpath d='M78 18l2 6 6 2-6 2-2 6-2-6-6-2 6-2z' fill='%23ffffff'/%3E%3C/svg%3E");
   background-size: 46cqw 46cqw;
-  opacity: 0.78;
+  opacity: 0.9;
+  -webkit-mask-image: radial-gradient(circle at var(--lx) var(--ly), #000 10%, transparent 62%);
+  mask-image: radial-gradient(circle at var(--lx) var(--ly), #000 10%, transparent 62%);
   transform: translate3d(calc(var(--px) * 20px), calc(var(--py) * 18px), 48px);
-}
-.cv-r5 .cv-gold-sheen {
-  z-index: 7;
-  inset: -40%;
-  mix-blend-mode: soft-light;
-  background: linear-gradient(122deg, transparent 34%, rgba(255, 255, 255, 0.92) 48%, rgba(255, 224, 118, 0.8) 54%, transparent 66%);
-  transform: translate3d(calc(var(--px) * 32%), calc(var(--py) * 24%), 0);
 }
 .cv-r5 .cv-tier {
   background: linear-gradient(100deg, #a86c04, #e6a814);
@@ -2336,9 +2307,8 @@
 }
 .cv-r6 .cv-front .cv-shell {
   border-radius: 5.4cqw;
-  border: 2.8cqw solid var(--bk-white);
-  background: #e9f5ff;
-  background-clip: padding-box;
+  border: 2.8cqw solid transparent;
+  background: linear-gradient(#e9f5ff, #e9f5ff) padding-box, conic-gradient(from calc(210deg + var(--px) * 80deg + var(--py) * 50deg), #fff, #ff8fcb 10%, #ffd76a 22%, #fff 31%, #6ff0c4 43%, #66cbff 56%, #fff 66%, #a98bff 79%, #ff8fcb 91%, #fff) border-box;
   box-shadow: 0 0 0 1.1cqw var(--bk-navy), 0 24px 48px rgba(8, 28, 62, 0.48);
 }
 .cv-r6 .cv-bg {
@@ -2346,31 +2316,6 @@
   background:
     conic-gradient(from 190deg at 50% 42%, #ff9bd1, #ffe08a, #94f7d8, #7cdbff, #b39bff, #ff9bd1);
   transform: translate3d(calc(var(--px) * -8px), calc(var(--py) * -8px), 0);
-}
-.cv-r6 .cv-prism {
-  z-index: 2;
-  inset: -50%;
-  mix-blend-mode: overlay;
-  opacity: 0.72;
-  background:
-    repeating-linear-gradient(118deg,
-      rgba(255, 110, 180, 0.7) 0 6%,
-      rgba(255, 224, 112, 0.7) 12%,
-      rgba(92, 244, 206, 0.7) 18%,
-      rgba(96, 200, 255, 0.7) 24%,
-      rgba(166, 128, 255, 0.7) 30%,
-      rgba(255, 110, 180, 0.7) 36%);
-  transform: translate3d(calc(var(--px) * 20%), calc(var(--py) * 14%), 0);
-  animation: cvPrism 7s ease-in-out infinite alternate;
-}
-.cv-r6 .cv-light {
-  z-index: 7;
-  inset: -50%;
-  mix-blend-mode: soft-light;
-  background:
-    radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.28) 28%, transparent 52%),
-    linear-gradient(125deg, transparent 38%, rgba(255, 255, 255, 0.85) 50%, transparent 62%);
-  transform: translate3d(calc(var(--px) * 32%), calc(var(--py) * 26%), 0);
 }
 .cv-r6 .cv-sparks-front {
   z-index: 7;
@@ -2454,6 +2399,135 @@
   stroke: var(--bk-navy);
 }
 
+/* The finishes of SR, SSR and UR. The foil shows its pattern only around the light, the light follows the pointer
+   (--px and --py run from -1 to 1), and both lie under the plate, so faces stay clear and words stay sharp. */
+.cv-root,
+.alb-slot {
+  --lx: calc(50% + var(--px, 0) * 50%);
+  --ly: calc(36% + var(--py, 0) * 50%);
+  --cut-crystal: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='69.28' viewBox='0 0 40 69.28'%3E%3Cpath d='M0 34.64L20 0L40 34.64Z' fill-opacity='.95'/%3E%3Cpath d='M20 0H40V34.64ZM0 0H20L0 34.64Z' fill-opacity='.42'/%3E%3Cpath d='M0 34.64L20 69.28H0ZM40 34.64V69.28H20Z' fill-opacity='.2'/%3E%3Cpath d='M0 34.64H40L20 69.28Z' fill-opacity='.7'/%3E%3C/svg%3E");
+  --fish-scale: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cdefs%3E%3CradialGradient id='g' cx='.5' cy='0' r='1' gradientTransform='scale(1 1)'%3E%3Cstop offset='.2' stop-opacity='.22'/%3E%3Cstop offset='1' stop-opacity='.95'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath d='M0 18A18 18 0 0 0 18 36A18 18 0 0 0 36 18V0H0Z' fill-opacity='.34'/%3E%3Cpath d='M0 0A18 18 0 0 0 36 0Z' fill='url(%23g)'/%3E%3Cpath d='M0 0A18 18 0 0 0 36 0M-18 18A18 18 0 0 0 18 18M18 18A18 18 0 0 0 54 18' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E");
+}
+.cv-foil,
+.cv-glare {
+  z-index: 3;
+  transition: opacity 0.35s ease;
+}
+.cv-scene .cv-foil,
+.cv-scene .cv-glare,
+.cv-scene .cv-sparks-front {
+  z-index: 5;
+}
+.cv-foil {
+  opacity: 0.5;
+  mix-blend-mode: color-dodge;
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+.cv-glare {
+  opacity: 0;
+  mix-blend-mode: soft-light;
+  background: radial-gradient(circle at var(--lx) var(--ly), rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.3) 26%, transparent 52%);
+}
+.is-tilting .cv-foil,
+.is-tilting .cv-glare {
+  opacity: 1;
+}
+/* Drawn cards have pale backgrounds, where dodging only makes white, so their foil is laid on as colour. */
+.cv-root:not(.cv-scene) .cv-foil {
+  mix-blend-mode: hard-light;
+  opacity: 0.45;
+}
+.cv-root:not(.cv-scene).is-tilting .cv-foil {
+  opacity: 0.9;
+}
+.alb-slot .alb-art-box:not(:has(.is-scene))::after {
+  mix-blend-mode: hard-light !important;
+}
+/* SR: every facet of the crystal catches the light at its own strength. */
+.cv-r4 .cv-foil {
+  background: linear-gradient(118deg, #7046e6, #2aa9e8 26%, #b7a2ff 44%, #35d6ee 62%, #8a5cf5 82%, #7046e6) calc(50% + var(--px) * 46%) calc(50% + var(--py) * 46%) / 240% 240%;
+  -webkit-mask-image: var(--cut-crystal), radial-gradient(circle at var(--lx) var(--ly), rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.36) 34%, transparent 68%);
+  mask-image: var(--cut-crystal), radial-gradient(circle at var(--lx) var(--ly), rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.36) 34%, transparent 68%);
+  -webkit-mask-size: 17cqw auto, auto;
+  mask-size: 17cqw auto, auto;
+}
+/* SSR: rays of gold leaf turn around the light. */
+.cv-r5 .cv-foil {
+  background: linear-gradient(112deg, #b8780a, #ffd55c 30%, #fff3c0 46%, #e09a18 62%, #ffcf4a 82%, #b8780a) calc(50% + var(--px) * 46%) calc(50% + var(--py) * 46%) / 240% 240%;
+  -webkit-mask-image: repeating-conic-gradient(from calc(var(--px) * 24deg + var(--py) * 14deg) at var(--lx) var(--ly), rgba(0, 0, 0, 0.06) 0deg, rgba(0, 0, 0, 0.92) 3deg, rgba(0, 0, 0, 0.06) 7deg, rgba(0, 0, 0, 0.46) 11deg, rgba(0, 0, 0, 0.06) 14deg 18deg), radial-gradient(circle at var(--lx) var(--ly), rgba(0, 0, 0, 0.04) 0%, rgba(0, 0, 0, 0.1) 14%, rgba(0, 0, 0, 0.6) 40%, rgba(0, 0, 0, 0.3) 62%, transparent 88%);
+  mask-image: repeating-conic-gradient(from calc(var(--px) * 24deg + var(--py) * 14deg) at var(--lx) var(--ly), rgba(0, 0, 0, 0.06) 0deg, rgba(0, 0, 0, 0.92) 3deg, rgba(0, 0, 0, 0.06) 7deg, rgba(0, 0, 0, 0.46) 11deg, rgba(0, 0, 0, 0.06) 14deg 18deg), radial-gradient(circle at var(--lx) var(--ly), rgba(0, 0, 0, 0.04) 0%, rgba(0, 0, 0, 0.1) 14%, rgba(0, 0, 0, 0.6) 40%, rgba(0, 0, 0, 0.3) 62%, transparent 88%);
+}
+/* UR: the whole scene is covered in fish scales, and a rainbow swims through them. */
+.cv-r6 .cv-foil {
+  z-index: 4;
+  opacity: 0.62;
+  background: repeating-linear-gradient(116deg, #ff5fae 0%, #ffb43c 8%, #4fe0a4 17%, #35b4ff 26%, #8d6bff 34%, #ff5fae 42%) calc(50% + var(--px) * 50%) calc(50% + var(--py) * 50%) / 260% 260%;
+  -webkit-mask-image: var(--fish-scale), radial-gradient(circle at var(--lx) var(--ly), rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.5) 42%, rgba(0, 0, 0, 0.12) 82%);
+  mask-image: var(--fish-scale), radial-gradient(circle at var(--lx) var(--ly), rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.5) 42%, rgba(0, 0, 0, 0.12) 82%);
+  -webkit-mask-size: 13cqw auto, auto;
+  mask-size: 13cqw auto, auto;
+}
+.cv-r6 .cv-glare {
+  z-index: 4;
+}
+
+/* The same three finishes on the album slots: a metal edge at rest, and foil when the mouse is over the card. */
+.alb-slot:not(.is-missing)[data-r="4"] { --sl-metal: #a88cff, #7fdcff 30%, #f7f4ff 48%, #8a68f2 72%, #a5ecff; }
+.alb-slot:not(.is-missing)[data-r="5"] { --sl-metal: #e9b32e, #fff0b4 30%, #b97c0a 52%, #ffe07a 74%, #f3bf3a; }
+.alb-slot:not(.is-missing)[data-r="6"] { --sl-metal: #ff86c6, #ffd467 24%, #6aeabf 44%, #63c6ff 64%, #a98bff 84%, #ff86c6; }
+.alb-slot:not(.is-missing):is([data-r="4"], [data-r="5"], [data-r="6"]) {
+  border: 2.5px solid transparent;
+  background: linear-gradient(var(--bk-white), var(--bk-white)) padding-box, linear-gradient(calc(135deg + var(--px, 0) * 70deg), var(--sl-metal)) border-box;
+}
+.alb-slot:not(.is-missing):is([data-r="4"], [data-r="5"], [data-r="6"])::before {
+  display: none;
+}
+.alb-slot:not(.is-missing):is([data-r="4"], [data-r="5"], [data-r="6"]) .alb-art-box::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  mix-blend-mode: color-dodge;
+  transition: opacity 0.22s ease;
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+.alb-slot[data-r="4"] .alb-art-box::after {
+  background: linear-gradient(118deg, #7046e6, #2aa9e8 30%, #b7a2ff 50%, #35d6ee 72%, #8a5cf5) calc(50% + var(--px, 0) * 46%) 50% / 240% 240%;
+  -webkit-mask-image: var(--cut-crystal), radial-gradient(circle at var(--lx) var(--ly), rgba(0, 0, 0, 0.1) 12%, rgba(0, 0, 0, 0.6) 56%, rgba(0, 0, 0, 0.3) 95%);
+  mask-image: var(--cut-crystal), radial-gradient(circle at var(--lx) var(--ly), rgba(0, 0, 0, 0.1) 12%, rgba(0, 0, 0, 0.6) 56%, rgba(0, 0, 0, 0.3) 95%);
+  -webkit-mask-size: 26px auto, auto;
+  mask-size: 26px auto, auto;
+}
+.alb-slot[data-r="5"] .alb-art-box::after {
+  background: linear-gradient(112deg, #b8780a, #ffd55c 34%, #fff3c0 50%, #e09a18 68%, #ffcf4a) calc(50% + var(--px, 0) * 46%) 50% / 240% 240%;
+  -webkit-mask-image: repeating-conic-gradient(from calc(var(--px, 0) * 24deg) at var(--lx) var(--ly), rgba(0, 0, 0, 0.05) 0deg, rgba(0, 0, 0, 0.85) 4deg, rgba(0, 0, 0, 0.05) 9deg 18deg), radial-gradient(circle at var(--lx) var(--ly), rgba(0, 0, 0, 0.03) 12%, rgba(0, 0, 0, 0.6) 60%, rgba(0, 0, 0, 0.3) 95%);
+  mask-image: repeating-conic-gradient(from calc(var(--px, 0) * 24deg) at var(--lx) var(--ly), rgba(0, 0, 0, 0.05) 0deg, rgba(0, 0, 0, 0.85) 4deg, rgba(0, 0, 0, 0.05) 9deg 18deg), radial-gradient(circle at var(--lx) var(--ly), rgba(0, 0, 0, 0.03) 12%, rgba(0, 0, 0, 0.6) 60%, rgba(0, 0, 0, 0.3) 95%);
+}
+.alb-slot[data-r="6"] .alb-art-box::after {
+  background: repeating-linear-gradient(116deg, #ff5fae 0%, #ffb43c 8%, #4fe0a4 17%, #35b4ff 26%, #8d6bff 34%, #ff5fae 42%) calc(50% + var(--px, 0) * 50%) calc(50% + var(--py, 0) * 50%) / 260% 260%;
+  -webkit-mask-image: var(--fish-scale), radial-gradient(circle at var(--lx) var(--ly), rgba(0, 0, 0, 0.08) 12%, rgba(0, 0, 0, 0.5) 60%, rgba(0, 0, 0, 0.3) 95%);
+  mask-image: var(--fish-scale), radial-gradient(circle at var(--lx) var(--ly), rgba(0, 0, 0, 0.08) 12%, rgba(0, 0, 0, 0.5) 60%, rgba(0, 0, 0, 0.3) 95%);
+  -webkit-mask-size: 22px auto, auto;
+  mask-size: 22px auto, auto;
+}
+.alb-slot:is([data-r="4"], [data-r="5"], [data-r="6"]) .alb-art-node {
+  transition: transform 0.18s ease-out;
+}
+@media (hover: hover) {
+  .alb-slot:not(.is-missing):is([data-r="4"], [data-r="5"], [data-r="6"]):hover .alb-art-box::after {
+    opacity: 0.85;
+  }
+  .alb-slot:not(.is-missing):is([data-r="4"], [data-r="5"], [data-r="6"]):hover .alb-art-box:not(:has(.is-scene))::after {
+    opacity: 0.8;
+  }
+  .alb-slot:not(.is-missing):is([data-r="4"], [data-r="5"], [data-r="6"]):hover .alb-art-node {
+    transform: perspective(420px) rotateX(calc(var(--py, 0) * -9deg)) rotateY(calc(var(--px, 0) * 11deg)) scale(1.07);
+  }
+}
+
 /* Engraved UR back face with copy statistics. */
 .cv-r6 .cv-back-shell {
   display: flex;
@@ -2534,19 +2608,9 @@
 }
 
 /* Pause prism drift when dialog is closed or page is hidden. */
-.look:not([open]) .cv-prism,
-.is-page-hidden .cv-prism {
-  animation-play-state: paused !important;
-}
-
 /* Darken missing silhouettes without CSS filter. */
 .alb-slot.is-missing .alb-art-node svg {
   opacity: 0.86;
-}
-
-@keyframes cvPrism {
-  from { transform: translate3d(-12%, -8%, 0); }
-  to { transform: translate3d(12%, 8%, 0); }
 }
 
 /* Mobile and landscape card viewer layout. */
@@ -2594,7 +2658,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cv-prism,
   .cv-flip,
   .cv-tilt,
   .look::backdrop {
@@ -2614,15 +2677,10 @@
   .cv-r5 .cv-sparks-back,
   .cv-r5 .cv-art,
   .cv-r5 .cv-sparks-front,
-  .cv-r5 .cv-gold-sheen,
   .cv-r6 .cv-bg,
-  .cv-r6 .cv-prism,
-  .cv-r6 .cv-light,
   .cv-r6 .cv-sparks-front,
   .cv-r6 .cv-art-break,
-  .cv-r3 .cv-gloss,
-  .cv-r4 .cv-tri-foil,
-  .cv-r4 .cv-tri-sheen {
+  .cv-r3 .cv-gloss {
     transform: none !important;
   }
 }

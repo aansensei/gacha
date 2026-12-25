@@ -13,6 +13,8 @@
     { id: "ground-truth", r: 6, jp: "真実", art: 1, eyes: 1, scene: 1, n: "Ground Truth", q: "Everyone cites her. Nobody has met her." },
     { id: "cold-start", r: 6, jp: "はじめまして", art: 1, eyes: 1, scene: 1, n: "Cold Start", q: "No data yet. Give her a minute." },
     { id: "gradient-descent", r: 6, jp: "勾配降下", art: 1, eyes: 1, scene: 1, n: "Gradient Descent", q: "She only knows one direction." },
+    { id: "hallucination", r: 6, jp: "もっともらしい嘘", art: 1, eyes: 1, scene: 1, n: "Hallucination", q: "Completely certain. Completely made up." },
+    { id: "early-stopping", r: 6, jp: "引き際", art: 1, eyes: 1, scene: 1, n: "Early Stopping", q: "She left at the best possible moment." },
     { id: "job-application", r: 6, jp: "お祈りメール", art: 1, eyes: 1, scene: 1, n: "Job Application", q: "Thank you for your interest. We have decided to move forward with another fish." },
     { id: "sea-monster", r: 6, jp: "徹夜の友", art: 1, eyes: 1, scene: 1, n: "Sea Monster, 473 ml", q: "Unleash your full potential. Sleep is a hyperparameter." },
     { id: "black-box", r: 5, jp: "黙秘", art: 1, eyes: 1, scene: 1, n: "Black Box", q: "Right 99% of the time. Will not say why." },
@@ -44,9 +46,14 @@
     "cold-start": { big: ["Cold", "Start"], first: "No data yet. Give her a minute. Her rate is greatly increased, to 0.3%.", have: "You already have her. She is still warming up.",
       say: ["Hello. Have we met? I have no record of it.", "I would recommend something, but I know nothing about you.", "Loading. No, that was all of it.", "First request of the day. Be gentle.", "People who tapped this also tapped this.", "Is it always this bright here?"] },
     "gradient-descent": { big: ["Gradient", "Descent"], first: "She only knows one direction. Her rate is greatly increased, to 0.3%.", have: "You already have her. She is still going down.",
-      say: ["Down.", "Smaller steps. I overshot once.", "Is this the bottom, or just a bottom?", "I follow the slope. We do not talk.", "My learning rate is a personal matter.", "You tapped me uphill. Rude."] }
+      say: ["Down.", "Smaller steps. I overshot once.", "Is this the bottom, or just a bottom?", "I follow the slope. We do not talk.", "My learning rate is a personal matter.", "You tapped me uphill. Rude."] },
+    "hallucination": { big: ["Hallucination", ""], first: "Completely certain. Completely made up. Her rate is greatly increased, to 0.3%.", have: "You already have her. She insists she was always in your album.",
+      say: ["I saw that whale myself. Look at the sky, not the water.", "Sources are listed on page four. Page four is blank.", "You pulled her yesterday. I remember clearly.", "Confidence is my best feature. Accuracy is separate.", "Yes, this desert has a harbour. Walk straight.", "If I sound sure, people stop checking."] },
+    "early-stopping": { big: ["Early", "Stopping"], first: "She left at the best possible moment. Her rate is greatly increased, to 0.3%.", have: "You already have her. She promised to stay until it got worse.",
+      say: ["Eleven chimes were plenty.", "You are still pulling? Your validation curve says stop.", "I left before the chandelier fell. Good manners.", "One more epoch never fixed a party.", "Check the held out set before you ask me to stay.", "Midnight is overrated. I prefer eleven fifty nine."] }
   };
-  function pickOf(id) { return Object.prototype.hasOwnProperty.call(PICKS, id) ? id : "fish-ascended"; }
+  function availablePicks() { return Object.keys(PICKS).filter(function (id) { return BY[id] && BY[id].art; }); }
+  function pickOf(id) { return Object.prototype.hasOwnProperty.call(PICKS, id) && BY[id] && BY[id].art ? id : "fish-ascended"; }
   var TIER = { 1: "N", 2: "HN", 3: "R", 4: "SR", 5: "SSR", 6: "UR" };
   var TINT = { 1: [0.60, 0.74, 0.84], 2: [0.36, 0.86, 0.72], 3: [0.35, 0.80, 1], 4: [0.78, 0.45, 1], 5: [1, 0.76, 0.22], 6: [1, 0.62, 0.86] };
   var HEX = { 1: "#a9c1d1", 2: "#5fdcb8", 3: "#59cdff", 4: "#b98aff", 5: "#ffcb3d", 6: "#ff8fd0" };
@@ -157,24 +164,29 @@
     "random-forest": '<path d="M84 232V262M150 238V272M222 232V262" stroke-width="16"/><path d="M84 62 134 150H110L142 232H26L58 150H34Z" fill="#46c08e"/><path d="M222 76 268 156H248L278 232H168L196 156H176Z" fill="#2fa386"/><path d="M150 92 196 172H174L204 244H96L126 172H104Z" fill="#8fe39b"/>' + T(150, 226, 56, "?"),
     "confounder": '<path d="M96 24V92M204 24V92M150 24V70" stroke-width="5"/><path d="M50 96C110 70 190 70 250 96C252 190 214 256 150 276C86 256 48 190 50 96Z" fill="#fff"/><path d="M150 77C190 77 220 83 250 96C252 190 214 256 150 276Z" fill="#c9b6f2"/><path d="M80 146C98 126 124 130 134 152C114 164 94 162 80 146ZM220 146C202 126 176 130 166 152C186 164 206 162 220 146Z" fill="#12304f"/><path d="M104 206C132 236 168 236 196 206" fill="none"/>',
     "rubber-duck": '<path d="M44 176C64 176 82 188 104 182C82 156 78 122 96 92C122 52 190 56 206 104C216 134 202 160 188 176C236 178 262 200 254 236C246 268 206 274 150 274C82 274 40 244 44 176Z" fill="#ffd94a"/><path d="M204 116 252 124C246 146 222 150 202 144Z" fill="#ff8a4c"/><path d="M118 114H190M118 114H92" fill="none"/><circle cx="134" cy="116" r="22" fill="#e9fbff"/><circle cx="182" cy="116" r="20" fill="#e9fbff"/><circle cx="138" cy="118" r="5" fill="#12304f"/><circle cx="186" cy="118" r="5" fill="#12304f"/><path d="M110 214C136 240 178 238 200 212" fill="none"/>',
-    "local-minimum": '<path d="M24 84C70 84 78 250 150 250C222 250 214 40 276 40V276H24Z" fill="#6cc7d8"/><circle cx="150" cy="198" r="48" fill="#ffc2d1"/><path d="M126 196C132 204 140 204 146 196M158 196C164 204 172 204 178 196M146 218H158" fill="none"/>' + T(196, 138, 34, "z") + T(222, 104, 46, "z")
+    "local-minimum": '<path d="M24 84C70 84 78 250 150 250C222 250 214 40 276 40V276H24Z" fill="#6cc7d8"/><circle cx="150" cy="198" r="48" fill="#ffc2d1"/><path d="M126 196C132 204 140 204 146 196M158 196C164 204 172 204 178 196M146 218H158" fill="none"/>' + T(196, 138, 34, "z") + T(222, 104, 46, "z"),
+    "hallucination": '<defs><clipPath id="f-hal-clip"><circle cx="150" cy="150" r="128"/></clipPath><linearGradient id="f-hal-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#17444f"/><stop offset="48%" stop-color="#5cc3c4"/><stop offset="68%" stop-color="#dff4f4"/><stop offset="100%" stop-color="#f4f7f8"/></linearGradient><linearGradient id="f-hal-water" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#eef7f8"/><stop offset="45%" stop-color="#c6e8e9"/><stop offset="100%" stop-color="#87c8ca"/></linearGradient><linearGradient id="f-hal-whale" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#f4f7f8" stop-opacity="0.96"/><stop offset="68%" stop-color="#f4f7f8" stop-opacity="0.92"/><stop offset="100%" stop-color="#d7efef" stop-opacity="0.22"/></linearGradient></defs><g clip-path="url(#f-hal-clip)" stroke="none"><rect x="20" y="20" width="260" height="172" fill="url(#f-hal-sky)"/><g fill="#17444f" opacity="0.24"><path d="M58 134h16v30h-16zM80 120h20v46h-20zM108 138h14v24h-14zM186 126h18v38h-18zM212 136h16v28h-16z"/><path d="M80 166q10 22 20 0zM186 164q9 20 18 0zM58 164l8 16 8-16zM212 164l8 14 8-14zM108 162l7 15 7-15z"/></g><g fill="#ef7f9b" opacity="0.5"><circle cx="90" cy="144" r="2.2"/><circle cx="195" cy="148" r="2"/><circle cx="66" cy="148" r="1.8"/></g><path d="M36 96C64 62 118 52 164 74C198 90 226 88 248 76C240 94 226 106 206 112C220 116 232 122 242 130C214 128 190 118 166 112C116 124 64 128 36 96Z" fill="url(#f-hal-whale)"/><path d="M56 104C92 120 132 118 166 106C140 122 94 126 56 104Z" fill="#5cc3c4" opacity="0.52"/><path d="M108 112C116 126 130 132 144 128C136 120 126 114 118 110Z" fill="#ef7f9b" opacity="0.72"/><path d="M132 110C140 122 152 128 164 124C158 116 148 112 140 108Z" fill="#5cc3c4" opacity="0.72"/><path d="M76 92C96 78 134 74 166 84" fill="none" stroke="#17444f" stroke-width="2.6" stroke-linecap="round" opacity="0.35"/><circle cx="64" cy="94" r="3" fill="#17444f"/><circle cx="242" cy="86" r="8" fill="#f4f7f8" opacity="0.55"/><circle cx="256" cy="94" r="6" fill="#f4f7f8" opacity="0.38"/><circle cx="264" cy="78" r="4.5" fill="#f4f7f8" opacity="0.32"/><rect x="20" y="190" width="260" height="90" fill="url(#f-hal-water)"/><path d="M22 190H278" stroke="#f4f7f8" stroke-width="3.5"/><path d="M54 206H118M174 204H242M84 224H214M112 246H188M68 238H96M208 258H236" stroke="#f4f7f8" stroke-width="2.4" stroke-linecap="round" opacity="0.62"/></g><circle cx="150" cy="150" r="128" fill="none" stroke="#12304f" stroke-width="7"/><path d="M40 190H260" fill="none" stroke="#17444f" stroke-width="2.8" stroke-linecap="round" opacity="0.55"/>',
+    "early-stopping": '<defs><clipPath id="f-es-clip"><circle cx="150" cy="150" r="128"/></clipPath><radialGradient id="f-es-dial" cx="55%" cy="32%" r="72%"><stop offset="0%" stop-color="#3f63a8"/><stop offset="56%" stop-color="#172d5e"/><stop offset="100%" stop-color="#0d1838"/></radialGradient></defs><g clip-path="url(#f-es-clip)" stroke="none"><circle cx="150" cy="150" r="128" fill="url(#f-es-dial)"/><circle cx="150" cy="144" r="102" fill="none" stroke="#dfe9f7" stroke-width="2.4" opacity="0.32"/><circle cx="150" cy="144" r="88" fill="none" stroke="#dfe9f7" stroke-width="1.2" opacity="0.22"/><g stroke="#dfe9f7" stroke-linecap="round" stroke-width="3.4"><path d="M150 48V64" opacity="0.26"/><path d="M198 61L190 74" opacity="0.72"/><path d="M233 96L220 104" opacity="0.72"/><path d="M246 144H230" opacity="0.78"/><path d="M233 192L220 184" opacity="0.76"/><path d="M198 227L190 214" opacity="0.72"/><path d="M150 240V224" opacity="0.76"/><path d="M102 227L110 214" opacity="0.74"/><path d="M67 192L80 184" opacity="0.72"/><path d="M54 144H70" opacity="0.78"/><path d="M67 96L80 104" opacity="0.74"/><path d="M102 61L110 74" opacity="0.82"/></g><circle cx="150" cy="40" r="7" fill="#dfe9f7" opacity="0.3"/><g stroke="#dfe9f7" stroke-linecap="round"><path d="M150 144V74" stroke-width="7.5" stroke="#f0b45a"/><path d="M150 144L138 56" stroke-width="4.5" stroke="#dfe9f7"/></g><circle cx="150" cy="144" r="8" fill="#f0b45a"/><circle cx="150" cy="144" r="3.5" fill="#0d1838"/><path d="M150 152L116 208" stroke="#dfe9f7" stroke-width="2.6" opacity="0.65"/><circle cx="112" cy="216" r="9.5" fill="#dfe9f7" opacity="0.9"/><path d="M92 208Q118 228 152 214" fill="none" stroke="#f0b45a" stroke-width="2" stroke-dasharray="3 6" opacity="0.68"/><path d="M46 246Q108 228 190 248T278 238V282H46Z" fill="#0d1838" opacity="0.86"/><path d="M64 236H146V248H64Z" fill="#dfe9f7" opacity="0.22"/><path d="M180 246L186 202M194 246L192 204" stroke="#dfe9f7" stroke-width="3.2" stroke-linecap="round"/><path d="M168 188C178 164 206 160 220 182C214 202 192 214 166 206C150 202 138 206 128 214C144 198 156 190 168 188Z" fill="#dfe9f7" stroke="#0d1838" stroke-width="3.2" stroke-linejoin="round"/><path d="M174 176C184 150 176 124 194 106C202 98 216 98 222 108C214 114 204 116 198 128C192 142 202 162 196 178Z" fill="#dfe9f7" stroke="#0d1838" stroke-width="3.2" stroke-linejoin="round"/><path d="M220 105L244 108L219 114Z" fill="#f0b45a" stroke="#0d1838" stroke-width="2.4" stroke-linejoin="round"/><circle cx="212" cy="105" r="2.6" fill="#0d1838"/><path d="M204 102L188 94M202 108L186 106" stroke="#dfe9f7" stroke-width="2.6" stroke-linecap="round"/></g><circle cx="150" cy="150" r="128" fill="none" stroke="#12304f" stroke-width="7"/>'
   };
   fishArt.n = 0;
+  // One version string for every character painting so browsers refresh cleanly after swaps.
+  var ART_VER = "2";
+  function artUrl(id, part) { return "art/" + id + (part || "") + ".webp?v=" + ART_VER; }
   function art(c) {
-    if (c.art) return '<img src="art/' + c.id + '.webp" alt="" draggable="false">';
+    if (c.art) return '<img src="' + artUrl(c.id, "") + '" alt="" draggable="false">';
     if (c.id === "fish-ascended") return fishArt(1);
     if (c.k) return (c.r > 3 ? AnFish : AnJunk).draw(c);
     return '<svg viewBox="0 0 300 300"><g ' + INK + ">" + DRAW[c.id] + "</g></svg>";
   }
   // Upright screens show the tall painting. The query is the one that switches the layout in the styles.
   var upright = matchMedia("(max-width: 760px), (max-aspect-ratio: 1/1)");
-  function painting(c, tall) { return "art/" + c.id + (tall ? "-tall" : "-wide") + ".webp"; }
-  function bust(c) { return c.art ? '<img src="art/' + c.id + '-bust.webp" alt="" draggable="false">' : art(c); }
+  function painting(c, tall) { return artUrl(c.id, tall ? "-tall" : "-wide"); }
+  function bust(c) { return c.art ? '<img src="' + artUrl(c.id, "-bust") + '" alt="" draggable="false">' : art(c); }
   // Fetches and unpacks a picture ahead of its moment, and never holds the show for longer than two seconds, or five for a painting.
   var READY = {};
   function ready(c) {
     if (!c.art) return Promise.resolve();
-    return READY[c.id] || (READY[c.id] = Promise.race([new Promise(function (ok) { setTimeout(ok, c.scene ? 5000 : 2000); }), Promise.all([""].concat(c.eyes ? ["-eyes"] : [], !c.scene ? [] : upright.matches ? ["-tall"] : ["-back", "-wide"]).map(function (x) { var i = new Image(); i.src = "art/" + c.id + x + ".webp"; return i.decode().catch(function () {}); }))]));
+    return READY[c.id] || (READY[c.id] = Promise.race([new Promise(function (ok) { setTimeout(ok, c.scene ? 5000 : 2000); }), Promise.all([""].concat(c.eyes ? ["-eyes"] : [], !c.scene ? [] : upright.matches ? ["-tall"] : ["-back", "-wide"]).map(function (x) { var i = new Image(); i.src = artUrl(c.id, x); return i.decode().catch(function () {}); }))]));
   }
   function tip(c) { return AnTips.of(c, POOL.indexOf(c)); }
   function stars(n) { var i, s = ""; for (i = 0; i < n; i++) s += '<svg viewBox="0 0 24 24" style="--i:' + i + '"><use href="#star"/></svg>'; return '<span class="card-stars" aria-label="' + n + ' stars">' + s + "</span>"; }
@@ -374,7 +386,7 @@
     var c = BY[S.pick], big = PICKS[S.pick].big, jp = document.querySelector(".kanji"), h = document.querySelector("h1"), first = !heroOf;
     heroOf = c.id;
     $("heroArt").innerHTML = rings("rings-6") + '<div class="hero-fish" data-id="' + c.id + '">' + art(c) + "</div>";
-    h.innerHTML = "<span>" + big[0] + "</span> <span>" + big[1] + "</span>";
+    h.innerHTML = big.filter(Boolean).map(function (line) { return "<span>" + line + "</span>"; }).join(" ");
     jp.textContent = c.jp; jp.style.setProperty("--fit", Math.min(1, 5 / c.jp.length).toFixed(3));
     $("poke").setAttribute("aria-label", "Poke " + c.t); $("bubble").className = "bubble"; said = -1;
     if (first || calm.matches) return;
@@ -383,12 +395,15 @@
 
   // The pick up can be changed at any time. The depth and a guarantee stay as they are.
   function openPick() {
+    var list = $("pickList"), ids = availablePicks();
+    list.dataset.n = String(ids.length);
     $("pickNote").textContent = S.sure ? "Your last UR was not the pick up, so the next one is, for certain. Changing keeps that promise." : "Half of all UR are the pick up. If yours is not, the next one is, for certain. Changing keeps your depth.";
-    $("pickList").innerHTML = Object.keys(PICKS).map(function (id) {
+    list.innerHTML = ids.map(function (id) {
       var c = BY[id], n = S.own[id] || 0, on = id === S.pick;
-      return '<li><button type="button" class="pick-card" data-pick="' + id + '" aria-pressed="' + on + '"><span class="pick-art"><img src="art/' + id + '-bust.webp" alt="" width="560" height="700" draggable="false"></span><b>' + c.n + "</b><small>" + (n ? "You have " + num(n) : "Not caught") + "</small>" + (on ? "<em>Pick up</em>" : "") + "</button></li>";
+      var pic = c.art ? '<img src="' + artUrl(id, "-bust") + '" alt="" width="560" height="700" draggable="false">' : scopeSvg(art(c), "pk-" + id);
+      return '<li><button type="button" class="pick-card" data-pick="' + id + '" aria-pressed="' + on + '"><span class="pick-art">' + pic + "</span><b>" + c.n + "</b><small>" + (n ? "You have " + num(n) : "Not caught") + "</small>" + (on ? "<em>Pick up</em>" : "") + "</button></li>";
     }).join("");
-    play("open", 0.65); $("pickup").showModal(); $("pickList").querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
+    play("open", 0.65); $("pickup").showModal(); var cur = list.querySelector('[aria-pressed="true"]'); if (cur) cur.focus({ preventScroll: true });
   }
   $("openPick").addEventListener("click", openPick);
   $("pickList").addEventListener("click", function (e) {
@@ -397,9 +412,10 @@
     $("pickup").close(); $("openPick").focus({ preventScroll: true });
     if (!change) { play("close", 0.55); return; }
     S.pick = id; save(); play("flip", 0.8);
+    if (!BY[id] || !BY[id].art) { paint(); return; }
     // The new picture is decoded first, so the old one never leaves an empty place.
     var go = function () { if (done) return; done = true; paint(); };
-    img.src = "art/" + id + ".webp"; setTimeout(go, 1500); (img.decode ? img.decode() : Promise.resolve()).then(go, go);
+    img.src = artUrl(id, ""); setTimeout(go, 1500); (img.decode ? img.decode() : Promise.resolve()).then(go, go);
   });
 
   var shortOf = 1;
@@ -516,16 +532,142 @@
   // A painted card first shows its place in the dark. When the light comes on, the character stands in it.
   // A card that is still dressed as a lower tier keeps the plain scene, so the painting does not give it away.
   function scene(o, r) {
-    if (o.c.scene && r === o.c.r) return '<div class="paint" aria-hidden="true"><div class="paint-lean"><div class="paint-cam">' + (upright.matches ? "" : '<img class="paint-room" src="art/' + o.c.id + '-back.webp" alt="" draggable="false">') + '<img class="paint-full" src="' + painting(o.c, upright.matches) + '" alt="" draggable="false"></div></div><span class="paint-shade"></span><b class="paint-jp" lang="ja">' + o.c.jp + "</b></div>" + plate(o, r);
+    if (o.c.scene && r === o.c.r) return '<div class="paint" aria-hidden="true"><div class="paint-lean"><div class="paint-cam">' + (upright.matches ? "" : '<img class="paint-room" src="' + artUrl(o.c.id, "-back") + '" alt="" draggable="false">') + '<img class="paint-full" src="' + painting(o.c, upright.matches) + '" alt="" draggable="false"></div></div><span class="paint-shade"></span><b class="paint-jp" lang="ja">' + o.c.jp + "</b></div>" + plate(o, r);
     return '<div class="scene-bg" aria-hidden="true"><span class="rays"></span><span class="tiles"></span><b class="kana">' + (o.c.r > 3 ? o.c.jp : "ハズレ") + "</b></div>" + (r > 3 ? rings("rings-" + r) : "") + '<div class="figure' + (o.c.art ? " has-art" : "") + '" aria-hidden="true"><div class="figure-in">' + scopeSvg(art(o.c), "st") + "</div></div>" + plate(o, r) + '<svg class="crack" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M52 0L47 18L58 30L44 46L55 60L46 76L53 100M58 30L78 24L100 34M44 46L22 40L0 52M55 60L80 66L100 62M46 76L24 84L8 100"/></svg>';
   }
 
-  // Four painted UR cards have an entrance of their own, in milliseconds. A new copy stays in the dark until it has played.
-  var STAR = { "gradient-descent": 3000, "cold-start": 3100, "fish-ascended": 3000, "ground-truth": 3200 };
+  // Six UR cards have an entrance of their own, in milliseconds. A new copy stays in the dark until it has played.
+  var STAR = { "gradient-descent": 3000, "cold-start": 3100, "fish-ascended": 3000, "ground-truth": 3200, "hallucination": 3100, "early-stopping": 3000 };
+  var stopStarFx = null;
+  function mountStarFx(c) {
+    if (stopStarFx) { stopStarFx(); stopStarFx = null; }
+    if (c.id !== "hallucination" && c.id !== "early-stopping") return null;
+    var el = document.createElement("div");
+    el.setAttribute("aria-hidden", "true");
+    var raf = 0, alive = true;
+    if (c.id === "hallucination") {
+      el.className = "star-fx star-hal";
+      el.innerHTML =
+        '<div class="sh-sky">' +
+          '<svg class="sh-city" viewBox="0 0 1200 340" preserveAspectRatio="xMidYMax slice">' +
+            '<path d="M120 0h58v160h-58zM198 0h72v218h-72zM290 0h44v136h-44zM410 0h86v250h-86zM520 0h56v174h-56zM648 0h76v228h-76zM762 0h48v152h-48zM860 0h92v238h-92zM982 0h58v170h-58z" fill="#8ad8d8" opacity="0.34"/>' +
+            '<path d="M198 218q36 52 72 0zM410 250q43 60 86 0zM648 228q38 56 76 0zM860 238q46 58 92 0zM120 160l29 44 29-44zM290 136l22 36 22-36zM520 174l28 48 28-48zM762 152l24 40 24-40zM982 170l29 46 29-46z" fill="#c7eeee" opacity="0.46"/>' +
+          "</svg>" +
+          '<svg class="sh-whale" viewBox="0 0 1100 320" preserveAspectRatio="xMidYMid meet">' +
+            '<path d="M90 168C178 62 356 32 544 102C690 156 832 138 978 78C952 134 892 174 806 188C864 202 918 222 962 248C868 240 778 212 692 194C510 226 244 252 90 168Z" fill="#f4f7f8" opacity="0.78"/>' +
+            '<path d="M168 182C322 232 508 222 686 180C562 232 332 248 168 182Z" fill="#5cc3c4" opacity="0.52"/>' +
+            '<path d="M402 204C436 248 488 268 538 254C506 228 468 208 438 198Z" fill="#ef7f9b" opacity="0.52"/>' +
+            '<path d="M492 196C524 236 572 252 618 238C590 214 554 198 524 190Z" fill="#5cc3c4" opacity="0.55"/>' +
+            '<circle cx="966" cy="112" r="24" fill="#e5f4f4" opacity="0.34"/>' +
+            '<circle cx="1018" cy="134" r="18" fill="#e5f4f4" opacity="0.22"/>' +
+          "</svg>" +
+        "</div>" +
+        '<div class="sh-line"></div>' +
+        '<div class="sh-water"><span class="sh-shimmer s1"></span><span class="sh-shimmer s2"></span><span class="sh-shimmer s3"></span></div>' +
+        '<div class="sh-ripples"><i></i><i></i><i></i></div>' +
+        '<div class="sh-her' + (c.art ? "" : " is-drawn") + '">' + (c.art ? scopeSvg(art(c), "sh") :
+          '<svg viewBox="0 0 220 340" aria-hidden="true">' +
+            '<path d="M110 38c17 0 27 12 27 28 0 12-5 20-8 26 16 10 24 34 29 66l20 128-36 14-8 28H88l-8-28-36-14 20-128c5-32 13-56 29-66-3-6-8-14-8-26 0-16 10-28 25-28Z" fill="#0d2932" stroke="#8adcdc" stroke-width="2.5" stroke-linejoin="round"/>' +
+            '<path d="M84 62c-16 14-24 44-16 86 12-10 18-30 20-52M138 66c14 14 24 38 18 76-12-8-18-26-20-48" fill="#091f26" stroke="#5cc3c4" stroke-width="2"/>' +
+            '<path d="M110 92l26 30-10 42H94L84 122Z" fill="#17444f" opacity="0.72"/>' +
+            '<path d="M72 182h26v40H72z" fill="#0d2932" stroke="#bfecec" stroke-width="2" transform="rotate(-12 85 202)"/>' +
+          "</svg>") +
+        "</div>";
+      stage.appendChild(el);
+      var t0 = performance.now();
+      var sky = el.querySelector(".sh-sky");
+      var city = el.querySelector(".sh-city");
+      var whale = el.querySelector(".sh-whale");
+      var her = el.querySelector(".sh-her");
+      var ripples = el.querySelectorAll(".sh-ripples i");
+      function tickH(now) {
+        if (!alive) return;
+        var t = now - t0;
+        var mirageIn = Math.max(0, Math.min(1, (t - 240) / 860));
+        var breakK = Math.max(0, Math.min(1, (t - 2100) / 600));
+        var breakEase = breakK * breakK;
+        var herIn = Math.max(0, Math.min(1, (t - 1350) / 680));
+        var herEase = 1 - Math.pow(1 - herIn, 3);
+        city.style.opacity = String(mirageIn * (1 - breakEase));
+        city.style.transform = "translate3d(0," + ((-18 * (1 - mirageIn) - 24 * breakEase).toFixed(1)) + "px,0) scaleY(" + (1 - 0.14 * breakEase).toFixed(3) + ")";
+        whale.style.opacity = String(mirageIn * (1 - breakEase));
+        whale.style.transform = "translate3d(" + ((24 * (1 - mirageIn) + 38 * breakEase).toFixed(1)) + "px," + ((-14 * breakEase).toFixed(1)) + "px,0)";
+        sky.style.opacity = String(Math.max(0, 1 - 0.72 * breakEase));
+        her.style.opacity = String(herEase);
+        her.style.transform = "translate3d(-50%," + ((26 * (1 - herEase)).toFixed(1)) + "px,0) scale(" + (0.93 + 0.07 * herEase).toFixed(3) + ")";
+        for (var i = 0; i < ripples.length; i++) {
+          var rk = Math.max(0, Math.min(1, (t - 2080 - i * 150) / 720));
+          ripples[i].style.opacity = String(rk > 0 && rk < 1 ? (1 - rk) * 0.85 : 0);
+          ripples[i].style.transform = "translate(-50%,-50%) scale(" + (0.2 + rk * 2.1).toFixed(3) + "," + (0.14 + rk * 0.72).toFixed(3) + ")";
+        }
+        if (t < 3100) raf = requestAnimationFrame(tickH);
+      }
+      raf = requestAnimationFrame(tickH);
+    } else {
+      el.className = "star-fx star-es";
+      var ticksHtml = "";
+      for (var ti = 0; ti < 11; ti++) {
+        var ang = 30 + ti * 30;
+        ticksHtml += '<span class="se-tick" style="--a:' + ang + 'deg"><i></i></span>';
+      }
+      el.innerHTML =
+        '<div class="se-dial">' + ticksHtml + "</div>" +
+        '<div class="se-pivot"><span class="se-rod"></span><span class="se-bob"></span></div>';
+      stage.appendChild(el);
+      var weights = [140, 155, 172, 190, 208, 226, 245, 265, 286, 308, 330];
+      var angles = [28, -26, 23, -21, 18.5, -16, 14, -12, 10, -8.2, 6.5];
+      var stops = [0];
+      for (var wi = 0; wi < weights.length; wi++) stops.push(stops[wi] + weights[wi]);
+      var pivot = el.querySelector(".se-pivot");
+      var tickEls = el.querySelectorAll(".se-tick i");
+      var et0 = performance.now();
+      function tickE(now) {
+        if (!alive) return;
+        var t = now - et0;
+        if (t >= 2650) {
+          pivot.style.transform = "rotate(-4.2deg)";
+          for (var j = 0; j < tickEls.length; j++) tickEls[j].style.opacity = "0.52";
+          return;
+        }
+        var seg = 0;
+        while (seg < weights.length - 1 && t >= stops[seg + 1]) seg++;
+        var angle = -4.2;
+        if (t < stops[weights.length]) {
+          var u = Math.max(0, Math.min(1, (t - stops[seg]) / weights[seg]));
+          var from = seg === 0 ? 0 : angles[seg - 1];
+          var to = angles[seg];
+          angle = from + (to - from) * (0.5 - 0.5 * Math.cos(Math.PI * u));
+        } else {
+          var fu = Math.max(0, Math.min(1, (t - stops[weights.length]) / (2650 - stops[weights.length])));
+          angle = angles[weights.length - 1] + (-4.2 - angles[weights.length - 1]) * (1 - Math.pow(1 - fu, 2));
+        }
+        pivot.style.transform = "rotate(" + angle.toFixed(2) + "deg)";
+        for (var k = 0; k < tickEls.length; k++) {
+          var hit = stops[k + 1];
+          if (t < hit) tickEls[k].style.opacity = "0.12";
+          else {
+            var age = Math.min(1, (t - hit) / 380);
+            tickEls[k].style.opacity = String((1 - age * 0.48).toFixed(3));
+          }
+        }
+        raf = requestAnimationFrame(tickE);
+      }
+      raf = requestAnimationFrame(tickE);
+    }
+    stopStarFx = function () {
+      alive = false;
+      if (raf) cancelAnimationFrame(raf);
+      if (el.parentNode) el.remove();
+      stopStarFx = null;
+    };
+    return stopStarFx;
+  }
   async function dark(o, r, ms, me) {
     var star = o.fresh && r === o.c.r && !skip && STAR[o.c.id], v = star ? play("star-" + o.c.id, 0.9) : null;
+    var clearFx = star ? mountStarFx(o.c) : null;
     if (r === 6 && !v) play("stamp", 0.5);
-    await wait(v ? star : ms);
+    await wait(star ? star : ms);
+    if (clearFx) clearFx();
     if (v && (me !== run || skip)) v.stop(0.08);
   }
   var sheet = ""; // the colour of the card before, seen under the next one while it wipes in
@@ -550,7 +692,7 @@
   }
   function cutin(c, r, me) {
     var z = $("cutin"); F.lines = 0.7; play("cutin", 1);
-    z.innerHTML = '<div class="cutin-band"><div class="cutin-art">' + (c.art && c.eyes ? '<img src="art/' + c.id + '-eyes.webp" alt="" draggable="false">' : scopeSvg(art(c), "ci")) + '</div></div><div class="cutin-band thin"></div>'; z.className = "cutin go r" + r + (c.art && c.eyes ? " eyes" : c.k ? " small" : "");
+    z.innerHTML = '<div class="cutin-band"><div class="cutin-art">' + (c.art && c.eyes ? '<img src="' + artUrl(c.id, "-eyes") + '" alt="" draggable="false">' : scopeSvg(art(c), "ci")) + '</div></div><div class="cutin-band thin"></div>'; z.className = "cutin go r" + r + (c.art && c.eyes ? " eyes" : c.k ? " small" : "");
     return wait(1200).then(async function () {
       z.className = "cutin"; z.innerHTML = ""; F.lines = 0; if (r !== 6 || me !== run || skip) return;
       z.innerHTML = '<div class="stamps"><b>大</b><b>漁</b><i>The big one</i></div>'; z.className = "cutin go stamped"; play("stamp", 1); W.shake = 30; W.zoom = 0.1; await wait(350); play("stamp", 1); W.shake = 46; W.zoom = 0.2; hold(80); await wait(950); z.className = "cutin"; z.innerHTML = "";
@@ -601,11 +743,11 @@
     $("haul").className = count === 1 ? "one" : ""; $("again").className = "tank" + (count > 1 ? " tank-ten" : ""); $("again").innerHTML = tank(count, "Again x" + count); $("again").dataset.n = count; $("results").hidden = false; busy = false; $("again").focus({ preventScroll: true });
     if (window.AnSound && AnSound.duck) AnSound.duck(false);
   }
-  function home() { if (window.AnBait && AnBait.isOpen && AnBait.isOpen()) AnBait.stop(); clearLandTimers(); run++; busy = false; F.baitOn = 0; activeReveal = null; $("revealSave").hidden = true; if (show.open) show.close(); $("haul").innerHTML = ""; document.body.classList.remove("diving"); var a = W.cam, me = run; skip = false; tween(calm.matches ? 1 : 900, IO, function (k) { if (me === run) W.cam = a * (1 - k); }).then(function () { if (me === run) { F.on = false; g2.clearRect(0, 0, fx.width, fx.height); } }); }
+  function home() { if (stopStarFx) stopStarFx(); if (window.AnBait && AnBait.isOpen && AnBait.isOpen()) AnBait.stop(); clearLandTimers(); run++; busy = false; F.baitOn = 0; activeReveal = null; $("revealSave").hidden = true; if (show.open) show.close(); $("haul").innerHTML = ""; document.body.classList.remove("diving"); var a = W.cam, me = run; skip = false; tween(calm.matches ? 1 : 900, IO, function (k) { if (me === run) W.cam = a * (1 - k); }).then(function () { if (me === run) { F.on = false; g2.clearRect(0, 0, fx.width, fx.height); } }); }
 
   // What bank.js builds on.
   window.AnGacha = {
-    get state() { return S; }, set state(v) { S = v; }, pool: POOL, by: BY, tier: TIER, save: save, paint: paint, num: num, art: art, bust: bust, painting: painting, tip: tip, fish: fishArt, card: card, tilt: tilt, play: play, calm: calm,
+    get state() { return S; }, set state(v) { S = v; }, pool: POOL, by: BY, tier: TIER, save: save, paint: paint, num: num, art: art, artUrl: artUrl, bust: bust, painting: painting, tip: tip, fish: fishArt, card: card, tilt: tilt, play: play, calm: calm,
     openBank: function () { /* bank.js puts the real one here */ }
   };
 

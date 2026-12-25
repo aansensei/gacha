@@ -56,13 +56,13 @@ Every small fish below is one pull. There are 500 of them, in the true shares of
 
 Ten pulls in a row always hold at least one SR.
 
-You choose which of four UR is the pick up. Half of all UR are it. If yours is not, you have lost the 50/50, and the next UR is the pick up for certain.
+You choose which of six UR is the pick up. Half of all UR are it. If yours is not, you have lost the 50/50, and the next UR is the pick up for certain.
 
 <h3><img src="images/readme/depth-73.svg" width="900" alt="73 meters. It is getting warm. From here a UR gets 6 points likelier with every pull"></h3>
 
 While you wait, this is what the sea is made of:
 
-- **1,000 cards.** 800 fish drawn by code from 40 species, 179 pieces of junk and jokes, 19 characters, one job application and one energy drink.
+- **1,000 cards.** 800 fish drawn by code from 40 species, 177 pieces of junk and jokes, 21 characters, one job application and one energy drink.
 - **Wisdom from the Deep.** Every card comes with one real tip about data science or programming. The characters have their own.
 - **A sea in one shader.** Sky, clouds, waves and the deep are a single WebGL fragment shader. Everything above it is canvas, SVG and CSS.
 - **An album** with filters, search, sorting and full art. It only draws the cards on the screen.
@@ -80,7 +80,7 @@ While you wait, this is what the sea is made of:
 
 Pull 90 always lands, if none of the 89 before it did. These are some of the people you may meet on the way down.
 
-<a href="https://aansensei.dev/gacha/"><picture><source media="(max-width: 767px)" srcset="images/readme/cast-phone.svg"><img src="images/readme/cast.svg" width="900" alt="Nine painted characters: Black Box, Overfit, Monte Carlo, Cold Start, The Fish, Ascended, Ground Truth, Gradient Descent, Attention and Recursion."></picture></a>
+<a href="https://aansensei.dev/gacha/"><picture><source media="(max-width: 767px)" srcset="images/readme/cast-phone.svg"><img src="images/readme/cast.svg" width="900" alt="Nine painted characters side by side: Black Box, Monte Carlo, Cold Start, Hallucination, Early Stopping, The Fish, Ascended, Ground Truth, Gradient Descent, Recursion"></picture></a>
 
 <p align="center"><img src="images/readme/ur.jpg" width="440" alt="A UR card: a mermaid with a lantern swims down a glowing reef beside a whale"> <img src="images/readme/haul.jpg" width="440" alt="The result of ten pulls as ten slanted strips"></p>
 

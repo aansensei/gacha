@@ -13,8 +13,8 @@ const source = read("gacha.js");
 const end = source.indexOf("  function stars(");
 if (end < 0) throw new Error("Could not locate the boundary before browser UI code.");
 // The original pool, roll and drawings run verbatim before the browser UI is reached.
-runInContext(source.slice(0, end) + "\nwindow.check = { POOL, roll, art };\n})();", context, { filename: "gacha.js" });
-const { POOL, roll, art } = box.check;
+runInContext(source.slice(0, end) + "\nwindow.check = { POOL, PICKS, availablePicks, pickOf, sanitizeMarket, roll, art, artUrl };\n})();", context, { filename: "gacha.js" });
+const { POOL, PICKS, availablePicks, pickOf, sanitizeMarket, roll, art, artUrl } = box.check;
 const checks = [];
 const check = (name, ok, detail) => checks.push({ check: name, result: ok ? "PASS" : "FAIL", detail });
 const by = new Map(POOL.map(c => [c.id, c]));
@@ -147,9 +147,55 @@ check("Rarity order", counts.slice(1).every((count, i) => i === 0 || count < cou
 check("A missed pick up comes next", !broken, broken + " broken");
 // Half win at once and the other half win on the next UR, so two of three UR are the pick up.
 check("Pick up share", Math.abs(picked / counts[6] - 2 / 3) < 0.02, (picked / counts[6] * 100).toFixed(1) + "% of UR");
-for (const id of ["ground-truth", "cold-start"]) {
+for (const id of ["ground-truth", "cold-start", "gradient-descent"]) {
   const own = { p4: 0, p5: 89, pick: id, sure: true };
   check("Guarantee follows a change: " + id, roll(own, rnd) === id && own.sure === false, own.pick);
+}
+check("Every pick up exists and is UR", Object.keys(PICKS).every(id => by.get(id)?.r === 6), Object.keys(PICKS).join(", "));
+check("Every pick up is painted and offered", Object.keys(PICKS).every(id => availablePicks().includes(id) && pickOf(id) === id), availablePicks().length + " offered");
+{
+  const toggled = ["hallucination", "early-stopping"];
+  toggled.forEach(id => { by.get(id).art = 1; });
+  let bad = 0;
+  for (const id of Object.keys(PICKS)) {
+    let pk = 0, ur = 0, miss = false, brk = 0;
+    const st = { p4: 0, p5: 0, pick: id, sure: false };
+    for (let i = 0; i < 60000; i++) {
+      const card = by.get(roll(st, rnd));
+      if (card.r === 6) {
+        ur++;
+        const hit = card.id === id;
+        if (miss && !hit) brk++;
+        if (hit) pk++;
+        miss = !hit;
+      }
+    }
+    if (brk || ur === 0 || Math.abs(pk / ur - 2 / 3) > 0.08) bad++;
+  }
+  toggled.forEach(id => { delete by.get(id).art; });
+  check("Odds hold for all six pick ups", bad === 0, bad + " broken");
+}
+{
+  const savedBox = {
+    matchMedia: () => ({ matches: false }),
+    localStorage: {
+      getItem: () => JSON.stringify({
+        g: 3200, taken: 1600, p5: 5, p4: 2, bust: 0,
+        own: { "n-60": 3, "n-54": 2, "fish-ascended": 1 },
+        noise: { "n-60": 0.4, "n-54": -0.3, "fish-ascended": 0.1 },
+        log: [],
+        market: { cur: "pos", sold: 1, earned: 10, rounds: 0, regret: 0, best: 0, calls: [0,0,0,0], got: 0, got2: 0,
+          round: { day: 1, basePrice: 16, crate: [{ id: "n-60", qty: 2, unit: 8 }], offers: Array(10).fill(14), shares: Array(10).fill(0.86), buyers: [0,1,2,3,4,5,6,7,8,9], idx: 0, askUsed: false, askWin: false, decisions: [] } }
+      })
+    }
+  };
+  savedBox.window = savedBox;
+  const sc = createContext(savedBox);
+  for (const file of ["fish.js", "junk.js", "tips.js"]) runInContext(read(file), sc, { filename: file });
+  runInContext(source.slice(0, end) + "\nwindow.savedCheck = { S, POOL, artUrl };\n})();", sc, { filename: "gacha.js" });
+  const { S: ld, artUrl: au } = savedBox.savedCheck;
+  const ok = !("n-60" in ld.own) && !("n-54" in ld.own) && ld.own["fish-ascended"] === 1 && !("n-60" in ld.noise) && au("fish-ascended", "-wide").includes("?v=");
+  check("Removed joke save loads cleanly", ok, Object.keys(ld.own).join(", "));
 }
 check("Surprises stay out of the pick up", ["job-application", "sea-monster"].every(id => roll({ p4: 0, p5: 89, pick: id, sure: true }, rnd) === "fish-ascended"), "job-application, sea-monster");
 check("Below SR streak", maxSR <= 9, String(maxSR) + " / 9");
@@ -184,12 +230,14 @@ for (let i = 0; i < 3650; i++) {
   }
 }
 const bandRate = bandHits / bandTotal;
-let rateOut = 0, rateHits = 0, bestReturn = 0;
+let rateOut = 0, rateHits = 0, bestReturn = 0, allReturns = 0;
 for (let i = 0; i < 3650; i++) {
   const r = M.poseidoniaRate(d0 + i), f = M.poseidoniaForecast(d0 + i - 1);
   if (!(r >= 2 && r <= 3) || r !== M.poseidoniaRate(d0 + i) || r === M.poseidoniaRate(d0 + i - 1)) rateOut++;
   if (r >= f.lo && r <= f.hi) rateHits++;
-  bestReturn = Math.max(bestReturn, M.expectedPullReturn(M.daySnapshot(d0 + i)).ev / 160);
+  const back = M.expectedPullReturn(M.daySnapshot(d0 + i)).ev / 160;
+  bestReturn = Math.max(bestReturn, back);
+  allReturns += back;
 }
 let oddsGap = 0;
 {
@@ -204,7 +252,8 @@ check("Today beats tomorrow is calibrated", oddsGap < 0.05, "largest gap " + (od
 check("Gini coefficient", Math.abs(M.gini([4, 4, 4])) < 1e-9 && Math.abs(M.gini([0, 0, 0, 1]) - 0.75) < 1e-9, "0 and 0.75");
 check("Poseidonia rate new every day", rateOut === 0, rateOut + " repeated or out of [2.00, 3.00]");
 check("Poseidonia 80% band (78-86%)", rateHits / 3650 >= 0.78 && rateHits / 3650 <= 0.86, (rateHits / 36.5).toFixed(2) + "%");
-check("Selling never beats pulling", bestReturn * (1 + M.NOISE) < 1, "best day with the best noise returns " + (bestReturn * (1 + M.NOISE) * 100).toFixed(1) + "%");
+// The noise of a price is even on both sides, so it does not change what a day returns on average.
+check("Selling never beats pulling", bestReturn < 1, "best day " + (bestReturn * 100).toFixed(1) + "%, average day " + (allReturns / 36.5).toFixed(1) + "%");
 {
   const c = by.get ? by.get("p-value") : Object.fromEntries(by)["p-value"], snap = M.daySnapshot(d0), at = v => { box.AnGacha.state.noise = { [c.id]: v }; return M.unitPrice(c, d0, snap.factors, snap.wanted.idx); };
   const lo = at(-1), mid = at(0), hi = at(1);

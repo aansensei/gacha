@@ -6,6 +6,8 @@ var AnTips = (function () {
     "ground-truth": "Read a hundred labels by hand before you train. The labels are often the bug.",
     "cold-start": "A new user has no history yet. Start with what is popular, then learn quickly from the first few clicks.",
     "gradient-descent": "If the loss jumps around, make the learning rate ten times smaller before you change anything else.",
+    "hallucination": "Language models predict likely words, not verified facts. Check names, numbers and quotes against a source you trust.",
+    "early-stopping": "Stop training when validation loss stops falling, not training loss. Otherwise you are grading the exam you studied from.",
     "job-application": "Put your three most relevant results at the top of your resume. The first look at it is short.",
     "sea-monster": "Stuck after midnight? Write down what you tried and go to sleep. The bug is often obvious in the morning.",
     "black-box": "A right answer without a reason is hard to trust. Shuffle one feature at a time and see what the model really uses.",
