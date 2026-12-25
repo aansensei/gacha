@@ -1,0 +1,616 @@
+/* Styles for the draw-your-own-bait order form floating above the sea. */
+.bait {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  padding: calc(56px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
+  overflow: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.bait[hidden] { display: none !important; }
+
+/* Full-screen overlay canvas for flying ink peel, squash, splatter drops, and hook yank. */
+.bait-fx {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* Cream order sheet with hard navy shadow and subtle ledger rules. */
+.bait-sheet {
+  position: relative;
+  z-index: 2;
+  width: min(760px, 100%);
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 24px 18px;
+  background:
+    linear-gradient(90deg, transparent 0 38px, rgba(232, 61, 108, 0.24) 38px 40px, transparent 40px),
+    repeating-linear-gradient(180deg, transparent 0 31px, rgba(22, 152, 232, 0.12) 31px 32px),
+    #fffdf4;
+  border: 3px solid #16325c;
+  border-radius: 6px;
+  box-shadow: 10px 10px 0 #16325c;
+  color: #16325c;
+  transform: rotate(-2.2deg);
+  transform-origin: 50% 50%;
+  will-change: transform, opacity;
+}
+.bait-sheet::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -13px;
+  width: 112px;
+  height: 22px;
+  background: #a5e6fb;
+  border: 2px solid #16325c;
+  border-radius: 2px;
+  transform: translateX(-50%) rotate(1.5deg);
+  pointer-events: none;
+}
+.bait-holes {
+  position: absolute;
+  left: 12px;
+  top: 24px;
+  bottom: 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  pointer-events: none;
+}
+.bait-holes i {
+  display: block;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #67bfe9;
+  border: 2px solid #16325c;
+}
+
+.bait-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-left: 28px;
+}
+.bait-kicker-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.bait-kicker {
+  display: inline-block;
+  padding: 2px 14px;
+  font: italic 800 13px/1.25 var(--num);
+  letter-spacing: 0.08em;
+  color: #fff;
+  background: #16325c;
+  clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+  white-space: nowrap;
+}
+.bait-serial {
+  font: italic 800 14px/1 var(--num);
+  color: #48658c;
+  letter-spacing: 0.04em;
+}
+.bait-head-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding-left: 28px;
+  flex-wrap: wrap;
+}
+.bait-title {
+  margin: 0;
+  font: 900 clamp(26px, 4vw, 38px)/1.05 "M PLUS 1p", system-ui, sans-serif;
+  letter-spacing: -0.03em;
+  color: #16325c;
+  box-shadow: inset 0 -0.26em 0 #fff07a;
+}
+.bait-meta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #48658c;
+}
+.bait-meta b {
+  font: italic 800 20px/1 var(--num);
+  color: #16325c;
+}
+
+/* Main drawing field box with dashed center guide. */
+.bait-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 216px;
+  gap: 16px;
+  align-items: stretch;
+  padding-left: 28px;
+}
+.bait-field {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  max-height: min(44vh, 390px);
+  background:
+    radial-gradient(rgba(22, 50, 92, 0.14) 1.2px, transparent 1.2px) 0 0 / 20px 20px,
+    #fff;
+  border: 2.5px solid #16325c;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 3px #f2f9fd;
+  touch-action: none;
+  overflow: hidden;
+}
+.bait-field::after {
+  content: "";
+  position: absolute;
+  inset: 10%;
+  border: 2px dashed rgba(22, 50, 92, 0.25);
+  border-radius: 50%;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+.bait-field.has-ink::after,
+.bait-field.is-busy::after {
+  opacity: 0;
+}
+.bait-guide-text {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 800 13px/1 "M PLUS 1p", system-ui, sans-serif;
+  letter-spacing: 0.04em;
+  color: rgba(22, 50, 92, 0.36);
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+.bait-field.has-ink .bait-guide-text,
+.bait-field.is-busy .bait-guide-text {
+  opacity: 0;
+}
+.bait-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+/* Right info column on desktop, compact strip under canvas on phones. */
+.bait-side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.bait-box {
+  padding: 10px 12px;
+  background: #f5fbff;
+  border: 2px solid #16325c;
+  border-radius: 5px;
+}
+.bait-label {
+  display: block;
+  margin-bottom: 3px;
+  font: italic 800 13px/1 var(--num);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #1698e8;
+}
+.bait-quality {
+  margin: 0;
+  min-height: 2.7em;
+  font-size: 13.5px;
+  font-weight: 800;
+  line-height: 1.35;
+  color: #16325c;
+}
+.bait-qty-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.bait-qty-row strong {
+  font: italic 800 28px/1 var(--num);
+  color: #16325c;
+}
+.bait-qty-row span {
+  font-size: 12px;
+  font-weight: 800;
+  color: #48658c;
+}
+
+/* Stamp result area revealed after the colour flood. */
+.bait-result {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 20px 12px 10px;
+  background: #fff;
+  border: 2px solid #16325c;
+  border-radius: 5px;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.2, 1.3, 0.4, 1);
+}
+.bait-result.on {
+  opacity: 1;
+  transform: none;
+}
+.bait-stamp {
+  position: absolute;
+  right: 8px;
+  top: -14px;
+  padding: 2px 10px;
+  font: italic 800 22px/1 var(--num);
+  letter-spacing: 0.08em;
+  color: #d62851;
+  background: #fffdf4;
+  border: 3px solid #d62851;
+  border-radius: 4px;
+  transform: rotate(-8deg) scale(2.4);
+  opacity: 0;
+  pointer-events: none;
+}
+.bait-stamp.slam {
+  animation: baitStamp 0.26s cubic-bezier(0.2, 1.5, 0.35, 1) forwards;
+}
+@keyframes baitStamp {
+  0% { opacity: 0; transform: rotate(-18deg) scale(2.8); }
+  58% { opacity: 1; transform: rotate(-6deg) scale(0.92); }
+  100% { opacity: 1; transform: rotate(-8deg) scale(1); }
+}
+.bait-cname {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font: italic 800 18px/1.1 var(--num);
+  color: #16325c;
+}
+.bait-swatch {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid #16325c;
+  background: var(--bc, #ff8a3d);
+}
+.bait-csub {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #48658c;
+}
+.bait-cnote {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: #5c7896;
+}
+
+/* Action buttons. */
+.bait-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-left: 28px;
+  margin-top: auto;
+}
+.bait-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 46px;
+  padding: 0 20px;
+  font: 800 15px/1 "M PLUS 1p", system-ui, sans-serif;
+  color: #16325c;
+  background: #fff;
+  border: 2.5px solid #16325c;
+  border-radius: 7px;
+  box-shadow: 0 3px 0 #16325c;
+  white-space: nowrap;
+  transition: transform 0.14s cubic-bezier(0.2, 2.2, 0.4, 1), box-shadow 0.14s, background-color 0.14s;
+}
+.bait-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 #16325c;
+}
+.bait-btn:disabled {
+  opacity: 0.45;
+  transform: none;
+}
+.bait-btn:focus-visible {
+  outline: 3.5px solid #ff5f8f;
+  outline-offset: 2px;
+  box-shadow: 0 3px 0 #16325c;
+}
+.bait-cast {
+  min-width: 146px;
+  padding: 0 28px;
+  font: italic 800 22px/1 var(--num);
+  letter-spacing: 0.03em;
+  background: #ffe14a;
+  transform: skewX(-6deg);
+}
+.bait-cast span {
+  display: inline-block;
+  transform: skewX(6deg);
+}
+.bait-cast:active {
+  transform: skewX(-6deg) translateY(3px);
+}
+.bait-clear {
+  margin-right: auto;
+  color: #48658c;
+  background: #f2f8fc;
+}
+@media (hover: hover) {
+  .bait-btn:not(:disabled):hover {
+    background: #e1f5ff;
+    transform: translateY(-2px);
+    box-shadow: 0 5px 0 #16325c;
+  }
+  .bait-cast:not(:disabled):hover {
+    background: #ffec7a;
+    transform: skewX(-6deg) translateY(-2px);
+  }
+  .bait-btn:not(:disabled):active:hover {
+    transform: translateY(3px);
+    box-shadow: 0 0 0 #16325c;
+  }
+  .bait-cast:not(:disabled):active:hover {
+    transform: skewX(-6deg) translateY(3px);
+  }
+}
+
+/* Decorative animated pencil leaning beside the sheet. */
+.bait-pencil {
+  position: absolute;
+  right: -26px;
+  bottom: 72px;
+  width: 170px;
+  height: 26px;
+  z-index: 4;
+  pointer-events: none;
+  transform-origin: 18px 50%;
+  filter: drop-shadow(3px 5px 0 rgba(22, 50, 92, 0.3));
+  transition: transform 0.14s ease-out;
+}
+.bait-pencil svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* Souvenir tag shown beside the haul verdict. */
+.results-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 12px;
+  margin-top: 8px;
+}
+.results-meta p {
+  margin: 0;
+}
+.bait-tag {
+  --cut: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 16px 3px 10px;
+  font: 800 13px/1.2 "M PLUS 1p", system-ui, sans-serif;
+  color: #16325c;
+  background: #fffdf4;
+  border: 2px solid #16325c;
+  box-shadow: 3px 3px 0 #16325c;
+  transform: skewX(-6deg);
+}
+.bait-tag > * {
+  transform: skewX(6deg);
+}
+.bait-tag-ball {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid #16325c;
+  overflow: hidden;
+  flex: none;
+  background: var(--bc, #ff8a3d);
+}
+.bait-tag-ball canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.bait-tag-text {
+  white-space: nowrap;
+}
+
+/* Phone upright (including 402x874 and 360x740). */
+@media (max-width: 720px) {
+  .bait {
+    padding: calc(52px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom));
+    align-items: center;
+  }
+  .bait-sheet {
+    width: 100%;
+    padding: 14px 12px 12px;
+    gap: 8px;
+    box-shadow: 6px 6px 0 #16325c;
+    transform: rotate(-0.6deg);
+    background:
+      repeating-linear-gradient(180deg, transparent 0 29px, rgba(22, 152, 232, 0.12) 29px 30px),
+      #fffdf4;
+  }
+  .bait-holes { display: none; }
+  .bait-top,
+  .bait-head-row,
+  .bait-body,
+  .bait-actions {
+    padding-left: 0;
+  }
+  .bait-body {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    justify-items: center;
+  }
+  .bait-field {
+    width: min(100%, 360px, 50dvh);
+    max-height: none;
+  }
+  .bait-side {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+  }
+  .bait-qty-box {
+    min-width: 72px;
+    text-align: center;
+  }
+  .bait-qty-row {
+    justify-content: center;
+  }
+  .bait-quality {
+    min-height: 1.5em;
+    font-size: 13px;
+  }
+  .bait-result {
+    grid-column: 1 / -1;
+    padding: 8px 10px;
+  }
+  .bait-stamp {
+    top: -10px;
+    font-size: 20px;
+  }
+  .bait-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .bait-clear {
+    margin-right: 0;
+  }
+  .bait-cast {
+    grid-column: 1 / -1;
+    min-height: 50px;
+    width: 100%;
+    font-size: 23px;
+  }
+  .bait-pencil {
+    width: 112px;
+    height: 18px;
+    right: -12px;
+    top: -10px;
+    bottom: auto;
+  }
+  .bait-tag {
+    padding: 2px 12px 2px 7px;
+    font-size: 12px;
+  }
+  .bait-tag-ball {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+/* Compact phone width (360x740). */
+@media (max-width: 375px) {
+  .bait-field {
+    width: min(100%, 332px, 46dvh);
+  }
+  .bait-title {
+    font-size: 24px;
+  }
+}
+
+/* Phone landscape (874x402). */
+@media (max-height: 500px) and (min-width: 520px) {
+  .bait {
+    padding: 10px 14px;
+  }
+  .bait-sheet {
+    max-width: min(810px, 100%);
+    padding: 10px 16px 10px;
+    gap: 6px;
+    transform: rotate(-0.8deg);
+  }
+  .bait-sheet::before,
+  .bait-holes { display: none; }
+  .bait-top,
+  .bait-head-row,
+  .bait-body,
+  .bait-actions {
+    padding-left: 0;
+  }
+  .bait-head-row {
+    gap: 10px;
+    padding-right: 86px;
+  }
+  .bait-title {
+    font-size: 22px;
+  }
+  .bait-body {
+    grid-template-columns: minmax(0, 240px) minmax(0, 1fr);
+    gap: 12px;
+    align-items: center;
+  }
+  .bait-field {
+    width: min(240px, 60dvh);
+    max-height: 60dvh;
+  }
+  .bait-side {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .bait-box {
+    padding: 7px 10px;
+  }
+  .bait-quality {
+    min-height: 1.4em;
+    font-size: 13px;
+  }
+  .bait-actions {
+    padding-top: 2px;
+  }
+  .bait-btn {
+    min-height: 44px;
+  }
+  .bait-pencil {
+    width: 120px;
+    height: 18px;
+    right: -18px;
+    bottom: 58px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bait-sheet,
+  .bait-result,
+  .bait-stamp,
+  .bait-pencil,
+  .bait-btn {
+    transition: none !important;
+    animation: none !important;
+  }
+}

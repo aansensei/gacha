@@ -20,7 +20,9 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,700;1,800&family=M+PLUS+1p:wght@500;800;900&display=swap">
 <link rel="stylesheet" href="css/cursor.css?v=3">
 <link rel="stylesheet" href="css/gacha.css?v=12">
+<link rel="stylesheet" href="css/bait.css?v=1">
 <link rel="stylesheet" href="css/bank.css?v=7">
+<link rel="stylesheet" href="css/share.css?v=2">
 </head>
 <body>
 <canvas id="world" aria-hidden="true"></canvas>
@@ -75,9 +77,10 @@
 <div class="stage" id="stage"></div>
 <div class="cutin" id="cutin" aria-hidden="true"></div>
 <div class="flash" id="flash" aria-hidden="true"></div>
-<div class="results" id="results" hidden><div class="results-head"><h2>Your haul</h2><p id="verdict"></p></div><ol id="haul"></ol><div class="results-actions"><button type="button" class="key" id="done">Done</button><button type="button" class="tank" id="again"></button></div></div>
+<div class="bait" id="bait" hidden></div>
+<div class="results" id="results" hidden><div class="results-head"><h2>Your haul</h2><div class="results-meta"><p id="verdict"></p><div class="bait-tag" id="baitTag" hidden><span class="bait-tag-ball" id="baitTagBall" aria-hidden="true"></span><span class="bait-tag-text" id="baitTagText"></span></div></div></div><ol id="haul"></ol><div class="results-actions"><button type="button" class="key" id="done">Done</button><button type="button" class="key results-save" id="haulSave">Save picture</button><button type="button" class="tank" id="again"></button></div></div>
 <p class="count" id="count" aria-hidden="true"></p>
-<button type="button" class="key skip" id="skip">Skip</button>
+<div class="show-top-right"><button type="button" class="key reveal-save" id="revealSave" hidden>Save</button><button type="button" class="key skip" id="skip">Skip</button></div>
 <p class="sr" id="say" aria-live="polite"></p>
 </dialog>
 
@@ -228,7 +231,7 @@
 <dialog class="alb" id="album" aria-labelledby="albumTitle">
 <header class="alb-head">
 <div class="alb-title-wrap"><span class="alb-kicker">ARCHIVE</span><h2 id="albumTitle">Album</h2><span class="alb-total" id="albTotal">0 / 1,000</span></div>
-<form method="dialog"><button class="alb-close" aria-label="Close the album">Close</button></form>
+<div class="alb-head-actions"><button type="button" class="alb-licence" id="openLicence">Licence</button><form method="dialog"><button class="alb-close" aria-label="Close the album">Close</button></form></div>
 </header>
 <div class="alb-bar" id="albBar">
 <div class="alb-row">
@@ -296,7 +299,7 @@
 <div class="look-shell">
 <div class="look-top">
 <span class="look-count" id="lookCount" aria-live="polite">1 / 1</span>
-<button type="button" class="look-close" id="lookClose" aria-label="Back to the album">Back</button>
+<div class="look-top-actions"><button type="button" class="look-save" id="lookSave">Save picture</button><button type="button" class="look-close" id="lookClose" aria-label="Back to the album">Back</button></div>
 </div>
 <div class="look-stage" id="lookStage">
 <button type="button" class="look-nav look-prev" id="lookPrev" aria-label="Previous owned card"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg></button>
@@ -331,7 +334,9 @@
 <script src="js/fish.js?v=3" defer></script>
 <script src="js/junk.js?v=4" defer></script>
 <script src="js/tips.js?v=2" defer></script>
-<script src="js/gacha.js?v=10" defer></script>
-<script src="js/bank.js?v=6" defer></script>
+<script src="js/bait.js?v=3" defer></script>
+<script src="js/gacha.js?v=13" defer></script>
+<script src="js/share.js?v=3" defer></script>
+<script src="js/bank.js?v=7" defer></script>
 </body>
 </html>

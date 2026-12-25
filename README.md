@@ -6,7 +6,7 @@
 
 ## How a pull works
 
-The camera falls from the sky into the water, a shadow comes to the hook, and you reel it in. The colour of the water gives the catch away before you see it. The two best tiers have their own scenes, and pressing Skip does not skip them when the card is new.
+First you draw your own bait on an order form. Whatever you draw is rolled into a round ball in a random colour, because the fish cannot tell. Then the camera falls from the sky into the water, a shadow comes to the hook, and you reel it in. The colour of the water gives the catch away before you see it. The two best tiers have their own scenes, and pressing Skip does not skip them when the card is new.
 
 | Tier | Chance | What bites |
 | --- | ---: | --- |
@@ -28,6 +28,7 @@ Ten pulls in a row always hold at least one SR. After 73 pulls without a UR the 
 - **A sea in one shader.** Sky, clouds, waves and the deep are a single WebGL fragment shader. Everything above it is canvas, SVG and CSS.
 - **A bank of free diamonds.** It approves everybody.
 - **An album** with filters, search and sorting in both directions. It only draws the cards on the screen.
+- **Pictures to keep.** Any card, a haul of ten or your Fishing Licence with its 15 achievements can be saved or shared as a picture. They are drawn in your browser and nothing is uploaded.
 - **Sound made by code.** Every effect comes out of `tools/make_sounds.py`. Effects and music have their own switches, and both start with the first tap.
 - **No framework, no build step, no tracking.** Your cards and diamonds stay in your own browser.
 
@@ -55,6 +56,8 @@ checks all 1,000 cards and simulates a million pulls against the odds above.
 | `js/fish.js`, `js/junk.js` | The cards and their drawings |
 | `js/tips.js` | The advice that comes with every card |
 | `js/bank.js` | The bank, the album and the card view |
+| `js/bait.js` | The order form and the bait you draw |
+| `js/share.js` | The pictures to save and share, and the achievements |
 | `js/sound.js` | The sound and its switch |
 | `art/` | The pictures of the characters |
 | `css/` | The look, one file for each part, and the pointer |

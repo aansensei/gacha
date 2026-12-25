@@ -1295,6 +1295,9 @@
     if (albumOpener && albumOpener.focus) albumOpener.focus({ preventScroll: true });
   });
   $("openAlbum").addEventListener("click", openAlbum);
+  $("openLicence").addEventListener("click", function () {
+    if (window.AnShare) AnShare.open({ mode: "licence" });
+  });
 
   /* ---------- card view (cv-*) ---------- */
   function cvStars(n) {
@@ -1610,6 +1613,10 @@
 
   bindCard(lookCard);
   lookClose.addEventListener("click", closeLook);
+  $("lookSave").addEventListener("click", function () {
+    var m = ownedList[lookPos];
+    if (m && window.AnShare) AnShare.open({ mode: "card", card: m.c, copies: G.state.own[m.c.id] || 0 });
+  });
   lookPrev.addEventListener("click", function () { stepLook(-1); });
   lookNext.addEventListener("click", function () { stepLook(1); });
   lookFlipBtn.addEventListener("click", function () { setFlip(!isFlipped); });
