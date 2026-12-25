@@ -18,7 +18,7 @@
   var marketNames = ["market-bed","mk-open","mk-close","mk-flap","mk-pack","mk-pack-2","mk-pack-3",
     "mk-buyer","mk-buyer-2","mk-buyer-3","mk-buyer-4","mk-offer","mk-walk","mk-insult","mk-hammer",
     "mk-pay","mk-pay-small","mk-pay-medium","mk-regret","mk-best","pos-exchange","pos-pay","pos-clear"];
-  var openingNames = ["opening","opening-cast"];
+  var openingNames = ["opening-cast"];
   var root = new URL("../audio/", document.currentScript.src);
   // Raise this number whenever a sound is replaced under its old name, or browsers keep playing the copy they saved.
   var edition = "?v=2";
@@ -29,8 +29,7 @@
   var ctx, master, fxGain, filter, seaGain, musicGain, marketFilter, limiter, ambient = null;
   var marketOpen = false, marketTab = "stall", marketBed = null, marketBatch = null, marketEpoch = 0;
   var packIdx = -1, buyerIdx = -1, sale = null, hushTimer = 0, marketHushed = false;
-  var openingReady = null, castReady = null, openingWork = null, introPhase = "waiting", introAllowed = false;
-  var openingVoice = null, introAt = 0, introWall = 0, introFrame = 0, hiddenSince = 0, castUntil = 0, introSeen = false;
+  var castWork = null, started = false;
   var marketUnavailable = false;
   var voices = new Set(), cache = new Map(), decodedAssets = new Map(), button = document.getElementById("sound");
   var loadingFx = null, fxReady = false, pendingMusic = null;
@@ -98,7 +97,7 @@
     return levels[kind];
   }
   function seaLevel() {
-    return fxOn && !marketOpen && !introBlocks() ? (ducked ? (voided ? .05 : .42) : 1) : 0;
+    return fxOn && !marketOpen && started ? (ducked ? (voided ? .05 : .42) : 1) : 0;
   }
 
   function init() {
@@ -238,7 +237,6 @@
     if (v.source) try { v.source.disconnect(); v.gain.disconnect(); } catch (_) {}
     if (ambient === v.handle) ambient = null;
     if (marketBed === v.handle) marketBed = null;
-    if (openingVoice === v.handle) openingVoice = null;
     if (themeVoice === v) themeVoice = null;
     if (musicOn && !ducked) Promise.resolve().then(ensureTheme);
   }
@@ -434,7 +432,7 @@
   }
 
   function ensureTheme() {
-    if (!musicOn || ducked || introBlocks() || !ctx || !gestured || document.hidden || ctx.state !== "running") return;
+    if (!musicOn || ducked || !started || !ctx || !gestured || document.hidden || ctx.state !== "running") return;
     var name = tuneName === "market-loop" && (marketUnavailable || !decodedAssets.has("market-loop")) ? "theme" : tuneName;
     if (tuneName === "market-loop" && !marketUnavailable && !decodedAssets.has("market-loop")) {
       if (!cache.has("market-loop")) load("market-loop").then(ensureTheme);
@@ -448,7 +446,7 @@
       if (pendingMusic === name) pendingMusic = null;
       // A failed offline theme prefetch leaves the normal format fallback available.
       if (!asset && name === "theme" && !cache.has(name)) { ensureTheme(); return; }
-      if (!asset || !musicOn || ducked || document.hidden || ctx.state !== "running" || name !== (tuneName === "market-loop" && !decodedAssets.has("market-loop") ? "theme" : tuneName) || introBlocks()) return;
+      if (!asset || !musicOn || ducked || document.hidden || ctx.state !== "running" || name !== (tuneName === "market-loop" && !decodedAssets.has("market-loop") ? "theme" : tuneName) || !started) return;
       if (themeVoice && themeVoice.name === name && themeVoice.stopAt == null) return;
       var prior = themeVoice, crossing = prior && prior.stopAt == null && prior.name !== name;
       var fading = Array.from(voices).filter(function (v) { return isTune(v.name) && v !== prior; });
@@ -489,7 +487,7 @@
 
   function enjoy() {
     if (!ctx || !gestured || !anyOn() || ctx.state !== "running" || document.hidden) return;
-    if (introBlocks()) { if (introPhase === "film") syncOpening(); return; }
+    if (!started) return;
     ensureTheme();
     if (fxOn) {
       if (marketOpen) warmMarket();
@@ -529,12 +527,11 @@
     if (ctx && fxOn!==oldFx) {
       if (!fxOn) {
         Array.from(voices).forEach(function (v) { if (!isTune(v.name)) stop(v,false); });
-        ambient=null; marketBed=null; openingVoice=null;
+        ambient=null; marketBed=null;
         ramp(seaGain.gain,0,.04,false);
       } else {
         ramp(seaGain.gain,seaLevel(),.10,true);
         if (marketOpen) warmMarket();
-        if (introPhase === "loading" || introPhase === "waiting") prepareOpening();
       }
     }
     if (ctx && musicOn!==oldMusic) {
@@ -549,7 +546,8 @@
   // The main song is fetched and decoded before the first tap, so that tap is answered with music at once.
   function prepareTheme() {
     var Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-    if (!musicOn || !Offline || cache.has("theme")) return;
+    if (!musicOn || !Offline) return Promise.resolve();
+    if (cache.has("theme")) return cache.get("theme");
     var ext = supportsOgg ? "ogg" : "mp3";
     var req = fetch(new URL("theme." + ext + edition, root).href).then(function (r) {
       if (!r.ok) throw new Error("Unavailable");
@@ -565,10 +563,11 @@
       return null;
     });
     cache.set("theme", req);
+    return req;
   }
 
   // Browsers keep a page silent until its first tap. Some lift that rule, for example after a tap on the page before.
-  // The intro gate keeps the theme silent even when the browser has already allowed playback.
+  // Nothing sounds before the loading screen is left, even when the browser already allows it.
   function startUnasked() {
     if (gestured || !anyOn() || document.hidden) return;
     var probe;
@@ -590,112 +589,34 @@
   function visibility() {
     if (!ctx || !gestured) return;
     if (document.hidden) {
-      hiddenSince = performance.now();
       Array.from(voices).forEach(function (v) { if (v.name === "pencil") stop(v,false); });
       clearTimeout(retry);
       try { Promise.resolve(ctx.suspend()).catch(function () {}); } catch (_) {}
     } else if (anyOn()) {
-      if (hiddenSince) { introWall += performance.now()-hiddenSince; hiddenSince = 0; introFrame=0; }
       if (tuneName === "bait-loop" && window.AnBait && !AnBait.isOpen()) tune("home");
       wake(true);
     }
   }
 
-  function introBlocks() { return introPhase !== "done"; }
-
-  function prepareOpening() {
-    if (!fxOn || openingWork || !Ctx) return;
+  // The splash of the first click is decoded ahead, like the main song.
+  function prepareCast() {
     var Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-    if (!Offline) return;
-    // Decode the opening without unlocking the live device. No other file starts until it finishes.
-    var offline = new Offline(2, 1, 44100);
-    function prefetch(name) {
-      if (!fxOn) return Promise.resolve(null);
-      return fetch(new URL(name+".mp3"+edition,root).href).then(function (r) {
-        if (!r.ok) return null;
-        return r.arrayBuffer().then(function (data) { return offline.decodeAudioData(data); });
-      }).then(function (b) {
-        if (!b) return null;
-        var asset={buffer:b,ext:"mp3"};
-        decodedAssets.set(name,asset); cache.set(name,Promise.resolve(asset));
-        return asset;
-      }).catch(function () { return null; });
-    }
-    openingWork=prefetch("opening").then(function (a) {
-      openingReady=a;
-      return prefetch("opening-cast");
-    }).then(function (a) { castReady=a; }).catch(function () {});
-    return openingWork;
+    if (!fxOn || !Offline) return Promise.resolve();
+    if (castWork) return castWork;
+    castWork = fetch(new URL("opening-cast.mp3" + edition, root).href).then(function (r) {
+      if (!r.ok) throw new Error("Unavailable");
+      return r.arrayBuffer();
+    }).then(function (data) {
+      return new Promise(function (yes, no) { new Offline(2, 1, 44100).decodeAudioData(data, yes, no); });
+    }).then(function (buffer) { decodedAssets.set("opening-cast", { buffer: buffer, ext: "mp3" }); }).catch(function () {});
+    return castWork;
   }
 
-  function introPosition() {
-    var elapsed=(performance.now()-introWall)/1000;
-    return Math.max(0,Math.min(11.25,introAt+Math.max(0,Math.min(elapsed,11.25))));
-  }
-
-  function stopOpening(seconds) {
-    if (openingVoice) openingVoice.stop(seconds);
-    openingVoice=null;
-  }
-
-  function syncOpening(at) {
-    if (!introAllowed || !openingReady || !gestured || !fxOn || !ctx || ctx.state!=="running" ||
-        document.hidden || introPhase!=="film") return;
-    // The file starts with 150 ms of silence. Start its audible part on the real first picture.
-    if (introAt===0) return;
-    var pos=typeof at==="number" ? at : introPosition();
-    var v=Array.from(voices).find(function (x) { return x.handle===openingVoice && !x.stopped; });
-    if (v && Math.abs(v.offset+ctx.currentTime-v.when-pos)<=.036) return;
-    if (v) stopOpening(.025);
-    openingVoice=play("opening",1,{offset:pos,fade:v?.008:pos<.18?.003:.060});
-  }
-
-  function introCue(event) {
-    var x=event.detail||{}, at=Number(x.at)||0;
-    if (x.cue==="start") {
-      stopOpening(.12);
-      introPhase="casting";
-      castUntil=ctx ? ctx.currentTime+.9 : 0;
-      if (castReady && fxOn && gestured) play("opening-cast",.9);
-      return;
-    }
-    if (introPhase==="film") {
-      introAt=at;introWall=performance.now();
-      syncOpening(at);
-    }
-  }
-
-  function watchIntro(now) {
-    var state=window.AnIntro && AnIntro.debug && AnIntro.debug();
-    var phase=state && state.phase();
-    if (phase) introSeen=true;
-    if (phase==="loading" && introPhase==="waiting") { introPhase="loading"; prepareOpening(); }
-    if (phase==="film" && introPhase!=="film") {
-      introPhase="film";introAllowed=!!openingReady;introAt=0;introWall=performance.now();introFrame=now;
-      syncOpening(0);
-    }
-    if (phase==="title" && introPhase!=="title") {
-      // Only the natural finish leaves the cinematic tail running.
-      if (introPhase!=="film" || introAt<9.8 || introPosition()<11.17) stopOpening(.12);
-      introPhase="title";
-    }
-    if (!phase && (introSeen || document.readyState!=="loading")) {
-      if (introPhase!=="casting" || !ctx || ctx.currentTime>=castUntil || !anyOn()) {
-        if (introPhase!=="done") { introPhase="done"; enjoy(); }
-        return;
-      }
-    }
-    if (introPhase==="film" && !document.hidden) {
-      // Intro limits each visible animation step to 50 ms. Match that clock after a stalled frame.
-      var gap=now-introFrame;
-      if (introFrame && gap>65 && performance.now()-introWall>gap*.75) {
-        introWall+=gap-50;
-        syncOpening();
-      }
-      if (!openingVoice && gestured) syncOpening();
-      introFrame=now;
-    }
-    requestAnimationFrame(watchIntro);
+  // Leaving the loading screen plays the splash. The song comes in under its tail.
+  function loadCue(event) {
+    if (event.detail.phase !== "start") return;
+    var splash = play("opening-cast",.9);
+    setTimeout(function () { started = true; enjoy(); }, splash ? 550 : 0);
   }
 
   function bedTarget() {
@@ -790,25 +711,20 @@
     play(x.cleared?"pos-clear":x.kind==="debt"?"pos-pay":"pos-exchange",.95);
   }
 
-  window.addEventListener("anintro",introCue);
+  window.addEventListener("anload",loadCue);
   window.addEventListener("anmarket",marketCue);
   document.addEventListener("anexchange",exchangeCue);
   document.addEventListener("DOMContentLoaded",function () {
-    if (window.AnIntro && AnIntro.isOpen()) {
-      // Fetch and decode the film first, then its cast; only then warm the theme.
-      prepareOpening();
-      if (openingWork) openingWork.then(prepareTheme);
-      else prepareTheme();
-      requestAnimationFrame(watchIntro);
-    } else {
-      introPhase="done";
-      prepareTheme();
-      enjoy();
-    }
+    if (window.AnLoad && AnLoad.isOpen()) return;
+    started = true;
+    prepareTheme();
+    enjoy();
   });
 
   window.AnSound = {
     play: play,
+    // What the loading screen waits for: the main song and the first splash.
+    ready: function () { return [prepareTheme(), prepareCast()]; },
     warm: warm,
     tune: tune,
     fx: function (value) {

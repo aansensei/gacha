@@ -559,7 +559,7 @@
 
   // A drop of water wherever something is touched: two rings, three triangles, and spray on the tanks.
   function drop(e) {
-    if (calm.matches || !e.target.closest || e.target.closest(".bait-field, .share-save-view, #intro")) return; var on = e.target.closest(".tank"), host = e.target.closest("dialog") || document.body, box = document.createElement("div"), i, s = "<i></i><i></i>";
+    if (calm.matches || !e.target.closest || e.target.closest(".bait-field, .share-save-view, #load")) return; var on = e.target.closest(".tank"), host = e.target.closest("dialog") || document.body, box = document.createElement("div"), i, s = "<i></i><i></i>";
     if (host === show && busy && !on) { F.rings.push({ t: 0.55, c: "#fff", y: e.clientY / vh, x: e.clientX / vw }); return; }
     for (i = 0; i < 3; i++) s += '<b style="--a:' + (i * 120 + Math.random() * 90) + 'deg;--s:' + (0.7 + Math.random() * 0.7) + '"></b>';
     if (on) for (i = 0; i < 9; i++) s += '<u style="--x:' + ((i - 4) * 13 + Math.random() * 14).toFixed(0) + "px;--y:" + (-42 - Math.random() * 56).toFixed(0) + "px;--s:" + (0.6 + Math.random()).toFixed(2) + '"></u>';
@@ -612,7 +612,7 @@
     lastHaul = null;
     if (window.AnShare && AnShare.reset) AnShare.reset();
     if (window.AnMarket && AnMarket.reset) AnMarket.reset();
-    try { localStorage.removeItem(KEY); localStorage.removeItem("an_gacha_name"); localStorage.removeItem("an_intro_at"); } catch (e) { /* nothing was saved */ }
+    try { localStorage.removeItem(KEY); localStorage.removeItem("an_gacha_name"); } catch (e) { /* nothing was saved */ }
     setTimeout(function () { location.reload(); }, calm.matches ? 320 : 800);
   });
   ["rates", "wipe", "short"].forEach(function (id) {
@@ -760,24 +760,15 @@
     document.body.style.setProperty("--ey", (my * 8).toFixed(1));
   }, { passive: true });
 
-  // Opening film and title screen powered by js/intro.js. They play at most once every 15 minutes, and again after a reset.
-  var INTRO_REST = 15 * 60 * 1000;
-  function runIntro() {
-    if (!window.AnIntro || !AnIntro.start) return;
-    try {
-      var since = Date.now() - Number(localStorage.getItem("an_intro_at"));
-      if (since >= 0 && since < INTRO_REST) return;
-      localStorage.setItem("an_intro_at", String(Date.now()));
-    } catch (e) { /* without storage the opening plays on every visit */ }
-    AnIntro.start({
-      W: W,
-      calm: calm,
-      onDone: function () {
-        var b = document.querySelector('[data-pull="1"]');
-        if (b) b.focus({ preventScroll: true });
-      }
-    });
+  // The loading screen of js/load.js waits for the lettering, the picture on the first screen and the main song.
+  function load() {
+    if (!window.AnLoad) return;
+    var fonts = document.fonts, hero = $("heroArt").querySelector("img");
+    var tasks = fonts ? [fonts.load('italic 800 40px "Barlow Condensed"'), fonts.load('800 16px "M PLUS 1p"'), fonts.load('900 40px "M PLUS 1p"', "魚、昇天。")] : [];
+    if (hero) tasks.push(hero.decode ? hero.decode() : null);
+    if (window.AnSound) tasks = tasks.concat(AnSound.ready());
+    AnLoad.start({ tasks: tasks, calm: calm, onDone: function (byKey) { var b = document.querySelector('[data-pull="1"]'); if (b && byKey) b.focus({ preventScroll: true }); } });
   }
 
-  $("heroArt").innerHTML = rings("rings-6") + '<div class="hero-fish">' + art(POOL[0]) + "</div>"; stage.tabIndex = -1; paint(); document.body.classList.add("ready"); runIntro();
+  $("heroArt").innerHTML = rings("rings-6") + '<div class="hero-fish">' + art(POOL[0]) + "</div>"; stage.tabIndex = -1; paint(); document.body.classList.add("ready"); load();
 })();

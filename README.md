@@ -62,7 +62,6 @@ While you wait, this is what the sea is made of:
 
 - **1,000 cards.** 800 fish drawn by code from 40 species, 179 pieces of junk and jokes, 19 characters, one job application and one energy drink.
 - **Wisdom from the Deep.** Every card comes with one real tip about data science or programming. The characters have their own.
-- **An opening film,** because fishing for a sock deserves one.
 - **A sea in one shader.** Sky, clouds, waves and the deep are a single WebGL fragment shader. Everything above it is canvas, SVG and CSS.
 - **An album** with filters, search, sorting and full art. It only draws the cards on the screen.
 - **A bank of free diamonds.** It approves everybody.
@@ -100,7 +99,7 @@ It is a plain static site. `python tools/live.py` serves it and prints the addre
 | Path | What it does |
 | --- | --- |
 | `js/gacha.js` | The odds, the sea, the pull and its scenes |
-| `js/intro.js` | The opening film and the title screen |
+| `js/load.js` | The loading screen |
 | `js/fish.js`, `js/junk.js` | The cards and their drawings |
 | `js/tips.js` | The advice that comes with every card |
 | `js/bank.js` | The bank, the album and the card view |

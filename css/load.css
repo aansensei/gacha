@@ -1,0 +1,92 @@
+body.load-on .bar,
+body.load-on .banner,
+body.load-on .own { visibility: hidden; }
+
+.load {
+  --ink: #16325c;
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 14px;
+  overflow: hidden;
+  padding: 0 24px;
+  color: #fff;
+  background: #061a38;
+  font-family: "M PLUS 1p", system-ui, sans-serif;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.load[hidden] { display: none; }
+
+/* The line comes down from the top edge and ends in the bobber. */
+.load-line { position: relative; width: 240px; height: 96px; }
+.load-bob { position: absolute; left: 50%; top: 0; width: 96px; height: 96px; margin-left: -48px; transform-origin: 50% -50vh; animation: load-bob 2.6s ease-in-out infinite; }
+.load-bob::before { content: ""; position: absolute; left: 50%; bottom: 66px; width: 4px; height: 120vh; margin-left: -2px; background: #fff; }
+.load-bob svg { position: relative; display: block; width: 100%; height: 100%; }
+.load-ring {
+  position: absolute;
+  left: 50%;
+  top: 58px;
+  width: 210px;
+  height: 46px;
+  margin: -23px 0 0 -105px;
+  border: 3px solid #59cdff;
+  border-radius: 50%;
+  opacity: 0;
+  animation: load-ring 2.6s ease-out infinite;
+}
+.load-ring + .load-ring { animation-delay: 1.3s; }
+
+.load-count { margin: 6px 0 0; font: italic 800 clamp(64px, 13vw, 104px)/0.9 "Barlow Condensed", system-ui, sans-serif; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.load-count b { font-weight: inherit; }
+.load-bar { width: min(360px, 74vw); height: 12px; overflow: hidden; background: #173a69; clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%); }
+.load-bar i { display: block; height: 100%; background: #59cdff; transform: scaleX(0); transform-origin: 0 50%; }
+.load-foot { display: grid; place-items: center; min-height: 64px; }
+.load-text { margin: 0; font-size: 16px; font-weight: 800; color: #b9e6ff; }
+.load-go {
+  min-height: 56px;
+  padding: 6px 34px 9px;
+  border: 0;
+  background: #ffd83d;
+  color: var(--ink);
+  font: italic 800 clamp(25px, 6.4vw, 34px)/1 "Barlow Condensed", system-ui, sans-serif;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+  animation: load-call 1.5s ease-in-out infinite;
+}
+.load-go[hidden], .load-text[hidden] { display: none; }
+.load-go:focus { outline: none; }
+.load.is-ready .load-bob { animation: load-bite 1.5s ease-in-out infinite; }
+
+/* Opening: everything lets go and the sea shows through. */
+.load.is-gone { pointer-events: none; background: transparent; transition: background-color 0.45s ease-out; }
+.load.is-gone > :not(.load-splash) { opacity: 0; transition: opacity 0.2s ease-out; }
+.load-splash {
+  position: absolute;
+  width: 90px;
+  height: 90px;
+  margin: -45px 0 0 -45px;
+  border: 5px solid #fff;
+  border-radius: 50%;
+  opacity: 0;
+  animation: load-splash 0.58s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+@keyframes load-bob { 0%, 100% { transform: translateY(-5px) rotate(-0.7deg); } 50% { transform: translateY(6px) rotate(0.7deg); } }
+@keyframes load-bite { 0%, 55%, 100% { transform: none; } 65% { transform: translateY(20px); } 76% { transform: translateY(-5px); } 86% { transform: translateY(9px); } }
+@keyframes load-ring { 0% { opacity: 0.9; transform: scale(0.25); } 100% { opacity: 0; transform: scale(1); } }
+@keyframes load-call { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+@keyframes load-splash { 0% { opacity: 1; transform: scale(0.2); } 100% { opacity: 0; transform: scale(9); } }
+
+@media (max-height: 460px) {
+  .load { gap: 8px; }
+  .load-count { font-size: 60px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .load, .load *, .load *::before { animation: none !important; transition: none !important; }
+}

@@ -59,7 +59,7 @@ img, svg { display: block; -webkit-user-drag: none; }
 .sound-level::-moz-range-thumb { box-sizing: border-box; width: 26px; height: 26px; border: 3px solid var(--ink); border-radius: 50%; background: linear-gradient(var(--pink) 46%, var(--ink) 46% 56%, #fff 56%); transform: rotate(-12deg); }
 .sound-level:active::-webkit-slider-thumb { transform: rotate(14deg) scale(1.12); }
 .sound-level:focus-visible { outline: 3px solid var(--pink); outline-offset: -3px; border-radius: 7px; } .sound-row.muted .sound-level { opacity: .5; }
-/* opening styles live in css/intro.css */
+/* the loading screen has its own file, css/load.css */
 .purse { --face: var(--ink); --side: #0b1c38; padding: 0 0 0 20px; color: #fff; }
 .purse svg { width: 24px; }
 .purses { position: relative; display: flex; gap: inherit; }
