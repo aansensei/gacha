@@ -403,17 +403,14 @@
 .show-top-right .skip {
   position: static;
 }
-.reveal-save {
+.reveal-save,
+.results-save {
   min-height: 44px;
   padding: 0 16px;
   font-size: 15px;
 }
-.results-actions .results-save {
-  min-height: 62px;
-  min-width: 122px;
-  padding: 0 18px;
-  font-size: 16px;
-}
+/* The picture of the haul is offered only while the haul is on screen. */
+.results[hidden] ~ .show-top-right .results-save { display: none; }
 .alb-head-actions,
 .look-top-actions {
   display: flex;
@@ -505,22 +502,15 @@
   .results-actions {
     width: 100%;
     justify-content: center;
-    gap: 8px;
+    gap: 16px;
     padding-top: 8px;
   }
   .results-actions .key {
-    min-height: 54px;
-    min-width: 0;
+    min-height: 58px;
+    min-width: 104px;
     flex: 0 1 auto;
     padding: 0 14px;
     font-size: 14px;
-  }
-  .results-actions .results-save {
-    min-height: 54px;
-    min-width: 0;
-    padding: 0 12px;
-    font-size: 13.5px;
-    white-space: nowrap;
   }
   .results-actions .tank {
     min-width: 138px;
@@ -552,10 +542,15 @@
   .look-close { min-width: 64px; padding: 0 12px; font-size: 13px; }
 }
 
+/* On short phones the title shares its row with the button in the corner. */
+@media (max-width: 520px) and (max-height: 750px) {
+  .results-head { width: 100%; }
+  .results h2 { padding-left: 8px; text-align: left; }
+}
+
 @media (max-width: 390px) {
   .share-kicker { display: none; }
-  .results-actions .key,
-  .results-actions .results-save { padding: 0 10px; font-size: 13px; }
+  .results-actions .key { padding: 0 10px; font-size: 13px; }
   .results-actions .tank { min-width: 126px; padding-left: 42px; }
   .results-actions .tank strong { font-size: 15.5px; }
   .results-actions .cost { font-size: 13.5px; min-width: 62px; }
