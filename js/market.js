@@ -5,7 +5,7 @@
   if (!G) return;
 
   // Prices are in Poseidonia, the money of the market.
-  var BASE_PRICE = { 1: 5, 2: 8, 3: 13, 4: 30, 5: 130, 6: 400 };
+  var BASE_PRICE = { 1: 8, 2: 13, 3: 20, 4: 46, 5: 200, 6: 600 };
   var COIN = '<svg class="mk-coin" viewBox="0 0 24 24" aria-hidden="true"><use href="#pos"/></svg>';
   var TIER_SHARE = { 1: 0.3174, 2: 0.2777, 3: 0.2107, 4: 0.1541, 5: 0.0240, 6: 0.0161 };
   var TICKERS = ["JOKE", "JUNK", "FISH", "CHAR"];
@@ -1081,7 +1081,7 @@
           var w = clamp((b[1] / 1.3) * 100, 5, 100).toFixed(1);
           return '<div class="mk-bench-row' + (b[2] ? " is-you" : "") + '"><span>' + b[0] + '</span><span class="mk-bench-track"><i class="mk-bench-fill" style="width:' + w + '%"></i></span><strong>' + b[1].toFixed(2) + "x</strong></div>";
         }).join("") + "</div>" +
-        '<p class="mk-notice-small">Spare cards are paid in Poseidonia: N 5, HN 8, R 13, SR 30, SSR 130, UR 400, times the price of the day. One copy of every card always stays in your album. One fish species a day is Wanted at x1.25 (still capped at x2.00).</p>' +
+        '<p class="mk-notice-small">Spare cards are paid in Poseidonia: ' + [1, 2, 3, 4, 5, 6].map(function (r) { return G.tier[r] + " " + BASE_PRICE[r]; }).join(", ") + ', times the price of the day. One copy of every card always stays in your album. One fish species a day is Wanted at x1.25 (still capped at x2.00).</p>' +
         '<p class="mk-notice-small" style="margin-top:6px;">One Poseidonia is worth 2.00 to 3.00 diamonds, and the rate is new every day. It pays your debt at the bank or becomes diamonds, both at the same rate.</p>' +
         '<p class="mk-notice-small" style="margin-top:6px;">Ask for more works once per round (never on buyer 10): 50% chance of +15% and immediate sale, 50% chance they leave insulted. Lifetime sales: ' + G.num(m.sold || 0) + " cards for " + G.num(m.earned || 0) + " Poseidonia.</p>" +
       "</div>";
