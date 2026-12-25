@@ -70,7 +70,7 @@ While you wait, this is what the sea is made of:
 - **Poseidonia**, the money of the market. It pays your debt at the bank or becomes diamonds, at a rate that is new every day. The counter tells you the probability that waiting is a mistake.
 - **Your economy**, in the office of the market: a balance sheet of diamonds, fish money and debt, and the Gini coefficient of your duplicates. Selling everything still loses money, as it should.
 - **Pictures to keep.** Any card, a haul of ten or your Fishing Licence with its 15 achievements can be saved or shared. They are drawn in your browser and nothing is uploaded.
-- **Sound made by code.** Every effect comes out of `tools/make_sounds.py`. Effects and music have their own switches, and both start with the first tap.
+- **Sound made by code.** Every effect comes out of `tools/make_sounds.py`. Effects and music have their own switches, and both start with the first tap. The main screen and Fishnance each have their own song.
 - **No framework, no build step, no tracking.** Your cards and diamonds stay in your own browser.
 
 <img src="images/readme/parade.svg" width="900" alt="Fourteen fish from the game swim by: soggy, discounted, sleepy, burnt, invisible, overworked and one that is statistically significant.">
@@ -115,4 +115,4 @@ It is a plain static site. `python tools/live.py` serves it and prints the addre
 
 </details>
 
-No real money, no fish and no statistical significance were harmed. [MIT](LICENSE)
+No real money, no fish and no statistical significance were harmed. [MIT](LICENSE) The two songs, `audio/theme.*` and `audio/market-loop.*`, are not covered by it.

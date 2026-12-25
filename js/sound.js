@@ -13,14 +13,14 @@
     "frame", "print", "seal", "shutter", "send", "badge"
   ];
   var stars = ["star-gradient-descent", "star-cold-start", "star-fish-ascended", "star-ground-truth"];
-  var loopLength = { sea: 24, reel: 2, theme: 48, pencil: 2.4, "bait-loop": 16 };
+  var loopLength = { sea: 24, reel: 2, theme: 63.16, pencil: 2.4, "bait-loop": 16, "market-loop": 88.71 };
   var root = new URL("../audio/", document.currentScript.src);
   var keyFx = "an_gacha_sound", keyMusic = "an_gacha_music";
   var fxOn = true, musicOn = true, gestured = false, ducked = false, voided = false, depth = 0;
   var ctx, master, filter, seaGain, musicGain, limiter, ambient = null;
   var voices = new Set(), cache = new Map(), decodedAssets = new Map(), button = document.getElementById("sound");
   var loadingFx = null, fxReady = false, pendingMusic = null;
-  var themeVoice = null, tuneName = "theme", musicOffsets = { theme: 0, "bait-loop": 0 };
+  var themeVoice = null, tuneName = "theme", musicOffsets = { theme: 0, "bait-loop": 0, "market-loop": 0 };
   var musicResumeAt = 0, musicFadeSeconds = 1.5, themeVolume = .48, musicAssets = null;
   var warmNames = new Set(), warmTasks = new Map();
   var retry = 0, waking = false, parking = 0, supportsOgg = false;
@@ -134,7 +134,7 @@
     });
   }
 
-  function isTune(name) { return name === "theme" || name === "bait-loop"; }
+  function isTune(name) { return name === "theme" || name === "bait-loop" || name === "market-loop"; }
   function wanted(name) { return isTune(name) ? musicOn : fxOn; }
   function load(name) {
     if (cache.has(name)) return cache.get(name);
@@ -266,7 +266,7 @@
     try {
       if (isTune(name)) {
         if (!musicOn || !gestured) return null;
-        tune(name === "bait-loop" ? "bait" : "home");
+        tune(name === "bait-loop" ? "bait" : name === "market-loop" ? "market" : "home");
         ensureTheme();
         return themeVoice && themeVoice.name === name ? themeVoice.handle : null;
       }
@@ -403,7 +403,11 @@
       fading.forEach(function (v) { stopMusic(v, .035); });
       if (!reserve(name)) return;
       var source = ctx.createBufferSource(), gain = ctx.createGain();
-      var bounds = loopBounds(asset,name), now = ctx.currentTime, when = Math.max(now,musicResumeAt);
+      var bounds = loopBounds(asset,name), now = ctx.currentTime;
+      // Songs never sound together: the one before fades out first and keeps its place for its return.
+      if (crossing) stopMusic(prior,.3);
+      var quiet = Array.from(voices).reduce(function (t, x) { return isTune(x.name) && x.stopAt ? Math.max(t,x.stopAt) : t; }, now);
+      var when = Math.max(quiet,musicResumeAt);
       source.buffer = asset.buffer; source.loop = true;
       source.loopStart = bounds.start; source.loopEnd = bounds.end;
       gain.gain.value = 0; source.connect(gain); gain.connect(musicGain);
@@ -413,15 +417,22 @@
       themeVoice = v; voices.add(v);
       source.onended = function () { dispose(v); };
       gain.gain.setValueAtTime(0,now); gain.gain.setValueAtTime(0,when);
-      gain.gain.linearRampToValueAtTime(name === "theme" ? themeVolume : .40, when + (crossing ? .6 : musicFadeSeconds));
+      gain.gain.linearRampToValueAtTime(name === "bait-loop" ? .40 : themeVolume, when + (crossing ? .5 : musicFadeSeconds));
       source.start(when,bounds.start+offset);
-      if (crossing) stopMusic(prior,.6);
       preloadMusic();
     }).catch(function () { if (pendingMusic === name) pendingMusic = null; });
   }
 
+  // The fair has its own song. The main theme returns when Fishnance closes.
+  window.addEventListener("anmarket", function (e) {
+    if (e.detail && e.detail.cue === "open") tune("market");
+  });
+  document.addEventListener("close", function (e) {
+    if (e.target.id === "market" && tuneName === "market-loop") tune("home");
+  }, true);
+
   function tune(value) {
-    var next = value === "bait" ? "bait-loop" : "theme";
+    var next = value === "bait" ? "bait-loop" : value === "market" ? "market-loop" : "theme";
     if (tuneName === next) return;
     tuneName = next;
     if (next === "bait-loop") musicOffsets[next] = 0;
