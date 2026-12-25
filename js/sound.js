@@ -15,13 +15,15 @@
   var stars = ["star-gradient-descent", "star-cold-start", "star-fish-ascended", "star-ground-truth"];
   var loopLength = { sea: 24, reel: 2, theme: 63.16, pencil: 2.4, "bait-loop": 16, "market-loop": 88.71 };
   var root = new URL("../audio/", document.currentScript.src);
+  // Raise this number whenever a sound is replaced under its old name, or browsers keep playing the copy they saved.
+  var edition = "?v=2";
   var keyFx = "an_gacha_sound", keyMusic = "an_gacha_music";
   var fxOn = true, musicOn = true, gestured = false, ducked = false, voided = false, depth = 0;
   var ctx, master, filter, seaGain, musicGain, limiter, ambient = null;
   var voices = new Set(), cache = new Map(), decodedAssets = new Map(), button = document.getElementById("sound");
   var loadingFx = null, fxReady = false, pendingMusic = null;
   var themeVoice = null, tuneName = "theme", musicOffsets = { theme: 0, "bait-loop": 0, "market-loop": 0 };
-  var musicResumeAt = 0, musicFadeSeconds = 1.5, themeVolume = .48, musicAssets = null;
+  var musicResumeAt = 0, musicFadeSeconds = .4, themeVolume = .48, musicAssets = null;
   var warmNames = new Set(), warmTasks = new Map();
   var retry = 0, waking = false, parking = 0, supportsOgg = false;
   var lastHover = -Infinity, lastCount = -Infinity, filterIdx = 0;
@@ -145,7 +147,7 @@
       if (!wanted(name) || document.hidden) { cancelled = true; return Promise.resolve(null); }
       if (i === formats.length) return Promise.resolve(null);
       var ext = formats[i];
-      return fetch(new URL(name + "." + ext, root).href).then(function (r) {
+      return fetch(new URL(name + "." + ext + edition, root).href).then(function (r) {
         if (!r.ok) throw new Error("Unavailable");
         return r.arrayBuffer();
       }).then(decode).then(function (buffer) {
@@ -388,7 +390,6 @@
 
   function ensureTheme() {
     if (!musicOn || ducked || !ctx || !gestured || document.hidden || ctx.state !== "running") return;
-    if (fxOn && !fxReady) { preloadFx(); return; }
     var name = tuneName;
     if (themeVoice && themeVoice.name === name && themeVoice.stopAt == null) { preloadMusic(); return; }
     if (pendingMusic === name) return;
@@ -396,7 +397,7 @@
     var ready = name === "theme" ? load(name) : load("theme").then(function () { return load(name); });
     ready.then(function (asset) {
       if (pendingMusic === name) pendingMusic = null;
-      if (!asset || !musicOn || ducked || document.hidden || ctx.state !== "running" || name !== tuneName || (fxOn && !fxReady)) return;
+      if (!asset || !musicOn || ducked || document.hidden || ctx.state !== "running" || name !== tuneName) return;
       if (themeVoice && themeVoice.name === name && themeVoice.stopAt == null) return;
       var prior = themeVoice, crossing = prior && prior.stopAt == null && prior.name !== name;
       var fading = Array.from(voices).filter(function (v) { return isTune(v.name) && v !== prior; });
@@ -419,7 +420,7 @@
       gain.gain.setValueAtTime(0,now); gain.gain.setValueAtTime(0,when);
       gain.gain.linearRampToValueAtTime(name === "bait-loop" ? .40 : themeVolume, when + (crossing ? .5 : musicFadeSeconds));
       source.start(when,bounds.start+offset);
-      preloadMusic();
+      if (!fxOn || fxReady) preloadMusic();
     }).catch(function () { if (pendingMusic === name) pendingMusic = null; });
   }
 
@@ -495,6 +496,39 @@
     if (fxOn!==oldFx || musicOn!==oldMusic) notify();
   }
 
+  // The main song is fetched and decoded before the first tap, so that tap is answered with music at once.
+  function prepareTheme() {
+    var Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (!musicOn || !Offline || cache.has("theme")) return;
+    var ext = supportsOgg ? "ogg" : "mp3";
+    var req = fetch(new URL("theme." + ext + edition, root).href).then(function (r) {
+      if (!r.ok) throw new Error("Unavailable");
+      return r.arrayBuffer();
+    }).then(function (data) {
+      return new Promise(function (yes, no) { new Offline(2, 1, 44100).decodeAudioData(data, yes, no); });
+    }).then(function (buffer) {
+      var asset = { buffer: buffer, ext: ext };
+      decodedAssets.set("theme", asset);
+      return asset;
+    }).catch(function () {
+      if (cache.get("theme") === req) cache.delete("theme");
+      return null;
+    });
+    cache.set("theme", req);
+  }
+
+  // Browsers keep a page silent until its first tap. Some lift that rule, for example after a tap on the page before.
+  function startUnasked() {
+    if (gestured || !anyOn() || document.hidden || document.body.classList.contains("intro-on")) return;
+    var probe;
+    try { probe = new Ctx(); } catch (_) { return; }
+    setTimeout(function () {
+      var free = probe.state === "running";
+      try { probe.close(); } catch (_) {}
+      if (free && !gestured) { gestured = true; activate(); }
+    }, 120);
+  }
+
   function gesture(event) {
     if (!event.isTrusted) return;
     gestured=true;
@@ -560,6 +594,8 @@
   document.addEventListener("touchend",gesture,true);
   document.addEventListener("keydown",gesture,true);
   document.addEventListener("click",gesture,true);
+  prepareTheme();
+  if (document.readyState === "complete") startUnasked(); else window.addEventListener("load",startUnasked);
   document.addEventListener("visibilitychange",visibility);
   window.addEventListener("pageshow",wake);
   window.addEventListener("focus",wake);
