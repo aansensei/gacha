@@ -18,12 +18,14 @@
   // Raise this number whenever a sound is replaced under its old name, or browsers keep playing the copy they saved.
   var edition = "?v=2";
   var keyFx = "an_gacha_sound", keyMusic = "an_gacha_music";
+  // The sliders run from 0 to 100. 80 is the level the sounds were mixed at, 100 is about 4 dB above it.
+  var levels = { fx: 80, music: 80 };
   var fxOn = true, musicOn = true, gestured = false, ducked = false, voided = false, depth = 0;
-  var ctx, master, filter, seaGain, musicGain, limiter, ambient = null;
+  var ctx, master, fxGain, filter, seaGain, musicGain, limiter, ambient = null;
   var voices = new Set(), cache = new Map(), decodedAssets = new Map(), button = document.getElementById("sound");
   var loadingFx = null, fxReady = false, pendingMusic = null;
   var themeVoice = null, tuneName = "theme", musicOffsets = { theme: 0, "bait-loop": 0, "market-loop": 0 };
-  var musicResumeAt = 0, musicFadeSeconds = .4, themeVolume = .48, musicAssets = null;
+  var musicResumeAt = 0, musicFadeSeconds = .4, themeVolume = .66, musicAssets = null;
   var warmNames = new Set(), warmTasks = new Map();
   var retry = 0, waking = false, parking = 0, supportsOgg = false;
   var lastHover = -Infinity, lastCount = -Infinity, filterIdx = 0;
@@ -34,6 +36,10 @@
 
   try {
     var savedFx = localStorage.getItem(keyFx), savedMusic = localStorage.getItem(keyMusic);
+    [["fx", keyFx], ["music", keyMusic]].forEach(function (k) {
+      var kept = localStorage.getItem(k[1] + "_level");
+      if (kept !== null && kept !== "" && isFinite(kept)) levels[k[0]] = Math.max(0, Math.min(100, Math.round(Number(kept))));
+    });
     fxOn = savedFx !== "off";
     musicOn = savedMusic == null ? fxOn : savedMusic === "on";
   } catch (_) {}
@@ -70,6 +76,17 @@
     else param.linearRampToValueAtTime(value, now + seconds);
   }
 
+  // Squaring the slider makes equal steps sound equally far apart.
+  function loudness(kind) { return Math.pow(levels[kind] / 80, 2); }
+  function level(kind, value) {
+    if (!(kind in levels)) return 0;
+    if (arguments.length > 1 && isFinite(value)) {
+      levels[kind] = Math.max(0, Math.min(100, Math.round(Number(value))));
+      try { localStorage.setItem(kind === "fx" ? keyFx + "_level" : keyMusic + "_level", String(levels[kind])); } catch (_) {}
+      if (ctx) (kind === "fx" ? fxGain : musicGain).gain.setTargetAtTime(loudness(kind), ctx.currentTime, .03);
+    }
+    return levels[kind];
+  }
   function seaLevel() {
     return fxOn ? (ducked ? (voided ? .05 : .42) : 1) : 0;
   }
@@ -80,23 +97,26 @@
     try {
       ctx = new Ctx();
       master = ctx.createGain();
+      fxGain = ctx.createGain();
       filter = ctx.createBiquadFilter();
       seaGain = ctx.createGain();
       musicGain = ctx.createGain();
       limiter = ctx.createDynamicsCompressor();
       master.gain.value = .88;
       seaGain.gain.value = 0;
-      musicGain.gain.value = 1;
+      fxGain.gain.value = loudness("fx");
+      musicGain.gain.value = loudness("music");
       filter.type = "lowpass";
       filter.Q.value = .12;
       filter.frequency.value = 20000 * Math.pow(700 / 20000, depth);
       limiter.threshold.value = -2.5;
       limiter.knee.value = 10;
-      limiter.ratio.value = 2;
+      limiter.ratio.value = 12;
       limiter.attack.value = .004;
       limiter.release.value = .20;
       seaGain.connect(filter);
-      filter.connect(master);
+      filter.connect(fxGain);
+      fxGain.connect(master);
       musicGain.connect(master);
       master.connect(limiter);
       limiter.connect(ctx.destination);
@@ -418,7 +438,7 @@
       themeVoice = v; voices.add(v);
       source.onended = function () { dispose(v); };
       gain.gain.setValueAtTime(0,now); gain.gain.setValueAtTime(0,when);
-      gain.gain.linearRampToValueAtTime(name === "bait-loop" ? .40 : themeVolume, when + (crossing ? .5 : musicFadeSeconds));
+      gain.gain.linearRampToValueAtTime(name === "bait-loop" ? .52 : themeVolume, when + (crossing ? .5 : musicFadeSeconds));
       source.start(when,bounds.start+offset);
       if (!fxOn || fxReady) preloadMusic();
     }).catch(function () { if (pendingMusic === name) pendingMusic = null; });
@@ -556,6 +576,7 @@
       if (arguments.length) setPreferences(value,musicOn);
       return fxOn;
     },
+    level: level,
     music: function (value) {
       if (arguments.length) setPreferences(fxOn,value);
       return musicOn;

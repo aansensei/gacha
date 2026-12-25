@@ -654,6 +654,7 @@
   });
 
   // Sound menu panel activates only when AnSound exposes fx and music switches.
+  var levelInputs = { fx: $("levelFx"), music: $("levelMusic") };
   var soundBtn = $("sound"), soundMenu = $("soundMenu"), soundFx = $("soundFx"), soundMusic = $("soundMusic");
   function syncSoundMenu() {
     if (!window.AnSound || typeof AnSound.fx !== "function" || typeof AnSound.music !== "function") return;
@@ -662,6 +663,12 @@
     soundMusic.setAttribute("aria-checked", muOn ? "true" : "false");
     soundBtn.textContent = fxOn && muOn ? "Sound on" : fxOn ? "Effects only" : muOn ? "Music only" : "Sound off";
     soundBtn.setAttribute("aria-pressed", fxOn || muOn ? "true" : "false");
+    if (typeof AnSound.level === "function") ["fx", "music"].forEach(function (kind) {
+      var input = levelInputs[kind], value = AnSound.level(kind);
+      input.value = value; input.style.setProperty("--v", value / 100); input.setAttribute("aria-valuetext", value + " percent");
+      input.parentNode.classList.toggle("muted", kind === "fx" ? !fxOn : !muOn);
+      $(input.id + "Value").textContent = value;
+    });
   }
   function closeSoundMenu() {
     if (soundMenu.hidden) return;
@@ -693,6 +700,15 @@
       AnSound.music(!AnSound.music());
       syncSoundMenu();
     });
+    if (typeof AnSound.level === "function") ["fx", "music"].forEach(function (kind) {
+      // Moving a slider up also turns its switch back on. Letting go of the effects slider plays a sample.
+      levelInputs[kind].addEventListener("input", function () {
+        AnSound.level(kind, Number(this.value));
+        if (Number(this.value) > 0 && !AnSound[kind]()) AnSound[kind](true);
+        syncSoundMenu();
+      });
+    });
+    levelInputs.fx.addEventListener("change", function () { play("bite", 0.7); });
     document.addEventListener("click", function (e) {
       if (!soundMenu.hidden && !e.target.closest(".sound-wrap")) closeSoundMenu();
     });
