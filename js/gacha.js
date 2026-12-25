@@ -96,12 +96,19 @@
     }
     return m;
   }
-  var S = { g: 1600, taken: 0, paid: 0, pos: 0, p5: 0, p4: 0, pick: "fish-ascended", sure: false, own: {}, log: [], bust: 0, market: blankMarket() };
+
+  // noise: a number from -1 to 1 for each card, drawn again every time the card comes out. The market turns it into a price.
+  function keepNoise(to, from, id) {
+    var v = from.noise && from.noise[id];
+    if (typeof v === "number" && v >= -1 && v <= 1) to.noise[id] = v;
+  }
+
+  var S = { g: 1600, taken: 0, paid: 0, pos: 0, p5: 0, p4: 0, pick: "fish-ascended", sure: false, own: {}, noise: {}, log: [], bust: 0, market: blankMarket() };
   try {
     var old = JSON.parse(localStorage.getItem(KEY) || "null");
     if (old && typeof old === "object") {
       ["g", "taken", "paid", "pos", "p5", "p4", "bust"].forEach(function (k) { if (isFinite(old[k]) && old[k] >= 0) S[k] = Math.floor(old[k]); });
-      POOL.forEach(function (c) { var n = old.own && old.own[c.id]; if (n > 0) S.own[c.id] = Math.floor(n); });
+      POOL.forEach(function (c) { var n = old.own && old.own[c.id]; if (n > 0) S.own[c.id] = Math.floor(n); keepNoise(S, old, c.id); });
       if (Array.isArray(old.log)) S.log = old.log.slice(0, 20).filter(function (l) { return Array.isArray(l) && isFinite(l[1]); });
       ["bankLoans", "bankSmallIdx", "bankLargeIdx", "bankClerkIdx", "albumNext", "albumLastMax"].forEach(function (k) { if (isFinite(old[k]) && old[k] >= 0) S[k] = Math.floor(old[k]); });
       ["albumView", "albumSeen", "albumMarks"].forEach(function (k) { if (old[k] && typeof old[k] === "object") S[k] = old[k]; });
@@ -412,7 +419,7 @@
     busy = true; S.g -= PRICE * count; var got = [], i, me = ++run;
     for (i = 0; i < count; i++) {
       var prevP5 = S.p5;
-      var id = roll(S, Math.random), c = BY[id], x = Math.random(), one = { c: c, fresh: !S.own[id], as: c.r }; S.own[id] = (S.own[id] || 0) + 1; one.n = S.own[id];
+      var id = roll(S, Math.random), c = BY[id], x = Math.random(), one = { c: c, fresh: !S.own[id], as: c.r }; S.own[id] = (S.own[id] || 0) + 1; S.noise[id] = +(Math.random() * 2 - 1).toFixed(3); one.n = S.own[id];
       if (c.r === 6) { one.urPull = prevP5 + 1; one.missed = S.sure; }
       // Some SSR arrive dressed as SR and some UR as SSR, and turn over on screen. The result is already decided, so the odds stay as written.
       if ((c.r === 5 && x < 0.35) || (c.r === 6 && x < 0.4)) one.as = c.r - 1; got.push(one);
@@ -661,7 +668,7 @@
     $("wipe").close();
     play("bankrupt", 0.9);
     document.body.classList.add("is-sinking");
-    S = { g: 1600, taken: 0, paid: 0, pos: 0, p5: 0, p4: 0, pick: "fish-ascended", sure: false, own: {}, log: [], bust: 0, market: blankMarket() };
+    S = { g: 1600, taken: 0, paid: 0, pos: 0, p5: 0, p4: 0, pick: "fish-ascended", sure: false, own: {}, noise: {}, log: [], bust: 0, market: blankMarket() };
     lastHaul = null;
     if (window.AnShare && AnShare.reset) AnShare.reset();
     if (window.AnMarket && AnMarket.reset) AnMarket.reset();
@@ -778,9 +785,9 @@
     try {
       var next = JSON.parse(e.newValue || "null");
       if (next && typeof next === "object") {
-        S = { g: 1600, taken: 0, paid: 0, pos: 0, p5: 0, p4: 0, pick: "fish-ascended", sure: false, own: {}, log: [], bust: 0, market: blankMarket() };
+        S = { g: 1600, taken: 0, paid: 0, pos: 0, p5: 0, p4: 0, pick: "fish-ascended", sure: false, own: {}, noise: {}, log: [], bust: 0, market: blankMarket() };
         ["g", "taken", "paid", "pos", "p5", "p4", "bust", "bankLoans", "bankSmallIdx", "bankLargeIdx", "bankClerkIdx", "albumNext", "albumLastMax"].forEach(function (k) { if (isFinite(next[k]) && next[k] >= 0) S[k] = Math.floor(next[k]); });
-        POOL.forEach(function (c) { var n = next.own && next.own[c.id]; if (n > 0) S.own[c.id] = Math.floor(n); });
+        POOL.forEach(function (c) { var n = next.own && next.own[c.id]; if (n > 0) S.own[c.id] = Math.floor(n); keepNoise(S, next, c.id); });
         if (Array.isArray(next.log)) S.log = next.log.slice(0, 20).filter(function (l) { return Array.isArray(l) && isFinite(l[1]); });
         ["albumView", "albumSeen", "albumMarks"].forEach(function (k) { if (next[k] && typeof next[k] === "object") S[k] = next[k]; });
         S.pick = pickOf(next.pick); S.sure = next.sure === true;

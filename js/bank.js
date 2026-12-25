@@ -491,6 +491,7 @@
       pick: G.state.pick,
       sure: false,
       own: {},
+      noise: {},
       log: [["Fresh start. We learned nothing.", 1600]],
       bust: nextBust,
       albumView: keepView,

@@ -204,7 +204,13 @@ check("Today beats tomorrow is calibrated", oddsGap < 0.05, "largest gap " + (od
 check("Gini coefficient", Math.abs(M.gini([4, 4, 4])) < 1e-9 && Math.abs(M.gini([0, 0, 0, 1]) - 0.75) < 1e-9, "0 and 0.75");
 check("Poseidonia rate new every day", rateOut === 0, rateOut + " repeated or out of [2.00, 3.00]");
 check("Poseidonia 80% band (78-86%)", rateHits / 3650 >= 0.78 && rateHits / 3650 <= 0.86, (rateHits / 36.5).toFixed(2) + "%");
-check("Selling never beats pulling", bestReturn < 1, "best day returns " + (bestReturn * 100).toFixed(1) + "%");
+check("Selling never beats pulling", bestReturn * (1 + M.NOISE) < 1, "best day with the best noise returns " + (bestReturn * (1 + M.NOISE) * 100).toFixed(1) + "%");
+{
+  const c = by.get ? by.get("p-value") : Object.fromEntries(by)["p-value"], snap = M.daySnapshot(d0), at = v => { box.AnGacha.state.noise = { [c.id]: v }; return M.unitPrice(c, d0, snap.factors, snap.wanted.idx); };
+  const lo = at(-1), mid = at(0), hi = at(1);
+  check("Noise moves a price both ways", Math.abs(lo / mid - 0.86) < 0.02 && Math.abs(hi / mid - 1.14) < 0.02, lo + ", " + mid + ", " + hi);
+  box.AnGacha.state.noise = {};
+}
 check("Market bounds [0.5, 2.0]", outOfBounds === 0, outOfBounds + " out of range");
 check("Market deterministic prices", notDet === 0, notDet + " mismatches");
 check("Market 80% band (78-82%)", bandRate >= 0.78 && bandRate <= 0.82, (bandRate * 100).toFixed(2) + "%");

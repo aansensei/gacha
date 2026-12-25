@@ -6,6 +6,8 @@
 
   // Prices are in Poseidonia, the money of the market.
   var BASE_PRICE = { 1: 8, 2: 13, 3: 20, 4: 46, 5: 200, 6: 600 };
+  // How far the noise of a card can move its price, up or down.
+  var NOISE = 0.14;
   var COIN = '<svg class="mk-coin" viewBox="0 0 24 24" aria-hidden="true"><use href="#pos"/></svg>';
   var TIER_SHARE = { 1: 0.3174, 2: 0.2777, 3: 0.2107, 4: 0.1541, 5: 0.0240, 6: 0.0161 };
   var TICKERS = ["JOKE", "JUNK", "FISH", "CHAR"];
@@ -333,13 +335,19 @@
     return "FISH";
   }
 
+  // The noise drawn when the card last came out. A card without one gets a steady number from its own name.
+  function noiseOf(c) {
+    var v = G.state.noise && G.state.noise[c.id];
+    return 1 + NOISE * (typeof v === "number" ? v : seededRand(hashSeed("noise:" + c.id))() * 2 - 1);
+  }
+
   function unitPrice(c, day, factors, wantedIdx) {
     var tk = tickerOf(c);
     var f = factors[tk];
     if (tk === "FISH" && typeof c.s === "number" && c.s === wantedIdx) {
       f = Math.min(2, f * 1.25);
     }
-    return Math.max(1, Math.round(BASE_PRICE[c.r] * f));
+    return Math.max(1, Math.round(BASE_PRICE[c.r] * f * noiseOf(c)));
   }
 
   function daySnapshot(day) {
@@ -689,11 +697,11 @@
         ? '<div class="mk-empty"><h4>No spares match</h4><p>Clear your filter or search to pack other cards.</p></div>'
         : '<ul class="mk-inv-list">' + shown.map(function (it) {
             var isChar = it.tk === "CHAR";
-            var labelSuffix = isChar ? " (framed card)" : "";
+            var framed = isChar ? " framed" : "";
             return (
               '<li class="mk-inv-row' + (it.packed > 0 ? " is-packed" : "") + '">' +
                 '<span class="mk-inv-tier" data-r="' + it.c.r + '">' + G.tier[it.c.r] + "</span>" +
-                '<div class="mk-inv-info"><strong>' + it.c.n + '</strong><small>' + it.av + " spare" + (it.av === 1 ? "" : "s") + labelSuffix + "</small></div>" +
+                '<div class="mk-inv-info"><strong>' + it.c.n + '</strong><small>' + it.av + framed + " spare" + (it.av === 1 ? "" : "s") + ", noise " + fmtPct(noiseOf(it.c) - 1) + "</small></div>" +
                 '<span class="mk-inv-price">' + COIN + G.num(it.unit) + "</span>" +
                 '<span class="mk-stepper">' +
                   '<button type="button" class="mk-step-btn" data-step="-1" data-id="' + it.c.id + '" aria-label="Remove one ' + it.c.t.replace(/"/g, "&quot;") + '"' + (it.packed <= 0 ? " disabled" : "") + '>-</button>' +
@@ -1081,7 +1089,7 @@
           var w = clamp((b[1] / 1.3) * 100, 5, 100).toFixed(1);
           return '<div class="mk-bench-row' + (b[2] ? " is-you" : "") + '"><span>' + b[0] + '</span><span class="mk-bench-track"><i class="mk-bench-fill" style="width:' + w + '%"></i></span><strong>' + b[1].toFixed(2) + "x</strong></div>";
         }).join("") + "</div>" +
-        '<p class="mk-notice-small">Spare cards are paid in Poseidonia: ' + [1, 2, 3, 4, 5, 6].map(function (r) { return G.tier[r] + " " + BASE_PRICE[r]; }).join(", ") + ', times the price of the day. One copy of every card always stays in your album. One fish species a day is Wanted at x1.25 (still capped at x2.00).</p>' +
+        '<p class="mk-notice-small">Spare cards are paid in Poseidonia: ' + [1, 2, 3, 4, 5, 6].map(function (r) { return G.tier[r] + " " + BASE_PRICE[r]; }).join(", ") + ', times the price of the day and a little noise: up to ' + Math.round(NOISE * 100) + '% either way, drawn again every time the card comes out. One copy of every card always stays in your album. One fish species a day is Wanted at x1.25 (still capped at x2.00).</p>' +
         '<p class="mk-notice-small" style="margin-top:6px;">One Poseidonia is worth 2.00 to 3.00 diamonds, and the rate is new every day. It pays your debt at the bank or becomes diamonds, both at the same rate.</p>' +
         '<p class="mk-notice-small" style="margin-top:6px;">Ask for more works once per round (never on buyer 10): 50% chance of +15% and immediate sale, 50% chance they leave insulted. Lifetime sales: ' + G.num(m.sold || 0) + " cards for " + G.num(m.earned || 0) + " Poseidonia.</p>" +
       "</div>";
@@ -1261,6 +1269,7 @@
     reset: function () { crate = {}; urConfirmArmed = false; lastRoundResult = null; updateMainBadges(); },
     math: {
       BASE_PRICE: BASE_PRICE,
+      NOISE: NOISE,
       TIER_SHARE: TIER_SHARE,
       TICKERS: TICKERS,
       localDay: localDay,
