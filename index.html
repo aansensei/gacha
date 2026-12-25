@@ -4,83 +4,295 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Feeling Lucky | An Nguyen</title>
-<meta name="description" content="A gacha with free diamonds, honest rates and a fish.">
-<meta name="robots" content="noindex">
+<meta name="description" content="A gacha you play by fishing. Free diamonds, honest odds, 1,000 cards, and most of them are garbage.">
+<link rel="canonical" href="https://aansensei.dev/gacha/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://aansensei.dev/gacha/">
+<meta property="og:title" content="Feeling Lucky">
+<meta property="og:description" content="A gacha you play by fishing. Free diamonds, honest odds, 1,000 cards, and most of them are garbage.">
+<meta property="og:image" content="https://aansensei.dev/gacha/images/readme/home.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#2b9be0">
 <link rel="icon" type="image/png" sizes="96x96" href="images/favicon-96x96.png">
 <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+1p:wght@500;800&display=swap">
-<link rel="stylesheet" href="css/cursor.css?v=2">
-<link rel="stylesheet" href="css/gacha.css?v=1">
-<link rel="stylesheet" href="css/bank.css?v=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,700;1,800&family=M+PLUS+1p:wght@500;800;900&display=swap">
+<link rel="stylesheet" href="css/cursor.css?v=3">
+<link rel="stylesheet" href="css/gacha.css?v=3">
+<link rel="stylesheet" href="css/bank.css?v=2">
 </head>
-<body class="an-day-mode">
+<body>
 <canvas id="world" aria-hidden="true"></canvas>
 
 <header class="bar">
-<a class="back" href="/"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 3 2 8l5 5M2.5 8H14"/></svg><span id="backName">Back to Home</span></a>
-<button type="button" class="sound" id="sound" aria-pressed="false" hidden>Sound off</button>
-<button type="button" class="purse" id="openBank" aria-label="Open the bank"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#gem"/></svg><b id="gems">0</b><i aria-hidden="true">+</i></button>
+<a class="key back" href="/"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 3 2 8l5 5M2.5 8H14"/></svg><span id="backName">Back to Home</span></a>
+<button type="button" class="key sound" id="sound" aria-pressed="false" hidden>Sound off</button>
+<button type="button" class="key purse" id="openBank" aria-label="Open the bank"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#gem"/></svg><b id="gems">0</b><i aria-hidden="true">+</i></button>
 </header>
 
 <main class="banner">
-<div class="hero" aria-hidden="true"><span class="hero-rays"></span><div class="hero-art" id="heroArt"></div></div>
+<div class="hero"><p class="kanji" aria-hidden="true" lang="ja">魚、昇天。</p><div class="hero-art" id="heroArt" aria-hidden="true"></div><button type="button" class="poke" id="poke" aria-label="Poke the fish"></button><p class="bubble" id="bubble" role="status"></p></div>
 <section class="info">
-<p class="tag">Limited banner. Ends never.</p>
+<p class="kicker"><b>Pick up</b><span>Limited banner. Ends never.</span></p>
 <h1><span>The Fish,</span> <span>Ascended</span></h1>
-<p class="stars" aria-label="Five stars"><svg viewBox="0 0 120 24" aria-hidden="true"><use href="#star"/><use href="#star" x="24"/><use href="#star" x="48"/><use href="#star" x="72"/><use href="#star" x="96"/></svg></p>
-<p class="pitch">It was a fish. Then it believed in itself. Drop rate greatly increased to 0.3%. <b id="pity"></b></p>
-<div class="links"><button type="button" id="openAlbum">Album <span id="albumCount"></span></button><button type="button" id="openRates">Rates</button></div>
+<p class="rank slab"><b data-t="UR">UR</b><span id="hello"></span></p>
+<div class="depth slab" id="depth"><span class="depth-line" aria-hidden="true"><i class="depth-bob"><b id="depthText"></b></i><svg class="depth-goal" viewBox="0 0 46 26"><path d="M1 13C8 3 22 1 32 11L44 3C41 10 41 16 44 23L32 15C22 25 8 23 1 13Z"/></svg></span><p id="pity"></p></div>
+<div class="links"><button type="button" class="key" id="openAlbum">Album<span id="albumCount"></span></button><button type="button" class="key" id="openRates">Rates<span>all true</span></button></div>
 </section>
 <div class="pulls">
-<button type="button" class="pull" data-pull="1"><strong>Pull x1</strong><span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#gem"/></svg>160</span></button>
-<button type="button" class="pull pull-ten" data-pull="10"><strong>Pull x10</strong><span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#gem"/></svg>1,600</span></button>
+<button type="button" class="tank" data-pull="1">Pull x1</button>
+<button type="button" class="tank tank-ten" data-pull="10">Pull x10</button>
 </div>
 </main>
-<footer class="own">Pretend diamonds only. No real money, no refunds, no fish were harmed.</footer>
+<footer class="own">Pretend diamonds only. No real money, no refunds<span>, no fish were harmed</span>.</footer>
 <noscript><p class="nojs">The gacha runs on JavaScript. Without it you are, statistically, the luckiest person here.</p></noscript>
 
 <dialog class="show" id="show" aria-label="Your pull">
 <canvas id="fx" aria-hidden="true"></canvas>
-<div class="cutin" id="cutin" aria-hidden="true"></div>
+<div class="void" id="void" aria-hidden="true"><span>. . .</span></div>
+<div class="word" id="word" aria-hidden="true"></div>
 <div class="reel" id="reel" hidden><strong>PULL!</strong><span class="reel-bar"><i id="reelFill"></i></span><em>Tapping harder does not improve the odds.</em></div>
 <div class="stage" id="stage"></div>
+<div class="cutin" id="cutin" aria-hidden="true"></div>
 <div class="flash" id="flash" aria-hidden="true"></div>
-<div class="results" id="results" hidden><h2>Your haul</h2><ol id="haul"></ol><div class="results-actions"><button type="button" class="plain" id="done">Done</button><button type="button" class="pull pull-ten" id="again"></button></div></div>
+<div class="results" id="results" hidden><div class="results-head"><h2>Your haul</h2><p id="verdict"></p></div><ol id="haul"></ol><div class="results-actions"><button type="button" class="key" id="done">Done</button><button type="button" class="tank" id="again"></button></div></div>
 <p class="count" id="count" aria-hidden="true"></p>
-<button type="button" class="skip" id="skip">Skip</button>
+<button type="button" class="key skip" id="skip">Skip</button>
 <p class="sr" id="say" aria-live="polite"></p>
 </dialog>
 
 <!-- bank, album and card view: js/bank.js, css/bank.css -->
-<dialog class="sheet bank" id="bank" aria-labelledby="bankTitle">
-<form method="dialog"><button class="close" aria-label="Close the bank">Close</button></form>
-<p class="tag">Open 24/7. Never audited.</p>
+<dialog class="bk" id="bank" aria-labelledby="bankTitle">
+<header class="bk-head">
+<div class="bk-title-wrap">
+<span class="bk-kicker">PREMIER DESK</span>
 <h2 id="bankTitle">Bank of Free Diamonds</h2>
-<p class="bank-line" id="bankLine"></p>
-<dl><div><dt>Balance</dt><dd id="bankGems"></dd></div><div><dt>Taken so far</dt><dd id="bankTaken"></dd></div><div><dt>Credit rating</dt><dd id="bankRating"></dd></div><div><dt>Due</dt><dd>Never</dd></div></dl>
-<div class="bank-actions"><button type="button" class="pull" data-take="1600"><strong>Take 1,600</strong><span>for no reason</span></button><button type="button" class="pull pull-ten" data-take="16000"><strong>Take 16,000</strong><span>for a bad reason</span></button></div>
-<h3>Statement</h3>
-<ol class="log" id="log"></ol>
-<button type="button" class="plain" id="reset">Declare bankruptcy</button>
+</div>
+<form method="dialog"><button class="bk-close" aria-label="Close the bank">Close</button></form>
+</header>
+<div class="bk-scroll" id="bkScroll">
+<p class="bk-notice">Pretend diamonds only. No real money, no real bank, and nothing here asks for personal details.</p>
+<div class="bk-grid">
+<div class="bk-col">
+<section class="bk-vault" aria-label="Account balance">
+<div class="bk-vault-top">
+<span class="bk-vault-label">Current balance</span>
+<span class="bk-status">OPEN 24/7</span>
+</div>
+<div class="bk-bal-row">
+<svg class="bk-gem" viewBox="0 0 24 24" aria-hidden="true"><use href="#gem"/></svg>
+<strong class="bk-bal" id="bankGems">0</strong>
+</div>
+<dl class="bk-mini-stats">
+<div><dt>Taken so far</dt><dd id="bankTaken">0</dd></div>
+<div><dt>Due date</dt><dd>Never</dd></div>
+<div><dt>Loans approved</dt><dd id="bankLoans">0</dd></div>
+<div><dt>Bankruptcies</dt><dd id="bankBust">0</dd></div>
+</dl>
+<div class="bk-actions">
+<button type="button" class="bk-take bk-take-sm" data-take="1600">
+<strong>Take 1,600</strong>
+<span>Instant, no reason needed</span>
+</button>
+<button type="button" class="bk-take bk-take-lg" data-take="16000">
+<strong>Take 16,000</strong>
+<span>Instant, worse reason</span>
+</button>
+</div>
+</section>
+
+<section class="bk-clerk" aria-label="Desk clerk">
+<div class="bk-clerk-av" id="bankClerkArt" aria-hidden="true"></div>
+<div class="bk-clerk-body">
+<div class="bk-clerk-meta"><strong>Branch Fish</strong><span>Senior Approver</span></div>
+<p class="bk-line" id="bankLine">Everything is free. Please do not tell the other banks.</p>
+<p class="bk-clerk-note" id="bankClerkLine" aria-live="polite"></p>
+</div>
+</section>
+
+<section class="bk-rating" aria-label="Credit rating">
+<div class="bk-rating-top">
+<div>
+<span class="bk-sublabel">Credit rating</span>
+<strong class="bk-grade" id="bankRating">AAA</strong>
+</div>
+<span class="bk-step" id="bankStep">Step 1 / 10</span>
+</div>
+<div class="bk-gauge" id="bankGauge" role="meter" aria-label="Credit rating progression" aria-valuemin="1" aria-valuemax="10" aria-valuenow="1"></div>
+<p class="bk-rating-desc" id="bankRatingDesc"></p>
+</section>
+</div>
+
+<div class="bk-col">
+<section class="bk-loan" id="bankLoan" aria-labelledby="bankLoanTitle">
+<div class="bk-loan-head">
+<div>
+<span class="bk-sublabel">Express financing</span>
+<h3 id="bankLoanTitle">100,000 Diamond Loan</h3>
+</div>
+<span class="bk-loan-tag" id="bankLoanProg">0 / 3</span>
+</div>
+<div class="bk-loan-form" id="bankLoanForm">
+<fieldset class="bk-q">
+<legend>1. Do you plan to pay this back?</legend>
+<div class="bk-opts">
+<button type="button" class="bk-opt" data-q="0" data-a="No" aria-pressed="false">No</button>
+<button type="button" class="bk-opt" data-q="0" data-a="Also no" aria-pressed="false">Also no</button>
+</div>
+</fieldset>
+<fieldset class="bk-q">
+<legend>2. How did you find this bank?</legend>
+<div class="bk-opts">
+<button type="button" class="bk-opt" data-q="1" data-a="A fish sent me" aria-pressed="false">A fish sent me</button>
+<button type="button" class="bk-opt" data-q="1" data-a="Shiny button" aria-pressed="false">I clicked a shiny button</button>
+</div>
+</fieldset>
+<fieldset class="bk-q">
+<legend>3. What is your collateral?</legend>
+<div class="bk-opts">
+<button type="button" class="bk-opt" data-q="2" data-a="Soggy sock" aria-pressed="false">One soggy sock</button>
+<button type="button" class="bk-opt" data-q="2" data-a="Optimism" aria-pressed="false">Pure optimism</button>
+</div>
+</fieldset>
+<div class="bk-loan-foot">
+<button type="button" class="bk-submit" id="bankLoanSubmit" disabled>Submit for 100,000</button>
+<button type="button" class="bk-loan-reset" id="bankLoanReset" hidden>Apply again</button>
+</div>
+</div>
+<div class="bk-stamp" id="bankStamp" aria-live="polite" hidden>APPROVED</div>
+</section>
+
+<section class="bk-stmt" aria-labelledby="bankStmtTitle">
+<div class="bk-stmt-head">
+<h3 id="bankStmtTitle">Statement</h3>
+<span id="bankStmtCount">Last 20 lines</span>
+</div>
+<ol class="bk-log" id="log"></ol>
+</section>
+
+<section class="bk-danger" aria-label="Bankruptcy">
+<div class="bk-danger-row" id="bankResetRow">
+<div>
+<strong>Fresh start</strong>
+<span>Wipes diamonds and cards, keeps the bankruptcy count.</span>
+</div>
+<button type="button" class="bk-bust-btn" id="reset">Declare bankruptcy</button>
+</div>
+<div class="bk-confirm" id="bankConfirm" hidden>
+<p><strong>Confirm bankruptcy?</strong> Your balance resets to 1,600 pretend diamonds, every card is cleared, and your pity counters start over.</p>
+<div class="bk-confirm-actions">
+<button type="button" class="bk-cancel" id="bankCancelBust">Cancel</button>
+<button type="button" class="bk-confirm-yes" id="bankConfirmBust">Yes, wipe everything</button>
+</div>
+</div>
+<div class="bk-ceremony" id="bankCeremony" role="status" aria-live="polite" hidden>
+<span class="bk-ceremony-tag">DISCHARGED</span>
+<strong id="bankCeremonyTitle">Bankruptcy #1 complete</strong>
+<span>Fresh 1,600 pretend diamonds deposited. Nothing was learned.</span>
+</div>
+</section>
+</div>
+</div>
+</div>
+<div class="bk-fx" id="bkFx" aria-hidden="true"></div>
 </dialog>
 
-<dialog class="sheet" id="album" aria-labelledby="albumTitle"><form method="dialog"><button class="close" aria-label="Close the album">Close</button></form><h2 id="albumTitle">Album</h2><ol class="cards" id="cards"></ol></dialog>
+<dialog class="alb" id="album" aria-labelledby="albumTitle">
+<header class="alb-head">
+<div class="alb-title-wrap"><span class="alb-kicker">ARCHIVE</span><h2 id="albumTitle">Album</h2><span class="alb-total" id="albTotal">0 / 1,000</span></div>
+<form method="dialog"><button class="alb-close" aria-label="Close the album">Close</button></form>
+</header>
+<div class="alb-bar" id="albBar">
+<div class="alb-row">
+<label class="alb-sort-wrap"><span class="sr">Sort by</span><select id="albSort" class="alb-select"><option value="rarity">Sort: Rarity</option><option value="copies">Sort: Copies</option><option value="newest">Sort: First obtained</option><option value="number">Sort: Card number</option><option value="name">Sort: Name</option></select></label>
+<button type="button" class="alb-dir" id="albDir" aria-label="Sort direction: Descending"><svg class="alb-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4"/></svg><span id="albDirText">Descending</span></button>
+<button type="button" class="alb-filter-btn" id="albFilterOpen" aria-expanded="false" aria-controls="albFilters">Filters<b class="alb-badge" id="albFilterBadge" hidden>0</b></button>
+</div>
+<div class="alb-scrim" id="albScrim" hidden></div>
+<div class="alb-filters" id="albFilters" role="region" aria-label="Album filters">
+<div class="alb-fsheet-head"><strong>Filters</strong><button type="button" class="alb-fsheet-close" id="albFilterClose" aria-label="Close filters">Done</button></div>
+<div class="alb-search-wrap">
+<svg class="alb-search-ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="M13.5 13.5 17 17"/></svg>
+<input type="search" id="albSearch" class="alb-search" placeholder="Search owned cards" aria-label="Search owned cards" autocomplete="off" spellcheck="false">
+<button type="button" class="alb-search-clear" id="albSearchClear" aria-label="Clear search" hidden>Clear</button>
+</div>
+<div class="alb-groups">
+<div class="alb-group" role="group" aria-label="Tier">
+<button type="button" class="alb-chip alb-chip-tier" data-tier="6" aria-pressed="false">UR</button>
+<button type="button" class="alb-chip alb-chip-tier" data-tier="5" aria-pressed="false">SSR</button>
+<button type="button" class="alb-chip alb-chip-tier" data-tier="4" aria-pressed="false">SR</button>
+<button type="button" class="alb-chip alb-chip-tier" data-tier="3" aria-pressed="false">R</button>
+<button type="button" class="alb-chip alb-chip-tier" data-tier="2" aria-pressed="false">HN</button>
+<button type="button" class="alb-chip alb-chip-tier" data-tier="1" aria-pressed="false">N</button>
+</div>
+<div class="alb-group" role="group" aria-label="Status">
+<button type="button" class="alb-chip" data-own="all" aria-pressed="true">All</button>
+<button type="button" class="alb-chip" data-own="owned" aria-pressed="false">Owned</button>
+<button type="button" class="alb-chip" data-own="missing" aria-pressed="false">Missing</button>
+<button type="button" class="alb-chip" id="albNew" aria-pressed="false">New</button>
+<button type="button" class="alb-chip" id="albDup" aria-pressed="false">Dupes</button>
+</div>
+<div class="alb-group" role="group" aria-label="Kind">
+<button type="button" class="alb-chip" data-kind="joke" aria-pressed="false">Joke</button>
+<button type="button" class="alb-chip" data-kind="junk" aria-pressed="false">Junk</button>
+<button type="button" class="alb-chip" data-kind="fish" aria-pressed="false">Fish</button>
+<button type="button" class="alb-chip" data-kind="character" aria-pressed="false">Character</button>
+</div>
+</div>
+<div class="alb-meta">
+<span class="alb-match" id="albMatch" aria-live="polite">1,000 cards</span>
+<button type="button" class="alb-clear" id="albClear">Clear all</button>
+<button type="button" class="alb-apply" id="albApply">Show cards</button>
+</div>
+</div>
+</div>
+<div class="alb-scroll" id="albScroll">
+<section class="alb-prog" id="albProg" aria-label="Collection progress">
+<div class="alb-overall">
+<div class="alb-overall-top"><span>Overall progress</span><strong id="albPct">0%</strong></div>
+<div class="alb-track" aria-hidden="true"><i id="albFill"></i></div>
+</div>
+<div class="alb-tiers" id="albTiers"></div>
+</section>
+<div class="alb-stage" id="albStage" role="region" aria-label="Cards"></div>
+<div class="alb-empty" id="albEmpty" hidden>
+<h3 id="albEmptyTitle">No cards here</h3>
+<p id="albEmptyMsg"></p>
+<button type="button" class="alb-empty-btn" id="albEmptyClear">Clear all filters</button>
+</div>
+</div>
+<div class="alb-toast" id="albToast" role="status" aria-live="polite" hidden><span class="alb-toast-tag" id="albToastTag"></span><strong id="albToastTitle"></strong><span class="alb-toast-sub" id="albToastSub"></span></div>
+</dialog>
 
-<dialog class="look" id="look" aria-label="Card"><div id="lookCard"></div><form method="dialog"><button class="plain">Back to the album</button></form></dialog>
+<dialog class="look" id="look" aria-label="Card viewer">
+<div class="look-shell">
+<div class="look-top">
+<span class="look-count" id="lookCount" aria-live="polite">1 / 1</span>
+<button type="button" class="look-close" id="lookClose" aria-label="Back to the album">Back</button>
+</div>
+<div class="look-stage" id="lookStage">
+<button type="button" class="look-nav look-prev" id="lookPrev" aria-label="Previous owned card"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg></button>
+<div class="look-card-host" id="lookCard"></div>
+<button type="button" class="look-nav look-next" id="lookNext" aria-label="Next owned card"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></button>
+</div>
+<div class="look-bottom">
+<button type="button" class="look-flip-btn" id="lookFlipBtn" hidden>Flip card</button>
+<p class="look-hint" id="lookHint"></p>
+</div>
+</div>
+</dialog>
 <!-- end of bank, album and card view -->
 
-<dialog class="sheet" id="rates" aria-labelledby="ratesTitle"><form method="dialog"><button class="close" aria-label="Close the rates">Close</button></form><h2 id="ratesTitle">Rates</h2>
-<table><tr><th>UR</th><td>0.6%. Half of them are the banner fish.</td></tr><tr><th>SSR</th><td>2.4%. Fish with statistics.</td></tr><tr><th>SR</th><td>12%. Fish with problems.</td></tr><tr><th>R</th><td>22%. Things, but special.</td></tr><tr><th>HN</th><td>29%. Things.</td></tr><tr><th>N</th><td>34%. We are sorry.</td></tr></table>
-<p>Every tenth pull in a row without SR gives you at least SR. After 73 pulls without UR the odds climb by 6 points a pull, and pull 90 always lands.</p><p>These are the real numbers in the code. The house does not cheat. It simply does not care.</p></dialog>
+<dialog class="sheet" id="rates" aria-labelledby="ratesTitle"><form method="dialog"><button class="key" aria-label="Close the rates">Close</button></form><h2 id="ratesTitle">Rates</h2>
+<table><tr><th>UR</th><td><b>0.6%</b> Half of them are the banner fish.</td></tr><tr><th>SSR</th><td><b>2.4%</b> Fish with statistics.</td></tr><tr><th>SR</th><td><b>12%</b> Fish with problems.</td></tr><tr><th>R</th><td><b>22%</b> Things, but special.</td></tr><tr><th>HN</th><td><b>29%</b> Things.</td></tr><tr><th>N</th><td><b>34%</b> We are sorry.</td></tr></table>
+<p>Every tenth pull in a row without SR gives you at least SR. After 73 pulls without UR the odds climb by 6 points a pull, and pull 90 always lands.</p><p>Some SSR first appear as SR, and some UR as SSR, and turn over in front of you. That is only theatre: the result is decided when you press Pull.</p><p>These are the real numbers in the code. The house does not cheat. It simply does not care.</p></dialog>
 
 <svg class="defs" aria-hidden="true"><symbol id="gem" viewBox="0 0 24 24"><path d="M7 3h10l5 7-10 12L2 10z" fill="#39c6e6"/><path d="M7 3h10l-2 7H9z" fill="#d7fbff"/><path d="M2 10h7l3 12z" fill="#8be9f7"/><path d="M22 10h-7l-3 12z" fill="#1391c4"/></symbol><symbol id="star" viewBox="0 0 24 24" width="24" height="24"><path d="m12 2 3 6.7 7.2.7-5.5 4.8 1.7 7.2L12 17.6l-6.4 3.8 1.7-7.2L1.8 9.4 9 8.7z"/></symbol></svg>
-<script src="js/sound.js?v=1" defer></script>
+<script src="js/sound.js?v=2" defer></script>
 <script src="js/fish.js?v=1" defer></script>
 <script src="js/junk.js?v=1" defer></script>
-<script src="js/gacha.js?v=1" defer></script>
-<script src="js/bank.js?v=1" defer></script>
+<script src="js/gacha.js?v=3" defer></script>
+<script src="js/bank.js?v=2" defer></script>
 </body>
 </html>

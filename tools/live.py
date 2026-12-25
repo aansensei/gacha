@@ -30,4 +30,4 @@ class H(BaseHTTPRequestHandler):
         s.out(b,t)
     def log_message(s,*a): pass
 if __name__=="__main__":
-    print("http://localhost:4321/gacha/",flush=True); ThreadingHTTPServer(("127.0.0.1",4321),H).serve_forever()
+    print("http://localhost:4321/gacha/",flush=True); ThreadingHTTPServer.request_queue_size=128; ThreadingHTTPServer.daemon_threads=True; ThreadingHTTPServer(("127.0.0.1",4321),H).serve_forever()
