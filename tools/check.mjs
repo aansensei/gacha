@@ -8,7 +8,7 @@ const read = name => readFileSync(resolve(root, "js", name), "utf8");
 const box = { matchMedia: () => ({ matches: false }), localStorage: { getItem: () => null } };
 box.window = box;
 const context = createContext(box);
-for (const file of ["fish.js", "junk.js"]) runInContext(read(file), context, { filename: file });
+for (const file of ["fish.js", "junk.js", "tips.js"]) runInContext(read(file), context, { filename: file });
 const source = read("gacha.js");
 const end = source.indexOf("  function stars(");
 if (end < 0) throw new Error("Could not locate the boundary before browser UI code.");
@@ -28,6 +28,10 @@ check("Tier 1 to 6", !tiers.length, tiers.map(c => c.id).join(", ") || "All card
 const forbidden = /[\u2013\u2014]/u;
 const dashes = POOL.filter(c => Object.values(c).some(v => typeof v === "string" && forbidden.test(v)));
 check("No em or en dash", !dashes.length, dashes.map(c => c.id).join(", ") || "All cards");
+
+const tips = POOL.map((c, i) => box.AnTips.of(c, i));
+const badTips = POOL.filter((c, i) => typeof tips[i] !== "string" || tips[i].length < 20 || tips[i].length > 140 || forbidden.test(tips[i]));
+check("A tip for every card", !badTips.length && new Set(box.AnTips.list).size === box.AnTips.list.length, badTips.map(c => c.id).join(", ") || new Set(tips).size + " different");
 
 const xmlName = "[A-Za-z_:][A-Za-z0-9_.:-]*";
 const tagName = new RegExp("^" + xmlName);

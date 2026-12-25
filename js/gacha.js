@@ -5,14 +5,15 @@
   var calm = matchMedia("(prefers-reduced-motion: reduce)");
   var PRICE = 160, KEY = "an_gacha";
 
-  // Put a picture in art/<id>.webp and set art to 1: the card shows it in place of the drawing.
+  // With art set to 1 a card shows art/<id>.webp, and art/<id>-bust.webp where there is little room.
+  // With eyes set to 1 its close-up, art/<id>-eyes.webp, crosses the screen before it lands.
   var POOL = [
-    { id: "fish-ascended", r: 6, jp: "魚、昇天。", art: 0, n: "The Fish, Ascended", q: "It believed in itself. There was no other evidence." },
-    { id: "ground-truth", r: 6, jp: "真実", art: 0, n: "Ground Truth", q: "Everyone cites her. Nobody has met her." },
-    { id: "p-value", r: 5, jp: "有意", art: 0, n: "p = 0.049", q: "Publishable. Do not ask how many times it was run." },
+    { id: "fish-ascended", r: 6, jp: "魚、昇天。", art: 0, eyes: 1, n: "The Fish, Ascended", q: "It believed in itself. There was no other evidence." },
+    { id: "ground-truth", r: 6, jp: "真実", art: 0, eyes: 1, n: "Ground Truth", q: "Everyone cites her. Nobody has met her." },
+    { id: "p-value", r: 5, jp: "有意", art: 0, eyes: 1, n: "p = 0.049", q: "Publishable. Do not ask how many times it was run." },
     { id: "null-knight", r: 4, jp: "帰無", art: 0, n: "The Null Hypothesis", q: "You may fail to reject him. He has never been accepted either." },
-    { id: "random-forest", r: 5, jp: "迷いの森", art: 0, n: "Random Forest", q: "Five hundred trees, and she still asks for directions." },
-    { id: "confounder", r: 5, jp: "黒幕", art: 0, n: "The Confounder", q: "It was him the whole time." },
+    { id: "random-forest", r: 5, jp: "迷いの森", art: 0, eyes: 1, n: "Random Forest", q: "Five hundred trees, and she still asks for directions." },
+    { id: "confounder", r: 5, jp: "黒幕", art: 0, eyes: 1, n: "The Confounder", q: "It was him the whole time." },
     { id: "rubber-duck", r: 4, jp: "先輩", art: 0, n: "Rubber Duck, Senior Engineer", q: "Has fixed more bugs than you. Said nothing." },
     { id: "local-minimum", r: 4, jp: "ぬくぬく", art: 0, n: "Local Minimum", q: "There may be somewhere better. It is warm here." }
   ].concat(AnFish.pool, AnJunk.pool);
@@ -86,6 +87,14 @@
     if (c.k) return (c.r > 3 ? AnFish : AnJunk).draw(c);
     return '<svg viewBox="0 0 300 300"><g ' + INK + ">" + DRAW[c.id] + "</g></svg>";
   }
+  function bust(c) { return c.art ? '<img src="art/' + c.id + '-bust.webp" alt="" draggable="false">' : art(c); }
+  // Fetches and unpacks a picture ahead of its moment, and never holds the show for longer than two seconds.
+  var READY = {};
+  function ready(c) {
+    if (!c.art) return Promise.resolve();
+    return READY[c.id] || (READY[c.id] = Promise.race([new Promise(function (ok) { setTimeout(ok, 2000); }), Promise.all([""].concat(c.eyes ? ["-eyes"] : []).map(function (x) { var i = new Image(); i.src = "art/" + c.id + x + ".webp"; return i.decode().catch(function () {}); }))]));
+  }
+  function tip(c) { return AnTips.of(c, POOL.indexOf(c)); }
   function stars(n) { var i, s = ""; for (i = 0; i < n; i++) s += '<svg viewBox="0 0 24 24" style="--i:' + i + '"><use href="#star"/></svg>'; return '<span class="card-stars" aria-label="' + n + ' stars">' + s + "</span>"; }
   function card(c, note) {
     return '<article class="card r' + c.r + (c.art ? " has-art" : "") + '"><div class="card-in"><span class="card-no">No. ' + String(POOL.indexOf(c) + 1).padStart(4, "0") + '</span><div class="card-art" aria-hidden="true">' + art(c) + '</div><div class="card-plate">' + stars(c.r) + "<h3>" + c.n + "</h3><p>" + c.q + "</p></div>" + (note ? '<span class="card-note">' + note + "</span>" : "") + '<span class="foil" aria-hidden="true"></span></div></article>';
@@ -264,7 +273,7 @@
       // Some SSR arrive dressed as SR and some UR as SSR, and turn over on screen. The result is already decided, so the odds stay as written.
       if ((c.r === 5 && x < 0.35) || (c.r === 6 && x < 0.4)) one.as = c.r - 1; got.push(one);
     }
-    save(); paint(); skip = false; F.woke = false; sheet = ""; stage.style.background = "";
+    got.forEach(function (o) { ready(o.c); }); save(); paint(); skip = false; F.woke = false; sheet = ""; stage.style.background = "";
     stage.innerHTML = ""; stage.className = "stage"; $("results").hidden = true; $("skip").hidden = false; $("count").textContent = ""; $("say").textContent = "";
     document.body.classList.add("diving"); if (!show.open) show.showModal(); stage.focus({ preventScroll: true }); if (window.AnSound && AnSound.duck) AnSound.duck(true);
     if (!calm.matches) await cast(Math.max.apply(null, got.map(function (o) { return o.as; })), me); else W.cam = -0.5;
@@ -337,7 +346,7 @@
     return '<svg class="rings ' + (cls || "") + '" viewBox="0 0 600 600" aria-hidden="true"><g class="ring-a"><circle cx="300" cy="300" r="268" stroke-width="3"/><circle cx="300" cy="300" r="252" stroke-width="13" stroke-dasharray="150 34 20 34"/></g><g class="ring-b"><circle cx="300" cy="300" r="222" stroke-width="2.5" stroke-dasharray="3 12"/>' + tri + '</g><g class="ring-c"><circle cx="300" cy="300" r="194" stroke-width="7" stroke-dasharray="305 101"/></g></svg>';
   }
   function plate(o, r) {
-    var c = o.c; return '<div class="plate"><p class="plate-tier" data-t="' + TIER[r] + '">' + TIER[r] + '</p><h2 class="' + (c.t.length > 21 ? "long" : "") + '">' + c.n + "</h2><p class=\"plate-q\">" + c.q + '</p><p class="plate-foot"><span>No. ' + String(POOL.indexOf(c) + 1).padStart(4, "0") + "</span>" + (o.fresh ? "<em>New</em>" : "<span>Copy " + num(o.n) + "</span>") + "</p></div>";
+    var c = o.c; return '<div class="plate"><p class="plate-tier" data-t="' + TIER[r] + '">' + TIER[r] + '</p><h2 class="' + (c.t.length > 21 ? "long" : "") + '">' + c.n + "</h2><p class=\"plate-q\">" + c.q + '</p><p class="plate-tip"><b>Wisdom from the Deep</b>' + tip(c) + '</p><p class="plate-foot"><span>No. ' + String(POOL.indexOf(c) + 1).padStart(4, "0") + "</span>" + (o.fresh ? "<em>New</em>" : "<span>Copy " + num(o.n) + "</span>") + "</p></div>";
   }
   function scene(o, r) {
     return '<div class="scene-bg" aria-hidden="true"><span class="rays"></span><span class="tiles"></span><b class="kana">' + (o.c.r > 3 ? o.c.jp : "ハズレ") + "</b></div>" + (r > 3 ? rings("rings-" + r) : "") + '<div class="figure' + (o.c.art ? " has-art" : "") + '" aria-hidden="true"><div class="figure-in">' + art(o.c) + "</div></div>" + plate(o, r) + '<svg class="crack" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M52 0L47 18L58 30L44 46L55 60L46 76L53 100M58 30L78 24L100 34M44 46L22 40L0 52M55 60L80 66L100 62M46 76L24 84L8 100"/></svg>';
@@ -348,6 +357,7 @@
     var c = o.c, r = o.as, quiet = calm.matches, z = $("cutin"); $("count").textContent = count > 1 ? i + 1 + " / " + count : ""; stage.innerHTML = ""; stage.className = "stage"; F.bits = F.bits.filter(function (b) { return !b.k; });
     if (!quiet && r === 6 && !F.woke) { await ease(W, "cam", 1, 700, IN); if (me !== run) return; await awaken(me); if (me !== run) return; await breach(6, me); if (me !== run) return; }
     if (r === 6) F.woke = false;
+    await ready(c); if (me !== run) return;
     if (r > 4) sheet = ""; stage.style.background = "";
     if (!quiet && r > 4) { await cutin(c, r, me); if (me !== run) return; }
     W.col = TINT[r].slice(); stage.style.background = sheet; sheet = HEX[r]; stage.innerHTML = scene(o, r); stage.className = "stage r" + r + " dark"; if (!quiet) { play(r === 6 ? "stamp" : "tap", 0.5); await wait(r === 6 ? 900 : r === 5 ? 620 : r === 4 ? 380 : 90); if (me !== run) return; }
@@ -363,7 +373,7 @@
   }
   function cutin(c, r, me) {
     var z = $("cutin"); F.lines = 0.7; play("cutin", 1);
-    z.innerHTML = '<div class="cutin-band"><div class="cutin-art">' + (c.eyes ? '<img src="art/' + c.id + '-eyes.webp" alt="" draggable="false">' : art(c)) + '</div></div><div class="cutin-band thin"></div>'; z.className = "cutin go r" + r + (c.eyes ? " eyes" : c.k ? " small" : "");
+    z.innerHTML = '<div class="cutin-band"><div class="cutin-art">' + (c.art && c.eyes ? '<img src="art/' + c.id + '-eyes.webp" alt="" draggable="false">' : art(c)) + '</div></div><div class="cutin-band thin"></div>'; z.className = "cutin go r" + r + (c.art && c.eyes ? " eyes" : c.k ? " small" : "");
     return wait(1200).then(async function () {
       z.className = "cutin"; z.innerHTML = ""; F.lines = 0; if (r !== 6 || me !== run || skip) return;
       z.innerHTML = '<div class="stamps"><b>大</b><b>漁</b><i>The big one</i></div>'; z.className = "cutin go stamped"; play("stamp", 1); W.shake = 30; W.zoom = 0.1; await wait(350); play("stamp", 1); W.shake = 46; W.zoom = 0.2; hold(80); await wait(950); z.className = "cutin"; z.innerHTML = "";
@@ -384,7 +394,7 @@
     stage.innerHTML = ""; stage.className = "stage"; stage.style.background = ""; $("skip").hidden = true; $("count").textContent = ""; wake = null; skip = false;
     var top = got.reduce(function (a, o) { return Math.max(a, o.c.r); }, 0);
     $("verdict").textContent = top === 6 ? "The sea will talk about this." : top === 5 ? "Statistically, this should not have happened." : count === 1 ? (top < 4 ? "It came out of the sea, and it wants to go back." : got[0].c.k ? "A fish. An actual fish." : "Someone was living down there.") : "A normal amount of garbage.";
-    $("haul").innerHTML = got.map(function (o, i) { return '<li class="strip r' + o.c.r + '" style="--i:' + i + '"><div class="strip-in"><span class="strip-art" aria-hidden="true">' + art(o.c) + '</span><b class="strip-tier">' + TIER[o.c.r] + "</b><span class=\"strip-name\">" + o.c.n + "</span></div>" + (o.fresh ? "<em>New</em>" : "") + "</li>"; }).join("");
+    $("haul").innerHTML = got.map(function (o, i) { return '<li class="strip r' + o.c.r + '" style="--i:' + i + '"><div class="strip-in"><span class="strip-art" aria-hidden="true">' + bust(o.c) + '</span><b class="strip-tier" data-t="' + TIER[o.c.r] + '">' + TIER[o.c.r] + "</b><span class=\"strip-name\">" + o.c.n.replace(/([A-Za-z]{3})(esis|founder|fish\b|head\b|shark\b|propagat)/g, "$1&shy;$2") + "</span></div>" + (o.fresh ? "<em>New</em>" : "") + "</li>"; }).join("");
     $("haul").className = count === 1 ? "one" : ""; $("again").className = "tank" + (count > 1 ? " tank-ten" : ""); $("again").innerHTML = tank(count, "Again x" + count); $("again").dataset.n = count; $("results").hidden = false; busy = false; $("again").focus({ preventScroll: true });
     if (window.AnSound && AnSound.duck) AnSound.duck(false);
   }
@@ -392,7 +402,7 @@
 
   // What bank.js builds on.
   window.AnGacha = {
-    get state() { return S; }, set state(v) { S = v; }, pool: POOL, by: BY, tier: TIER, save: save, paint: paint, num: num, art: art, card: card, tilt: tilt, play: play, calm: calm,
+    get state() { return S; }, set state(v) { S = v; }, pool: POOL, by: BY, tier: TIER, save: save, paint: paint, num: num, art: art, bust: bust, tip: tip, fish: fishArt, card: card, tilt: tilt, play: play, calm: calm,
     openBank: function () { /* bank.js puts the real one here */ }
   };
 

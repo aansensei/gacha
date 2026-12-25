@@ -19,8 +19,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,700;1,800&family=M+PLUS+1p:wght@500;800;900&display=swap">
 <link rel="stylesheet" href="css/cursor.css?v=3">
-<link rel="stylesheet" href="css/gacha.css?v=3">
-<link rel="stylesheet" href="css/bank.css?v=3">
+<link rel="stylesheet" href="css/gacha.css?v=4">
+<link rel="stylesheet" href="css/bank.css?v=4">
 </head>
 <body>
 <canvas id="world" aria-hidden="true"></canvas>
@@ -277,6 +277,7 @@
 <button type="button" class="look-nav look-next" id="lookNext" aria-label="Next owned card"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></button>
 </div>
 <div class="look-bottom">
+<p class="look-tip" id="lookTip"></p>
 <button type="button" class="look-flip-btn" id="lookFlipBtn" hidden>Flip card</button>
 <p class="look-hint" id="lookHint"></p>
 </div>
@@ -285,14 +286,15 @@
 <!-- end of bank, album and card view -->
 
 <dialog class="sheet" id="rates" aria-labelledby="ratesTitle"><form method="dialog"><button class="key" aria-label="Close the rates">Close</button></form><h2 id="ratesTitle">Rates</h2>
-<table><tr><th>UR</th><td><b>0.6%</b> Half of them are the banner fish.</td></tr><tr><th>SSR</th><td><b>2.4%</b> Fish with statistics.</td></tr><tr><th>SR</th><td><b>12%</b> Fish with problems.</td></tr><tr><th>R</th><td><b>22%</b> Things, but special.</td></tr><tr><th>HN</th><td><b>29%</b> Things.</td></tr><tr><th>N</th><td><b>34%</b> We are sorry.</td></tr></table>
+<table><tr><th data-t="UR">UR</th><td><b>0.6%</b> Half of them are the banner fish.</td></tr><tr><th>SSR</th><td><b>2.4%</b> Fish with statistics.</td></tr><tr><th>SR</th><td><b>12%</b> Fish with problems.</td></tr><tr><th>R</th><td><b>22%</b> Things, but special.</td></tr><tr><th>HN</th><td><b>29%</b> Things.</td></tr><tr><th>N</th><td><b>34%</b> We are sorry.</td></tr></table>
 <p>Every tenth pull in a row without SR gives you at least SR. After 73 pulls without UR the odds climb by 6 points a pull, and pull 90 always lands.</p><p>Some SSR first appear as SR, and some UR as SSR, and turn over in front of you. That is only theatre: the result is decided when you press Pull.</p><p>These are the real numbers in the code. The house does not cheat. It simply does not care.</p></dialog>
 
 <svg class="defs" aria-hidden="true"><symbol id="gem" viewBox="0 0 24 24"><path d="M7 3h10l5 7-10 12L2 10z" fill="#39c6e6"/><path d="M7 3h10l-2 7H9z" fill="#d7fbff"/><path d="M2 10h7l3 12z" fill="#8be9f7"/><path d="M22 10h-7l-3 12z" fill="#1391c4"/></symbol><symbol id="star" viewBox="0 0 24 24" width="24" height="24"><path d="m12 2 3 6.7 7.2.7-5.5 4.8 1.7 7.2L12 17.6l-6.4 3.8 1.7-7.2L1.8 9.4 9 8.7z"/></symbol></svg>
 <script src="js/sound.js?v=2" defer></script>
 <script src="js/fish.js?v=1" defer></script>
 <script src="js/junk.js?v=1" defer></script>
-<script src="js/gacha.js?v=3" defer></script>
-<script src="js/bank.js?v=2" defer></script>
+<script src="js/tips.js?v=1" defer></script>
+<script src="js/gacha.js?v=4" defer></script>
+<script src="js/bank.js?v=3" defer></script>
 </body>
 </html>

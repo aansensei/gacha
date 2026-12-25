@@ -24,6 +24,7 @@ Ten pulls in a row always hold at least one SR. After 73 pulls without a UR the 
 ## What is inside
 
 - **1,000 cards.** 800 fish drawn by code from 40 species, 192 pieces of junk and jokes, and 8 characters.
+- **Wisdom from the Deep.** Every card comes with one real tip about data science or programming. The eight characters have their own.
 - **A sea in one shader.** Sky, clouds, waves and the deep are a single WebGL fragment shader. Everything above it is canvas, SVG and CSS.
 - **A bank of free diamonds.** It approves everybody.
 - **An album** with filters, search and sorting in both directions. It only draws the cards on the screen.
@@ -52,6 +53,7 @@ checks all 1,000 cards and simulates a million pulls against the odds above.
 | --- | --- |
 | `js/gacha.js` | The odds, the sea, the pull and its scenes |
 | `js/fish.js`, `js/junk.js` | The cards and their drawings |
+| `js/tips.js` | The advice that comes with every card |
 | `js/bank.js` | The bank, the album and the card view |
 | `js/sound.js` | The sound and its switch |
 | `css/` | The look, one file for each part, and the pointer |

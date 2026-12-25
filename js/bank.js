@@ -200,7 +200,7 @@
 
   function buildClerkBadge() {
     var host = $("bankClerkArt");
-    var fishHtml = G.art(G.by["fish-ascended"]);
+    var fishHtml = G.fish(1);
     host.innerHTML =
       '<span class="bk-clerk-fish">' + fishHtml + "</span>" +
       '<svg class="bk-clerk-tie" viewBox="0 0 24 30" aria-hidden="true">' +
@@ -487,7 +487,7 @@
       .replace(/\sstroke="(?!none)[^"]*"/g, ' stroke="#44637e"');
   }
   function createArtNode(c, missing) {
-    var html = G.art(c);
+    var html = G.bust(c);
     if (missing) html = stripSilhouetteMarkup(html);
     scratch.innerHTML = html;
     var wrap = document.createElement("div");
@@ -1427,6 +1427,8 @@
     isFlipped = false;
     lookCard.innerHTML = cardView(c, cnt > 1 ? "x" + cnt : "");
     lookCount.textContent = (lookPos + 1) + " / " + ownedList.length;
+    $("lookTip").innerHTML = "<b>Wisdom from the Deep</b>";
+    $("lookTip").append(G.tip(c));
     lookPrev.disabled = lookPos <= 0;
     lookNext.disabled = lookPos >= ownedList.length - 1;
     var isUR = c.r === 6;
