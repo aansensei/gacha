@@ -22,7 +22,7 @@
     ["file", "data.csv.xlsx.csv", "It has been through things."], ["file", "README.md", "Coming soon."], ["file", "notes.docx.pdf.zip", "One page."], ["file", "final_v7_REAL.pdf", "Not the final version."]
   ];
   function esc(t) { return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
-  function T(x, y, s, t, f, m) { return '<text x="' + x + '" y="' + y + '" font-family="' + (m ? "ui-monospace,Menlo,Consolas,monospace" : "M PLUS 1p,sans-serif") + '" font-weight="800" font-size="' + s + '" text-anchor="middle" fill="' + (f || INK) + '" stroke="none">' + esc(t) + "</text>"; }
+  function T(x, y, s, t, f, m) { return '<text x="' + x + '" y="' + y + '" font-family="' + (m ? "ui-monospace,Menlo,Consolas,monospace" : "'M PLUS 1p',sans-serif") + '" font-weight="800" font-size="' + s + '" text-anchor="middle" fill="' + (f || INK) + '" stroke="none">' + esc(t) + "</text>"; }
   function big(t, y, f) { var p = t.length > 13 && t.indexOf(" ") > 0 ? (function () { var w = t.split(" "), a = "", b = []; while (w.length && (a + w[0]).length <= Math.ceil(t.length / 2) + 1) a += (a ? " " : "") + w.shift(); if (!a) a = w.shift(); b = w.join(" "); return b ? [a, b] : [a]; })() : [t], n = Math.max.apply(null, p.map(function (l) { return l.length; })), s = Math.min(46, 236 / (n * 0.61)); return p.map(function (l, i) { return T(150, y + s * 0.35 + (i - (p.length - 1) / 2) * s * 1.25, s.toFixed(1), l, f, 1); }).join(""); }
   function meme(j) {
     var o = '<g stroke="' + INK + '" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">';

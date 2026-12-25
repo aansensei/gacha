@@ -55,18 +55,25 @@
   var BODY = "M62 226C108 122 282 78 424 176C444 190 460 200 478 210C462 240 436 262 404 278C292 346 128 330 62 226Z";
   var TAIL = "M462 208C520 130 566 104 604 40C628 116 606 170 578 212C616 254 626 318 590 392C560 322 512 280 462 208Z";
   function fishArt(up) {
-    var a = up ? ["#fff", "#ffe9f1", "#ff7d9c", "#ffb8c9", "#ff9db5"] : ["#c5d6e2", "#a9bfcf", "#7f9ab0", "#93abbd", "#8aa3b7"], sc = "", x, y;
-    for (y = 0; y < 5; y++) for (x = 0; x < 7; x++) sc += '<path d="M' + (232 + x * 34 + (y % 2) * 17) + " " + (142 + y * 34) + 'q17 26 34 0"/>';
+    var a = up ? ["#fff", "#ffe9f1", "#ff7d9c", "#ffb8c9", "#ff9db5", "#c4406b", "#dbe3fb"] : ["#c5d6e2", "#a9bfcf", "#7f9ab0", "#93abbd", "#8aa3b7", "#4c657c", "#8fa8ba"], sc = "", lit = "", x, y, d;
+    for (y = 0; y < 8; y++) for (x = 0; x < 11; x++) { d = "M" + (236 + x * 24 + (y % 2) * 12) + " " + (118 + y * 25) + "q12 21 24 0"; sc += d; if ((x + y * 2) % 5 === 0) lit += d + "q-12 -9 -24 0"; }
+    // Rays that fan out inside a fin, over a darker root.
+    function rays(shape, ox, oy, R, from, to, n) {
+      var q = "fr" + up + (++fishArt.n), r = "", j, t;
+      for (j = 0; j < n; j++) { t = (from + (to - from) * j / (n - 1)) * Math.PI / 180; r += "M" + (ox + Math.cos(t) * R * 0.22).toFixed(1) + " " + (oy + Math.sin(t) * R * 0.22).toFixed(1) + "L" + (ox + Math.cos(t) * R).toFixed(1) + " " + (oy + Math.sin(t) * R).toFixed(1); }
+      return '<g><clipPath id="' + q + '"><path d="' + shape + '"/></clipPath><path d="' + shape + '" fill="' + a[3] + '" stroke="none"/><g clip-path="url(#' + q + ')" stroke="none"><circle cx="' + ox + '" cy="' + oy + '" r="' + R * 0.45 + '" fill="' + a[2] + '" opacity=".55"/><path d="' + r + '" fill="none" stroke="' + a[5] + '" stroke-width="4" stroke-linecap="round" opacity=".6"/></g><path d="' + shape + '" fill="none"/></g>';
+    }
     return '<svg viewBox="0 0 660 440"><defs><clipPath id="fb' + up + '"><path d="' + BODY + '"/></clipPath></defs>' +
       (up ? '<g class="halo"><ellipse cx="196" cy="42" rx="104" ry="25" fill="none" stroke="#fff3b8" stroke-width="22"/><ellipse cx="196" cy="42" rx="104" ry="25" fill="none" stroke="#ffc52e" stroke-width="11"/></g>' : "") +
-      '<g ' + INK + '><path class="tail" d="' + TAIL + '" fill="' + a[3] + '"/>' +
-      (up ? '<path class="fin" d="M214 122C238 40 330 6 432 34C412 74 418 122 446 190C370 134 300 108 214 122Z" fill="' + a[3] + '"/><path class="fin" d="M250 312C250 376 300 412 372 408C356 372 362 330 384 292Z" fill="' + a[3] + '"/>' :
-        '<path d="M236 118C262 70 330 66 376 96C382 116 390 134 402 162C346 124 296 110 236 118Z" fill="' + a[3] + '"/>') +
+      '<g ' + INK + '><g class="tail">' + rays(TAIL, 486, 206, 190, -80, 82, 17) + "</g>" +
+      (up ? '<g class="fin">' + rays("M214 122C238 40 330 6 432 34C412 74 418 122 446 190C370 134 300 108 214 122Z", 318, 216, 240, -128, -48, 14) + '</g><g class="fin">' + rays("M250 312C250 376 300 412 372 408C356 372 362 330 384 292Z", 318, 268, 160, 38, 118, 10) + "</g>"  :
+        rays("M236 118C262 70 330 66 376 96C382 116 390 134 402 162C346 124 296 110 236 118Z", 320, 200, 180, -130, -50, 12)) +
       '<path d="' + BODY + '" fill="' + a[0] + '"/></g>' +
       '<g clip-path="url(#fb' + up + ')"><path d="M40 260C160 330 320 330 500 220V380H40Z" fill="' + a[1] + '"/>' +
       (up ? '<path d="M250 80C300 130 350 126 372 172C392 214 460 176 500 190V80Z" fill="' + a[2] + '"/><path d="M180 60C196 118 232 128 264 112L270 60Z" fill="' + a[2] + '"/><path d="M288 330C300 282 350 268 392 290L380 350Z" fill="' + a[2] + '"/>' : '<path d="M150 60C250 130 380 130 500 205V60Z" fill="' + a[2] + '"/>') +
-      '<g fill="none" stroke="#12304f" stroke-opacity=".16" stroke-width="4">' + sc + "</g></g>" +
-      '<g ' + INK + '><path d="M224 128C250 176 248 252 214 306" fill="none"/><path class="fin" d="M262 232C312 214 350 232 372 266C328 284 288 278 262 232Z" fill="' + a[4] + '"/><path d="M66 240C82 250 98 250 112 243" fill="none"/>' +
+      '<path d="' + lit + '" fill="' + a[6] + '" opacity=".75"/><path d="' + sc + '" fill="none" stroke="#6b7fb0" stroke-opacity=".5" stroke-width="3.4"/>' +
+      '<path d="M60 286C180 356 330 344 520 214V400H60Z" fill="' + a[6] + '"/><path d="M176 122C250 88 330 104 396 152M414 166L428 178" fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round" opacity=".9"/><path d="M232 214C320 196 400 200 486 210" fill="none" stroke="' + a[5] + '" stroke-width="3.6" stroke-dasharray="11 8" stroke-linecap="round" opacity=".45"/></g>' +
+      '<g ' + INK + '><path d="M224 128C250 176 248 252 214 306" fill="none"/><path d="M208 150C228 188 226 240 202 284" fill="none" stroke-width="4" stroke-opacity=".45"/><g class="fin">' + rays("M262 232C312 214 350 232 372 266C328 284 288 278 262 232Z", 258, 236, 116, -8, 42, 7) + '</g><path d="M66 240C82 250 98 250 112 243" fill="none"/>' +
       (up ? '</g><g><ellipse cx="156" cy="196" rx="38" ry="44" fill="#12304f"/><ellipse cx="156" cy="202" rx="30" ry="34" fill="#17a6c9"/><ellipse cx="156" cy="216" rx="23" ry="19" fill="#7df0f2"/><ellipse cx="156" cy="198" rx="13" ry="17" fill="#0c2440"/><circle cx="143" cy="180" r="13" fill="#fff"/><circle cx="170" cy="216" r="7" fill="#fff"/><path d="M112 178C124 146 176 138 200 172" fill="none" stroke="#12304f" stroke-width="13" stroke-linecap="round"/><path d="M116 168L98 152M134 154L124 134M194 164L212 150" stroke="#12304f" stroke-width="8" stroke-linecap="round"/><ellipse cx="124" cy="256" rx="22" ry="10" fill="#ff8fab" opacity=".75"/></g>' :
         '<circle cx="158" cy="196" r="25" fill="#fff"/><circle cx="153" cy="198" r="9" fill="#12304f"/></g>') +
       "</svg>";
@@ -81,6 +88,7 @@
     "rubber-duck": '<path d="M44 176C64 176 82 188 104 182C82 156 78 122 96 92C122 52 190 56 206 104C216 134 202 160 188 176C236 178 262 200 254 236C246 268 206 274 150 274C82 274 40 244 44 176Z" fill="#ffd94a"/><path d="M204 116 252 124C246 146 222 150 202 144Z" fill="#ff8a4c"/><path d="M118 114H190M118 114H92" fill="none"/><circle cx="134" cy="116" r="22" fill="#e9fbff"/><circle cx="182" cy="116" r="20" fill="#e9fbff"/><circle cx="138" cy="118" r="5" fill="#12304f"/><circle cx="186" cy="118" r="5" fill="#12304f"/><path d="M110 214C136 240 178 238 200 212" fill="none"/>',
     "local-minimum": '<path d="M24 84C70 84 78 250 150 250C222 250 214 40 276 40V276H24Z" fill="#6cc7d8"/><circle cx="150" cy="198" r="48" fill="#ffc2d1"/><path d="M126 196C132 204 140 204 146 196M158 196C164 204 172 204 178 196M146 218H158" fill="none"/>' + T(196, 138, 34, "z") + T(222, 104, 46, "z")
   };
+  fishArt.n = 0;
   function art(c) {
     if (c.art) return '<img src="art/' + c.id + '.webp" alt="" draggable="false">';
     if (c.id === "fish-ascended") return fishArt(1);
