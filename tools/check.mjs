@@ -149,7 +149,7 @@ const stubEl = () => ({
   set innerHTML(v) {}, get innerHTML() { return ""; }, textContent: "", hidden: false, open: false
 });
 box.AnGacha = { state: { g: 1600, own: {}, log: [], market: null }, pool: POOL, by: Object.fromEntries(by), tier: {1:"N",2:"HN",3:"R",4:"SR",5:"SSR",6:"UR"}, num: String, save() {}, paint() {}, calm: { matches: false } };
-box.document = { body: stubEl(), createElement: stubEl, getElementById: () => null, activeElement: null };
+box.document = { addEventListener() {}, body: stubEl(), createElement: stubEl, getElementById: () => null, activeElement: null };
 box.CustomEvent = class { constructor(n, o) { this.type = n; this.detail = o && o.detail; } };
 box.dispatchEvent = () => {};
 runInContext(read("market.js"), context, { filename: "market.js" });
@@ -169,6 +169,27 @@ for (let i = 0; i < 3650; i++) {
   }
 }
 const bandRate = bandHits / bandTotal;
+let rateOut = 0, rateHits = 0, bestReturn = 0;
+for (let i = 0; i < 3650; i++) {
+  const r = M.poseidoniaRate(d0 + i), f = M.poseidoniaForecast(d0 + i - 1);
+  if (!(r >= 2 && r <= 3) || r !== M.poseidoniaRate(d0 + i) || r === M.poseidoniaRate(d0 + i - 1)) rateOut++;
+  if (r >= f.lo && r <= f.hi) rateHits++;
+  bestReturn = Math.max(bestReturn, M.expectedPullReturn(M.daySnapshot(d0 + i)).ev / 160);
+}
+let oddsGap = 0;
+{
+  const bins = Array.from({ length: 5 }, () => ({ n: 0, said: 0, came: 0 }));
+  for (let i = 0; i < 7300; i++) {
+    const said = M.chanceTodayWins(d0 + i), b = bins[Math.min(4, Math.floor(said * 5))];
+    b.n++; b.said += said; b.came += M.xValue("POSEIDONIA", d0 + i) > M.xValue("POSEIDONIA", d0 + i + 1) ? 1 : 0;
+  }
+  for (const b of bins) if (b.n > 300) oddsGap = Math.max(oddsGap, Math.abs(b.said - b.came) / b.n);
+}
+check("Today beats tomorrow is calibrated", oddsGap < 0.05, "largest gap " + (oddsGap * 100).toFixed(1) + " points");
+check("Gini coefficient", Math.abs(M.gini([4, 4, 4])) < 1e-9 && Math.abs(M.gini([0, 0, 0, 1]) - 0.75) < 1e-9, "0 and 0.75");
+check("Poseidonia rate new every day", rateOut === 0, rateOut + " repeated or out of [2.00, 3.00]");
+check("Poseidonia 80% band (78-86%)", rateHits / 3650 >= 0.78 && rateHits / 3650 <= 0.86, (rateHits / 36.5).toFixed(2) + "%");
+check("Selling never beats pulling", bestReturn < 1, "best day returns " + (bestReturn * 100).toFixed(1) + "%");
 check("Market bounds [0.5, 2.0]", outOfBounds === 0, outOfBounds + " out of range");
 check("Market deterministic prices", notDet === 0, notDet + " mismatches");
 check("Market 80% band (78-82%)", bandRate >= 0.78 && bandRate <= 0.82, (bandRate * 100).toFixed(2) + "%");

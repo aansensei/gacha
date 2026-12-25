@@ -66,7 +66,9 @@ While you wait, this is what the sea is made of:
 - **A sea in one shader.** Sky, clouds, waves and the deep are a single WebGL fragment shader. Everything above it is canvas, SVG and CSS.
 - **An album** with filters, search, sorting and full art. It only draws the cards on the screen.
 - **A bank of free diamonds.** It approves everybody.
-- **A Fish Market** for your spare cards. Prices change every day, ten buyers make one offer each, and the back office shows an honest forecast next to an overfitted one. Selling everything still loses money, as it should.
+- **A Fish Market** for your spare cards. Prices change every day, ten buyers make one offer each, and the office shows an honest forecast next to an overfitted one.
+- **Poseidonia**, the money of the market. It pays your debt at the bank or becomes diamonds, at a rate that is new every day. The counter tells you the probability that waiting is a mistake.
+- **Your economy**, in the office of the market: a balance sheet of diamonds, fish money and debt, and the Gini coefficient of your duplicates. Selling everything still loses money, as it should.
 - **Pictures to keep.** Any card, a haul of ten or your Fishing Licence with its 15 achievements can be saved or shared. They are drawn in your browser and nothing is uploaded.
 - **Sound made by code.** Every effect comes out of `tools/make_sounds.py`. Effects and music have their own switches, and both start with the first tap.
 - **No framework, no build step, no tracking.** Your cards and diamonds stay in your own browser.
@@ -103,6 +105,7 @@ It is a plain static site. `python tools/live.py` serves it and prints the addre
 | `js/tips.js` | The advice that comes with every card |
 | `js/bank.js` | The bank, the album and the card view |
 | `js/market.js` | The Fish Market, its prices and its buyers |
+| `js/exchange.js` | The Poseidonia counter in the bank and the market |
 | `js/bait.js` | The order form and the bait you draw |
 | `js/share.js` | The pictures to save and share, and the achievements |
 | `js/sound.js` | The sound and its switch |

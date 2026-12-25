@@ -1,0 +1,112 @@
+/* The Poseidonia counter, shared by the bank and the Fish Market, and the strip that offers it right after a sale. */
+.xc {
+  --xc-navy: #0e2945;
+  --xc-sea: #12907f;
+  --xc-coin: #35d3c1;
+  --xc-num: "Barlow Condensed", "M PLUS 1p", system-ui, sans-serif;
+  position: relative;
+  padding: 14px;
+  font-family: "M PLUS 1p", system-ui, sans-serif;
+  color: var(--xc-navy);
+  background: #fff;
+  border: 2px solid var(--xc-navy);
+  border-radius: 8px;
+  box-shadow: 0 3px 0 #a9dcd6;
+  overflow: hidden;
+}
+.xc [hidden] { display: none; }
+.xc-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.xc-kicker { display: block; font-size: 12px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #0c7567; }
+.xc-rate { display: flex; align-items: center; gap: 7px; margin: 3px 0 0; font: italic 800 22px/1 var(--xc-num); }
+.xc-rate b { font-size: 40px; font-variant-numeric: tabular-nums; }
+.xc-rate svg { width: 26px; height: 26px; }
+.xc-move { flex-shrink: 0; padding: 5px 9px; font-size: 12px; font-weight: 800; color: #33506b; background: #e8f1f8; border-radius: 4px; }
+.xc-move.is-up { color: #0b5f45; background: #d5f6e8; }
+.xc-move.is-down { color: #8a2032; background: #ffe3e7; }
+.xc-chart { display: block; width: 100%; height: auto; margin-top: 8px; }
+.xc-grid { fill: none; stroke: #d5e5ef; stroke-width: 1; stroke-dasharray: 3 4; }
+.xc-area { fill: #dcf7f3; }
+.xc-line { fill: none; stroke: var(--xc-sea); stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.xc-dot { fill: #ff5f8f; stroke: #fff; stroke-width: 2; }
+.xc-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 8px 0 0; padding: 8px 0; border-block: 1px solid #d5e5ef; }
+.xc-facts dt { font-size: 12px; font-weight: 700; line-height: 1.3; color: #3d5872; }
+.xc-facts dd { display: flex; align-items: center; gap: 5px; margin: 4px 0 0; font: italic 800 19px/1 var(--xc-num); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.xc-facts div { display: flex; flex-direction: column; justify-content: space-between; min-width: 0; }
+.xc-facts svg { width: 17px; height: 17px; }
+.xc-note { margin: 6px 0 0; font-size: 12.5px; line-height: 1.5; color: #3d5872; }
+.xc-bal { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 0; }
+.xc-bal div { min-width: 0; padding: 9px 12px; background: #eef8fb; border-left: 3px solid var(--xc-coin); }
+.xc-bal div + div { border-left-color: #ff5f8f; }
+.xc-bal dt { font-size: 12px; font-weight: 800; color: #3d5872; }
+.xc-bal dd { display: flex; align-items: center; gap: 6px; margin: 3px 0 0; font: italic 800 24px/1 var(--xc-num); font-variant-numeric: tabular-nums; }
+.xc-bal svg { width: 20px; height: 20px; }
+.xc-pick { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; margin-top: 8px; }
+.xc-pick output { min-width: 62px; text-align: right; font: italic 800 24px/1 var(--xc-num); font-variant-numeric: tabular-nums; }
+.xc-pick input { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 0; background: none; touch-action: pan-y; }
+.xc-pick input::-webkit-slider-runnable-track { height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--xc-coin) var(--k, 100%), #d5e5ef 0); }
+.xc-pick input::-moz-range-track { height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--xc-coin) var(--k, 100%), #d5e5ef 0); }
+.xc-pick input::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -9px; background: #fff; border: 4px solid var(--xc-navy); border-radius: 50%; }
+.xc-pick input::-moz-range-thumb { box-sizing: border-box; width: 28px; height: 28px; background: #fff; border: 4px solid var(--xc-navy); border-radius: 50%; }
+.xc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.xc-chips button { flex: 1 1 64px; min-height: 44px; padding: 0 8px; font-family: inherit; font-size: 13px; font-weight: 800; color: var(--xc-navy); background: #e8f1f8; border: 1.5px solid #a9c6da; border-radius: 6px; white-space: nowrap; }
+.xc-go { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.xc-go button { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 4px; min-width: 0; min-height: 62px; padding: 9px 13px; text-align: left; color: var(--xc-navy); border: 2px solid var(--xc-navy); border-radius: 6px; transition: transform 0.12s; }
+.xc-go strong { font: italic 800 21px/1 var(--xc-num); }
+.xc-go span { font-size: 12.5px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.xc-pay { background: #ffd952; }
+.xc-get { background: #8be6ff; }
+.xc-go button:active, .xc-chips button:active, .xc-sell:active, .mk-till button:active { transform: scale(0.97); }
+.xc-go button:disabled { color: #4c6277; background: #e6edf3; border-color: #a9bccb; }
+.xc-none { margin-top: 12px; }
+.xc-none p { margin: 0 0 10px; font-size: 14px; line-height: 1.5; }
+.xc-sell { min-height: 44px; padding: 0 18px; font-family: inherit; font-size: 14px; font-weight: 800; color: var(--xc-navy); background: var(--xc-coin); border: 2px solid var(--xc-navy); border-radius: 6px; }
+.xc-say { min-height: 21px; margin: 10px 0 0; font-size: 14px; font-weight: 800; line-height: 1.5; color: #0c6a5d; }
+.xc-stamp { position: absolute; right: 16px; top: 74px; padding: 6px 14px; font: italic 800 30px/1 var(--xc-num); letter-spacing: 0.04em; color: #d62f62; background: rgba(255, 255, 255, 0.86); border: 4px solid; border-radius: 6px; transform: rotate(-9deg); pointer-events: none; }
+.xc-stamp.is-on { animation: xcStamp 0.42s cubic-bezier(0.2, 1.3, 0.4, 1); }
+@keyframes xcStamp { from { opacity: 0; transform: rotate(-22deg) scale(2.4); } 60% { opacity: 1; transform: rotate(-7deg) scale(0.94); } to { transform: rotate(-9deg) scale(1); } }
+.xc :is(button, input):focus-visible, .mk-till button:focus-visible { outline: 3px solid #1698e8; outline-offset: 2px; }
+
+#mkTabExchange:not([hidden]) { display: grid; justify-items: center; }
+#mkExchange { width: min(640px, 100%); }
+
+.ec-sheet { margin: 0; padding: 0; list-style: none; }
+.ec-sheet li { display: grid; grid-template-columns: minmax(150px, 1.1fr) 2fr 92px; align-items: center; gap: 12px; min-height: 34px; border-bottom: 1px solid #d3e2ee; font-size: 14px; font-weight: 700; }
+.ec-sheet i { height: 12px; background: linear-gradient(90deg, #1ca28f var(--k), #e6eef5 0); }
+.ec-sheet .is-owes i { background: linear-gradient(90deg, #ff5f8f var(--k), #e6eef5 0); }
+.ec-sheet b { text-align: right; font: italic 800 19px/1 var(--mk-num); font-variant-numeric: tabular-nums; }
+.ec-sheet .is-owes b, .ec-red { color: #b3264e; }
+.ec-verdict { margin: 10px 0 0; font-size: 14px; font-weight: 800; }
+.mk-sheet .ec-second { margin-top: 20px; padding-top: 16px; border-top: 2px dashed #b9cede; }
+.ec-lorenz { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); align-items: center; gap: 20px; margin-top: 10px; }
+.ec-lorenz svg { background: #fff; border: 2px solid #9cb1c4; border-radius: 4px; }
+.ec-area { fill: #dcf7f3; }
+.ec-equal { fill: none; stroke: #7d97ad; stroke-width: 1.5; stroke-dasharray: 5 4; }
+.ec-curve { fill: none; stroke: #12907f; stroke-width: 2.6; stroke-linejoin: round; }
+.ec-lorenz strong { font: italic 800 34px/1 var(--mk-num); color: var(--mk-ink); }
+.ec-lorenz p { margin: 6px 0; font-size: 14px; font-weight: 700; line-height: 1.5; }
+.ec-lorenz small { display: block; font-size: 12.5px; line-height: 1.5; color: #3d5872; }
+
+/* The strip under the market tabs: what the purse is worth today, with both uses one tap away. */
+.mk-till { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 10px; padding: 8px 8px 8px 14px; color: #eafcff; background: #0d1f33; border: 2px solid #35d3c1; border-radius: 6px; }
+.mk-till[hidden] { display: none; }
+.mk-till p { flex: 1 1 250px; margin: 0; font-size: 14px; font-weight: 700; line-height: 1.4; }
+.mk-till b { font: italic 800 20px/1 "Barlow Condensed", "M PLUS 1p", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.mk-till div { display: flex; flex: 0 1 auto; gap: 6px; }
+.mk-till button { flex: 1 1 auto; min-height: 44px; padding: 0 14px; font: italic 800 16px/1 "Barlow Condensed", "M PLUS 1p", system-ui, sans-serif; color: #0e2945; background: #8be6ff; border: 0; border-radius: 5px; white-space: nowrap; }
+.mk-till button[data-till="debt"] { background: #ffd952; }
+.mk-till button[data-till="some"] { color: #eafcff; background: #29425f; }
+.short-pos { --face: #35d3c1; --side: #12907f; color: var(--ink); } .short-pos[hidden] { display: none; }
+.mkt .mk-coin { display: inline-block; width: 0.86em; height: 0.86em; margin-right: 0.22em; vertical-align: -0.08em; }
+@media (max-width: 520px) {
+  .mk-till { padding: 8px 10px 10px; }
+  .mk-till div { flex: 1 1 100%; }
+  .mk-till button { padding: 0 8px; }
+  .mk-purse-gems { display: none; }
+  .ec-sheet li { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; padding: 8px 0; }
+  .ec-sheet i { grid-column: 1 / -1; grid-row: 2; }
+  .ec-lorenz { grid-template-columns: 1fr; gap: 12px; }
+  .xc-rate b { font-size: 34px; }
+  .xc-go button { padding: 9px 10px; }
+  .xc-go span { font-size: 12px; letter-spacing: -0.01em; }
+}
+@media (prefers-reduced-motion: reduce) { .xc-stamp.is-on { animation: none; } }

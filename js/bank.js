@@ -166,6 +166,13 @@
     "We filed the old ledger under sea memories.",
     "Remarkable fresh start. We respect the commitment."
   ];
+  var CLERK_REPAY = [
+    "You are paying us back. We have no form for this.",
+    "Fish money. Slightly damp, completely valid.",
+    "I had to look up the word repay.",
+    "The auditors came back from fishing to watch.",
+    "Please stop. People will expect it from everyone."
+  ];
   var CLERK_CANCEL = [
     "Good call. Keep those lovely cards.",
     "Disaster politely avoided. The vault applauds.",
@@ -256,14 +263,17 @@
       if (rollRaf) { cancelAnimationFrame(rollRaf); rollRaf = 0; }
       bankGemsEl.textContent = G.num(bal);
     }
+    var owed = Math.max(0, G.state.taken - (G.state.paid || 0));
     $("bankTaken").textContent = G.num(G.state.taken);
+    $("bankPaid").textContent = G.num(G.state.paid || 0);
+    $("bankDebt").textContent = G.num(owed);
     $("bankLoans").textContent = G.num(G.state.bankLoans);
     $("bankBust").textContent = G.num(G.state.bust);
 
-    var r = getRatingInfo(G.state.taken);
+    var r = getRatingInfo(owed);
     $("bankRating").textContent = r.info.grade;
     $("bankStep").textContent = "Step " + (r.step + 1) + " / " + RATINGS.length;
-    $("bankRatingDesc").textContent = r.info.desc + (G.state.bust > 0 ? " Survived " + G.state.bust + (G.state.bust === 1 ? " bankruptcy." : " bankruptcies.") : "");
+    $("bankRatingDesc").textContent = (!owed && G.state.paid ? "Paid in full. We had to look up what that means." : r.info.desc) + (G.state.bust > 0 ? " Survived " + G.state.bust + (G.state.bust === 1 ? " bankruptcy." : " bankruptcies.") : "");
     bankGauge.setAttribute("aria-valuenow", String(r.step + 1));
     bankGauge.setAttribute("aria-valuetext", r.info.grade);
     var segs = bankGauge.children;
@@ -273,7 +283,11 @@
     if (lastRatingStep >= 0 && r.step > lastRatingStep) {
       $("bankClerkLine").textContent = "New rating reached: " + r.info.grade + ". Frame it.";
     }
+    if (lastRatingStep >= 0 && r.step < lastRatingStep) {
+      $("bankClerkLine").textContent = "Your rating is back to " + r.info.grade + ". We are a little disappointed.";
+    }
     lastRatingStep = r.step;
+    if (window.AnExchange) AnExchange.refresh();
 
     var L = $("log");
     L.textContent = "";
@@ -367,7 +381,8 @@
   function openBank(line) {
     ensureState();
     bankOpener = document.activeElement;
-    lastRatingStep = getRatingInfo(G.state.taken).step;
+    lastRatingStep = getRatingInfo(Math.max(0, G.state.taken - (G.state.paid || 0))).step;
+    if (window.AnExchange) AnExchange.clearWords();
     $("bankConfirm").hidden = true;
     $("bankCeremony").hidden = true;
     if (G.state.g >= 10000000) clerkSay(CLERK_RICH);
@@ -375,6 +390,19 @@
     paintBank(line || "Everything is free. Please do not tell the other banks.");
     if (!bank.open) { G.play("open", 0.65); bank.showModal(); }
   }
+  // The Poseidonia counter paid something in, or gave diamonds out.
+  document.addEventListener("anexchange", function (e) {
+    if (!bank.open) return;
+    var x = e.detail;
+    if (x.kind === "debt") {
+      clerkSay(CLERK_REPAY);
+      slamClerkStamp();
+      paintBank(x.cleared ? "Your debt is gone. The whole branch is standing up." : "Payment received. Nobody here knows where to put it.");
+    } else {
+      paintBank("Fish money in, diamonds out.", x.before);
+      flyGems(x.source, 14);
+    }
+  });
   bank.addEventListener("close", function () {
     if (rollRaf) { cancelAnimationFrame(rollRaf); rollRaf = 0; }
     bkFx.textContent = "";
@@ -456,6 +484,8 @@
     G.state = {
       g: 1600,
       taken: 0,
+      paid: 0,
+      pos: 0,
       p5: 0,
       p4: 0,
       own: {},
@@ -470,7 +500,7 @@
       bankSmallIdx: G.state.bankSmallIdx || 0,
       bankLargeIdx: G.state.bankLargeIdx || 0,
       bankClerkIdx: G.state.bankClerkIdx || 0,
-      market: { sold: 0, earned: 0, rounds: 0, regret: 0, best: 0, calls: [0, 0, 0, 0], got: 0, got2: 0, round: null }
+      market: { cur: "pos", sold: 0, earned: 0, rounds: 0, regret: 0, best: 0, calls: [0, 0, 0, 0], got: 0, got2: 0, round: null }
     };
     if (window.AnMarket && AnMarket.reset) AnMarket.reset();
     loanAnswers = [null, null, null];

@@ -52,7 +52,7 @@
   }
 
   // What the visitor owns.
-  function blankMarket() { return { sold: 0, earned: 0, rounds: 0, regret: 0, best: 0, calls: [0, 0, 0, 0], got: 0, got2: 0, round: null }; }
+  function blankMarket() { return { cur: "pos", sold: 0, earned: 0, rounds: 0, regret: 0, best: 0, calls: [0, 0, 0, 0], got: 0, got2: 0, round: null }; }
   function sanitizeMarket(raw) {
     var m = blankMarket();
     if (!raw || typeof raw !== "object") return m;
@@ -61,6 +61,8 @@
     if (Array.isArray(raw.calls) && raw.calls.length === 4) {
       m.calls = raw.calls.map(function (v) { return isFinite(v) && v >= 0 ? Math.floor(v) : 0; });
     }
+    // A save from the days when the market paid diamonds: its total becomes Poseidonia, and an open round goes back to the stall.
+    if (raw.cur !== "pos") { m.earned = Math.round(m.earned / 3); return m; }
     var r = raw.round;
     if (r && typeof r === "object" && Array.isArray(r.offers) && r.offers.length === 10 && Array.isArray(r.shares) && r.shares.length === 10 && Array.isArray(r.buyers) && r.buyers.length === 10 && Array.isArray(r.crate) && r.crate.length > 0 && isFinite(r.basePrice) && r.basePrice > 0) {
       m.round = {
@@ -79,11 +81,11 @@
     }
     return m;
   }
-  var S = { g: 1600, taken: 0, p5: 0, p4: 0, own: {}, log: [], bust: 0, market: blankMarket() };
+  var S = { g: 1600, taken: 0, paid: 0, pos: 0, p5: 0, p4: 0, own: {}, log: [], bust: 0, market: blankMarket() };
   try {
     var old = JSON.parse(localStorage.getItem(KEY) || "null");
     if (old && typeof old === "object") {
-      ["g", "taken", "p5", "p4", "bust"].forEach(function (k) { if (isFinite(old[k]) && old[k] >= 0) S[k] = Math.floor(old[k]); });
+      ["g", "taken", "paid", "pos", "p5", "p4", "bust"].forEach(function (k) { if (isFinite(old[k]) && old[k] >= 0) S[k] = Math.floor(old[k]); });
       POOL.forEach(function (c) { var n = old.own && old.own[c.id]; if (n > 0) S.own[c.id] = Math.floor(n); });
       if (Array.isArray(old.log)) S.log = old.log.slice(0, 20).filter(function (l) { return Array.isArray(l) && isFinite(l[1]); });
       ["bankLoans", "bankSmallIdx", "bankLargeIdx", "bankClerkIdx", "albumNext", "albumLastMax"].forEach(function (k) { if (isFinite(old[k]) && old[k] >= 0) S[k] = Math.floor(old[k]); });
@@ -336,13 +338,17 @@
     if (window.AnMarket && AnMarket.updateBadges) AnMarket.updateBadges();
   }
 
+  var shortOf = 1;
   async function pull(count) {
     if (busy || wiping) return;
     if (S.g < PRICE * count) {
       play("denied", 0.75);
-      $("shortText").textContent = "You are short " + num(PRICE * count - S.g) + " diamonds. Luckily, we have no standards.";
+      var need = PRICE * count - S.g, fish = window.AnExchange && AnExchange.cost(need) <= AnExchange.held() ? AnExchange.cost(need) : 0;
+      shortOf = count;
+      $("shortText").textContent = "You are short " + num(need) + " diamonds. Luckily, we have no standards.";
+      $("shortPos").hidden = !fish; $("shortPos").textContent = "Use " + num(fish) + " Poseidonia";
       if (!$("short").open) $("short").showModal();
-      $("shortGo").focus({ preventScroll: true });
+      $(fish ? "shortPos" : "shortGo").focus({ preventScroll: true });
       return;
     }
     clearLandTimers();
@@ -566,6 +572,12 @@
 
   // Short-on-diamonds dialog leads straight to the bank in one tap.
   $("shortNo").addEventListener("click", function () { $("short").close(); play("close", 0.55); });
+  // Exchanges just enough Poseidonia for the pull that was short, then pulls.
+  $("shortPos").addEventListener("click", function () {
+    var ok = AnExchange.swap("diamonds", AnExchange.cost(PRICE * shortOf - S.g));
+    $("short").close();
+    if (ok) pull(shortOf);
+  });
   $("shortGo").addEventListener("click", function () {
     var msg = $("shortText").textContent;
     $("short").close();
@@ -579,7 +591,7 @@
   $("openWipe").addEventListener("click", function () {
     if (wiping) return;
     var n = Object.keys(S.own).length;
-    $("wipeText").textContent = (n ? "Your " + num(n) + (n === 1 ? " card goes" : " cards go") + " back into the sea. " : "") + "Diamonds return to 1,600, and the pull counter and the bank records return to zero. This cannot be undone.";
+    $("wipeText").textContent = (n ? "Your " + num(n) + (n === 1 ? " card goes" : " cards go") + " back into the sea. " : "") + "Diamonds return to 1,600, and the pull counter, your Poseidonia and the bank records return to zero. This cannot be undone.";
     play("open", 0.65);
     $("wipe").showModal(); $("wipeNo").focus();
   });
@@ -590,7 +602,7 @@
     $("wipe").close();
     play("bankrupt", 0.9);
     document.body.classList.add("is-sinking");
-    S = { g: 1600, taken: 0, p5: 0, p4: 0, own: {}, log: [], bust: 0, market: blankMarket() };
+    S = { g: 1600, taken: 0, paid: 0, pos: 0, p5: 0, p4: 0, own: {}, log: [], bust: 0, market: blankMarket() };
     lastHaul = null;
     if (window.AnShare && AnShare.reset) AnShare.reset();
     if (window.AnMarket && AnMarket.reset) AnMarket.reset();
@@ -691,8 +703,8 @@
     try {
       var next = JSON.parse(e.newValue || "null");
       if (next && typeof next === "object") {
-        S = { g: 1600, taken: 0, p5: 0, p4: 0, own: {}, log: [], bust: 0, market: blankMarket() };
-        ["g", "taken", "p5", "p4", "bust", "bankLoans", "bankSmallIdx", "bankLargeIdx", "bankClerkIdx", "albumNext", "albumLastMax"].forEach(function (k) { if (isFinite(next[k]) && next[k] >= 0) S[k] = Math.floor(next[k]); });
+        S = { g: 1600, taken: 0, paid: 0, pos: 0, p5: 0, p4: 0, own: {}, log: [], bust: 0, market: blankMarket() };
+        ["g", "taken", "paid", "pos", "p5", "p4", "bust", "bankLoans", "bankSmallIdx", "bankLargeIdx", "bankClerkIdx", "albumNext", "albumLastMax"].forEach(function (k) { if (isFinite(next[k]) && next[k] >= 0) S[k] = Math.floor(next[k]); });
         POOL.forEach(function (c) { var n = next.own && next.own[c.id]; if (n > 0) S.own[c.id] = Math.floor(n); });
         if (Array.isArray(next.log)) S.log = next.log.slice(0, 20).filter(function (l) { return Array.isArray(l) && isFinite(l[1]); });
         ["albumView", "albumSeen", "albumMarks"].forEach(function (k) { if (next[k] && typeof next[k] === "object") S[k] = next[k]; });
