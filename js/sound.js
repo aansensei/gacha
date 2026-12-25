@@ -13,7 +13,12 @@
     "frame", "print", "seal", "shutter", "send", "badge"
   ];
   var stars = ["star-gradient-descent", "star-cold-start", "star-fish-ascended", "star-ground-truth"];
-  var loopLength = { sea: 24, reel: 2, theme: 63.16, pencil: 2.4, "bait-loop": 16, "market-loop": 88.71 };
+  // Update this table when a replacement loop is delivered; zero uses its decoded length.
+  var loopLength = { sea: 24, reel: 2, theme: 63.16, pencil: 2.4, "bait-loop": 16, "market-bed": 32, "market-loop": 88.71 };
+  var marketNames = ["market-bed","mk-open","mk-close","mk-flap","mk-pack","mk-pack-2","mk-pack-3",
+    "mk-buyer","mk-buyer-2","mk-buyer-3","mk-buyer-4","mk-offer","mk-walk","mk-insult","mk-hammer",
+    "mk-pay","mk-pay-small","mk-pay-medium","mk-regret","mk-best","pos-exchange","pos-pay","pos-clear"];
+  var openingNames = ["opening","opening-cast"];
   var root = new URL("../audio/", document.currentScript.src);
   // Raise this number whenever a sound is replaced under its old name, or browsers keep playing the copy they saved.
   var edition = "?v=2";
@@ -21,7 +26,12 @@
   // The sliders run from 0 to 100. 80 is the level the sounds were mixed at, 100 is about 4 dB above it.
   var levels = { fx: 80, music: 80 };
   var fxOn = true, musicOn = true, gestured = false, ducked = false, voided = false, depth = 0;
-  var ctx, master, fxGain, filter, seaGain, musicGain, limiter, ambient = null;
+  var ctx, master, fxGain, filter, seaGain, musicGain, marketFilter, limiter, ambient = null;
+  var marketOpen = false, marketTab = "stall", marketBed = null, marketBatch = null, marketEpoch = 0;
+  var packIdx = -1, buyerIdx = -1, sale = null, hushTimer = 0, marketHushed = false;
+  var openingReady = null, castReady = null, openingWork = null, introPhase = "waiting", introAllowed = false;
+  var openingVoice = null, introAt = 0, introWall = 0, introFrame = 0, hiddenSince = 0, castUntil = 0, introSeen = false;
+  var marketUnavailable = false;
   var voices = new Set(), cache = new Map(), decodedAssets = new Map(), button = document.getElementById("sound");
   var loadingFx = null, fxReady = false, pendingMusic = null;
   var themeVoice = null, tuneName = "theme", musicOffsets = { theme: 0, "bait-loop": 0, "market-loop": 0 };
@@ -88,7 +98,7 @@
     return levels[kind];
   }
   function seaLevel() {
-    return fxOn ? (ducked ? (voided ? .05 : .42) : 1) : 0;
+    return fxOn && !marketOpen && !introBlocks() ? (ducked ? (voided ? .05 : .42) : 1) : 0;
   }
 
   function init() {
@@ -101,6 +111,9 @@
       filter = ctx.createBiquadFilter();
       seaGain = ctx.createGain();
       musicGain = ctx.createGain();
+      marketFilter = ctx.createBiquadFilter();
+      marketFilter.type = "lowpass"; marketFilter.frequency.value = 18000; marketFilter.Q.value = .12;
+      marketFilter.connect(fxGain);
       limiter = ctx.createDynamicsCompressor();
       master.gain.value = .88;
       seaGain.gain.value = 0;
@@ -161,7 +174,9 @@
   function load(name) {
     if (cache.has(name)) return cache.get(name);
     if (!ctx || !gestured || !wanted(name) || document.hidden) return Promise.resolve(null);
-    var formats = loopLength[name] && supportsOgg ? ["ogg", "mp3", "wav"] : ["mp3", "wav"];
+    // The pending market tune is probed only once, in the preferred supported format.
+    var formats = name === "market-loop" ? [supportsOgg ? "ogg" : "mp3"] :
+      loopLength[name] && supportsOgg ? ["ogg", "mp3", "wav"] : ["mp3", "wav"];
     var cancelled = false;
     function attempt(i) {
       if (!wanted(name) || document.hidden) { cancelled = true; return Promise.resolve(null); }
@@ -176,6 +191,7 @@
     }
     var req = attempt(0).then(function (asset) {
       if (asset) decodedAssets.set(name, asset);
+      if (name === "market-loop" && !asset && !cancelled) marketUnavailable = true;
       if (name === "paper-in" && asset) paperReady = asset;
       if (!asset && cancelled && cache.get(name) === req) cache.delete(name);
       return asset;
@@ -221,6 +237,8 @@
     if (!voices.delete(v)) return;
     if (v.source) try { v.source.disconnect(); v.gain.disconnect(); } catch (_) {}
     if (ambient === v.handle) ambient = null;
+    if (marketBed === v.handle) marketBed = null;
+    if (openingVoice === v.handle) openingVoice = null;
     if (themeVoice === v) themeVoice = null;
     if (musicOn && !ducked) Promise.resolve().then(ensureTheme);
   }
@@ -244,7 +262,7 @@
     } catch (_) { dispose(v); }
   }
 
-  function lowPriority(name) { return name === "hover" || name === "count" || name === "pencil" || isTune(name); }
+  function lowPriority(name) { return name === "hover" || name === "count" || name === "pencil" || name === "market-bed" || isTune(name); }
   function reserve(name) {
     if (lowPriority(name) && voices.size >= 22) return false;
     if (voices.size >= 24) {
@@ -292,7 +310,7 @@
         ensureTheme();
         return themeVoice && themeVoice.name === name ? themeVoice.handle : null;
       }
-      if (!Ctx || !ctx || !gestured || !fxOn || document.hidden || (names.indexOf(name) < 0 && stars.indexOf(name) < 0)) return null;
+      if (!Ctx || !ctx || !gestured || !fxOn || document.hidden || (names.indexOf(name) < 0 && stars.indexOf(name) < 0 && marketNames.indexOf(name) < 0 && openingNames.indexOf(name) < 0)) return null;
       if (stars.indexOf(name) >= 0 && !cache.has(name)) return null;
       var nowMs = performance.now();
       if (name === "hover" && nowMs - lastHover < 125) return null;
@@ -313,10 +331,10 @@
       var v = { name: name, stopped: false, source: null, gain: null, when: ctx.currentTime + delay, volume: vol, rate: rate };
       v.handle = {
         stop: function (seconds) { try { stop(v, false, seconds); } catch (_) {} },
-        level: function (value) {
+        level: function (value, seconds) {
           if (v.stopped || !voices.has(v)) return false;
           v.volume = Math.max(0, Math.min(2, Number(value) || 0));
-          if (v.gain) ramp(v.gain.gain, v.volume, .035, false);
+          if (v.gain) ramp(v.gain.gain, v.volume, seconds == null ? .035 : Math.max(0, seconds), false);
           return true;
         },
         rate: function (value) {
@@ -345,9 +363,13 @@
         }
         v.when = Math.max(ctx.currentTime, v.when);
         gain.gain.value = v.volume;
-        if (offset > 0 && !source.loop) {
+        if ((offset > 0 || opts.fade) && !source.loop) {
           gain.gain.setValueAtTime(0, v.when);
-          gain.gain.linearRampToValueAtTime(v.volume, v.when + .003);
+          gain.gain.linearRampToValueAtTime(v.volume, v.when + (opts.fade || .003));
+        }
+        if (name === "market-bed") {
+          gain.gain.setValueAtTime(0,v.when);
+          gain.gain.linearRampToValueAtTime(v.volume,v.when+.4);
         }
         if (name === "pencil") {
           gain.gain.setValueAtTime(0, v.when);
@@ -358,8 +380,10 @@
           gain.gain.linearRampToValueAtTime(v.volume,v.when+.22);
         }
         source.connect(gain);
-        gain.connect(name === "sea" ? seaGain : filter);
+        gain.connect(name === "sea" ? seaGain : name === "market-bed" ? marketFilter :
+          openingNames.indexOf(name) >= 0 || marketNames.indexOf(name) >= 0 ? fxGain : filter);
         source.onended = function () { dispose(v); };
+        v.offset = offset;
         source.start(v.when, offset);
         if (!source.loop && (Number.isFinite(opts.duration) || Number.isFinite(opts.end))) {
           var duration = (Math.min(asset.buffer.duration, Number.isFinite(opts.end) ? opts.end : asset.buffer.duration) - offset) / v.rate;
@@ -376,7 +400,8 @@
           if (name === "paper-in") { load(name); startAsset(paperReady || coldPaper()); }
           else startAsset(decodedAssets.get(name));
         } catch (_) { dispose(v); }
-      } else load(name).then(startAsset).catch(function () { dispose(v); });
+      } else if (openingNames.indexOf(name) >= 0) dispose(v);
+      else load(name).then(startAsset).catch(function () { dispose(v); });
       return v.handle;
     } catch (_) { return null; }
   }
@@ -388,7 +413,7 @@
     var stopAt = v.when > now ? now : now + seconds;
     if (v.stopAt != null && v.stopAt <= stopAt) return;
     v.stopAt = stopAt;
-    musicOffsets[v.name] = (v.offset + Math.max(0, stopAt - v.when)) % loopLength[v.name];
+    musicOffsets[v.name] = (v.offset + Math.max(0, stopAt - v.when)) % (v.length || loopLength[v.name] || v.source.buffer.duration);
     try {
       ramp(v.gain.gain, 0, Math.max(0, stopAt - now), false);
       v.source.stop(stopAt);
@@ -409,15 +434,21 @@
   }
 
   function ensureTheme() {
-    if (!musicOn || ducked || !ctx || !gestured || document.hidden || ctx.state !== "running") return;
-    var name = tuneName;
+    if (!musicOn || ducked || introBlocks() || !ctx || !gestured || document.hidden || ctx.state !== "running") return;
+    var name = tuneName === "market-loop" && (marketUnavailable || !decodedAssets.has("market-loop")) ? "theme" : tuneName;
+    if (tuneName === "market-loop" && !marketUnavailable && !decodedAssets.has("market-loop")) {
+      if (!cache.has("market-loop")) load("market-loop").then(ensureTheme);
+      else cache.get("market-loop").then(function (a) { if (a && tuneName === "market-loop") ensureTheme(); });
+    }
     if (themeVoice && themeVoice.name === name && themeVoice.stopAt == null) { preloadMusic(); return; }
     if (pendingMusic === name) return;
     pendingMusic = name;
     var ready = name === "theme" ? load(name) : load("theme").then(function () { return load(name); });
     ready.then(function (asset) {
       if (pendingMusic === name) pendingMusic = null;
-      if (!asset || !musicOn || ducked || document.hidden || ctx.state !== "running" || name !== tuneName) return;
+      // A failed offline theme prefetch leaves the normal format fallback available.
+      if (!asset && name === "theme" && !cache.has(name)) { ensureTheme(); return; }
+      if (!asset || !musicOn || ducked || document.hidden || ctx.state !== "running" || name !== (tuneName === "market-loop" && !decodedAssets.has("market-loop") ? "theme" : tuneName) || introBlocks()) return;
       if (themeVoice && themeVoice.name === name && themeVoice.stopAt == null) return;
       var prior = themeVoice, crossing = prior && prior.stopAt == null && prior.name !== name;
       var fading = Array.from(voices).filter(function (v) { return isTune(v.name) && v !== prior; });
@@ -433,47 +464,41 @@
       source.loopStart = bounds.start; source.loopEnd = bounds.end;
       gain.gain.value = 0; source.connect(gain); gain.connect(musicGain);
       var offset = musicOffsets[name] % (bounds.end-bounds.start);
-      var v = { name: name, source: source, gain: gain, when: when, offset: offset, stopAt: null };
+      var v = { name: name, source: source, gain: gain, when: when, offset: offset, length: bounds.end-bounds.start, stopAt: null };
       v.handle = { stop: function (seconds) { stopMusic(v, seconds); } };
       themeVoice = v; voices.add(v);
       source.onended = function () { dispose(v); };
       gain.gain.setValueAtTime(0,now); gain.gain.setValueAtTime(0,when);
       gain.gain.linearRampToValueAtTime(name === "bait-loop" ? .52 : themeVolume, when + (crossing ? .5 : musicFadeSeconds));
       source.start(when,bounds.start+offset);
+      if (marketOpen) bedRoom(.8);
       if (!fxOn || fxReady) preloadMusic();
     }).catch(function () { if (pendingMusic === name) pendingMusic = null; });
   }
-
-  // The fair has its own song. The main theme returns when Fishnance closes.
-  window.addEventListener("anmarket", function (e) {
-    if (e.detail && e.detail.cue === "open") tune("market");
-  });
-  document.addEventListener("close", function (e) {
-    if (e.target.id === "market" && tuneName === "market-loop") tune("home");
-  }, true);
 
   function tune(value) {
     var next = value === "bait" ? "bait-loop" : value === "market" ? "market-loop" : "theme";
     if (tuneName === next) return;
     tuneName = next;
-    if (next === "bait-loop") musicOffsets[next] = 0;
     if (!ducked) {
       musicResumeAt = ctx ? ctx.currentTime : 0;
-      musicFadeSeconds = .6;
+      musicFadeSeconds = next === "market-loop" ? .8 : .6;
       ensureTheme();
     }
   }
 
   function enjoy() {
     if (!ctx || !gestured || !anyOn() || ctx.state !== "running" || document.hidden) return;
+    if (introBlocks()) { if (introPhase === "film") syncOpening(); return; }
+    ensureTheme();
     if (fxOn) {
+      if (marketOpen) warmMarket();
       if (!ambient) {
         ramp(seaGain.gain,seaLevel(),.10,true);
         ambient = play("sea",1,true);
       }
       preloadFx();
     }
-    ensureTheme();
     flushWarm();
   }
 
@@ -504,13 +529,18 @@
     if (ctx && fxOn!==oldFx) {
       if (!fxOn) {
         Array.from(voices).forEach(function (v) { if (!isTune(v.name)) stop(v,false); });
-        ambient=null;
+        ambient=null; marketBed=null; openingVoice=null;
         ramp(seaGain.gain,0,.04,false);
-      } else ramp(seaGain.gain,seaLevel(),.10,true);
+      } else {
+        ramp(seaGain.gain,seaLevel(),.10,true);
+        if (marketOpen) warmMarket();
+        if (introPhase === "loading" || introPhase === "waiting") prepareOpening();
+      }
     }
     if (ctx && musicOn!==oldMusic) {
       if (!musicOn) stopTheme(.05);
       else if (!ducked) { musicResumeAt=ctx.currentTime; musicFadeSeconds=1.5; }
+      if (marketOpen) bedRoom(.4);
     }
     if (anyOn()) activate(); else parkIfOff();
     if (fxOn!==oldFx || musicOn!==oldMusic) notify();
@@ -538,14 +568,15 @@
   }
 
   // Browsers keep a page silent until its first tap. Some lift that rule, for example after a tap on the page before.
+  // The intro gate keeps the theme silent even when the browser has already allowed playback.
   function startUnasked() {
-    if (gestured || !anyOn() || document.hidden || document.body.classList.contains("intro-on")) return;
+    if (gestured || !anyOn() || document.hidden) return;
     var probe;
     try { probe = new Ctx(); } catch (_) { return; }
     setTimeout(function () {
       var free = probe.state === "running";
       try { probe.close(); } catch (_) {}
-      if (free && !gestured) { gestured = true; activate(); }
+      if (free && !gestured && anyOn() && !document.hidden) { gestured = true; activate(); }
     }, 120);
   }
 
@@ -559,14 +590,222 @@
   function visibility() {
     if (!ctx || !gestured) return;
     if (document.hidden) {
+      hiddenSince = performance.now();
       Array.from(voices).forEach(function (v) { if (v.name === "pencil") stop(v,false); });
       clearTimeout(retry);
       try { Promise.resolve(ctx.suspend()).catch(function () {}); } catch (_) {}
     } else if (anyOn()) {
+      if (hiddenSince) { introWall += performance.now()-hiddenSince; hiddenSince = 0; introFrame=0; }
       if (tuneName === "bait-loop" && window.AnBait && !AnBait.isOpen()) tune("home");
       wake(true);
     }
   }
+
+  function introBlocks() { return introPhase !== "done"; }
+
+  function prepareOpening() {
+    if (!fxOn || openingWork || !Ctx) return;
+    var Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (!Offline) return;
+    // Decode the opening without unlocking the live device. No other file starts until it finishes.
+    var offline = new Offline(2, 1, 44100);
+    function prefetch(name) {
+      if (!fxOn) return Promise.resolve(null);
+      return fetch(new URL(name+".mp3"+edition,root).href).then(function (r) {
+        if (!r.ok) return null;
+        return r.arrayBuffer().then(function (data) { return offline.decodeAudioData(data); });
+      }).then(function (b) {
+        if (!b) return null;
+        var asset={buffer:b,ext:"mp3"};
+        decodedAssets.set(name,asset); cache.set(name,Promise.resolve(asset));
+        return asset;
+      }).catch(function () { return null; });
+    }
+    openingWork=prefetch("opening").then(function (a) {
+      openingReady=a;
+      return prefetch("opening-cast");
+    }).then(function (a) { castReady=a; }).catch(function () {});
+    return openingWork;
+  }
+
+  function introPosition() {
+    var elapsed=(performance.now()-introWall)/1000;
+    return Math.max(0,Math.min(11.25,introAt+Math.max(0,Math.min(elapsed,11.25))));
+  }
+
+  function stopOpening(seconds) {
+    if (openingVoice) openingVoice.stop(seconds);
+    openingVoice=null;
+  }
+
+  function syncOpening(at) {
+    if (!introAllowed || !openingReady || !gestured || !fxOn || !ctx || ctx.state!=="running" ||
+        document.hidden || introPhase!=="film") return;
+    // The file starts with 150 ms of silence. Start its audible part on the real first picture.
+    if (introAt===0) return;
+    var pos=typeof at==="number" ? at : introPosition();
+    var v=Array.from(voices).find(function (x) { return x.handle===openingVoice && !x.stopped; });
+    if (v && Math.abs(v.offset+ctx.currentTime-v.when-pos)<=.036) return;
+    if (v) stopOpening(.025);
+    openingVoice=play("opening",1,{offset:pos,fade:v?.008:pos<.18?.003:.060});
+  }
+
+  function introCue(event) {
+    var x=event.detail||{}, at=Number(x.at)||0;
+    if (x.cue==="start") {
+      stopOpening(.12);
+      introPhase="casting";
+      castUntil=ctx ? ctx.currentTime+.9 : 0;
+      if (castReady && fxOn && gestured) play("opening-cast",.9);
+      return;
+    }
+    if (introPhase==="film") {
+      introAt=at;introWall=performance.now();
+      syncOpening(at);
+    }
+  }
+
+  function watchIntro(now) {
+    var state=window.AnIntro && AnIntro.debug && AnIntro.debug();
+    var phase=state && state.phase();
+    if (phase) introSeen=true;
+    if (phase==="loading" && introPhase==="waiting") { introPhase="loading"; prepareOpening(); }
+    if (phase==="film" && introPhase!=="film") {
+      introPhase="film";introAllowed=!!openingReady;introAt=0;introWall=performance.now();introFrame=now;
+      syncOpening(0);
+    }
+    if (phase==="title" && introPhase!=="title") {
+      // Only the natural finish leaves the cinematic tail running.
+      if (introPhase!=="film" || introAt<9.8 || introPosition()<11.17) stopOpening(.12);
+      introPhase="title";
+    }
+    if (!phase && (introSeen || document.readyState!=="loading")) {
+      if (introPhase!=="casting" || !ctx || ctx.currentTime>=castUntil || !anyOn()) {
+        if (introPhase!=="done") { introPhase="done"; enjoy(); }
+        return;
+      }
+    }
+    if (introPhase==="film" && !document.hidden) {
+      // Intro limits each visible animation step to 50 ms. Match that clock after a stalled frame.
+      var gap=now-introFrame;
+      if (introFrame && gap>65 && performance.now()-introWall>gap*.75) {
+        introWall+=gap-50;
+        syncOpening();
+      }
+      if (!openingVoice && gestured) syncOpening();
+      introFrame=now;
+    }
+    requestAnimationFrame(watchIntro);
+  }
+
+  function bedTarget() {
+    // Keep the bed audible under the fallback theme, but below the market song.
+    var underTune=musicOn && themeVoice && themeVoice.name==="market-loop" && themeVoice.stopAt==null ? .75 : 1;
+    return (marketTab==="stall" ? .56 : marketTab==="auction" ? .43 : .18)*(marketHushed?.12:1)*underTune;
+  }
+
+  function bedRoom(seconds) {
+    if (!ctx || !marketOpen) return;
+    if (marketBed && !marketBed.level(bedTarget(),seconds==null?.4:seconds)) marketBed=null;
+    ramp(marketFilter.frequency,marketTab==="stall"?18000:marketTab==="auction"?4800:1100,.4,false);
+  }
+
+  function warmMarket() {
+    if (!marketOpen || !fxOn || !gestured || !ctx || document.hidden) return;
+    if (!marketBed) {
+      Array.from(voices).forEach(function (v) { if (v.name==="market-bed") stop(v,true); });
+      marketBed=play("market-bed",0,{loop:true});
+      bedRoom(.4);
+    }
+    if (marketBatch) return;
+    if (marketNames.every(function (n) { return cache.has(n); })) return;
+    var first=["mk-open","mk-close","mk-flap","market-bed"];
+    marketBatch=Promise.all(first.map(load)).then(function () {
+      var chain=Promise.resolve();
+      for (var i=0;i<marketNames.length;i+=5) (function (batch) {
+        chain=chain.then(function () { if (marketOpen && fxOn) return Promise.all(batch.map(load)); });
+      })(marketNames.slice(i,i+5));
+      return chain;
+    }).finally(function () { marketBatch=null; });
+  }
+
+  function variant(prefix,count,last) {
+    var i=(last+1+Math.floor(Math.random()*(count-1)))%count;
+    return {i:i,name:prefix+(i===0?"":"-"+(i+1))};
+  }
+
+  function marketCue(event) {
+    var x=event.detail||{}, cue=x.cue;
+    if (cue==="open") {
+      if (!marketOpen) { marketOpen=true;marketEpoch++;marketTab="stall";marketHushed=false; }
+      if (ctx) ramp(seaGain.gain,seaLevel(),.4,false);
+      tune("market"); warmMarket(); play("mk-open",.94); return;
+    }
+    if (cue==="close") {
+      marketOpen=false;marketEpoch++;clearTimeout(hushTimer);marketHushed=false;sale=null;
+      if (marketBed) marketBed.stop(.4);
+      marketBed=null;
+      Array.from(voices).forEach(function (v) { if (v.name.indexOf("mk-")===0 && !v.stopped) stop(v,false,.10); });
+      play("mk-close",.9);tune("home");
+      if (ctx) ramp(seaGain.gain,seaLevel(),.4,false);
+      return;
+    }
+    if (!marketOpen) return;
+    if (cue==="tab") { marketTab=x.tab;bedRoom();return; }
+    if (cue==="pack") { var p=variant("mk-pack",3,packIdx);packIdx=p.i;play(p.name,.83);return; }
+    if (cue==="buyer-in") { var b=variant("mk-buyer",4,buyerIdx);buyerIdx=b.i;play(b.name,.85);return; }
+    if (cue==="offer") {
+      // The current round holds the base price; the fifth is the entire allowed rate span.
+      var m=window.AnGacha && AnGacha.state.market, base=m && m.round && m.round.basePrice;
+      var ratio=base>0?x.offer/base:1;
+      var step=Math.max(0,Math.min(3,Math.round(1.5+Math.log2(Math.max(.01,ratio))*2)));
+      var rate=Math.pow(2,[0,2,5,7][step]/12);
+      play("mk-offer",.84,{rate:rate,delay:.30});return;
+    }
+    if (cue==="pay") {
+      // commitSale emits pay before hammer in the same task. Defer the decision until all cues arrive.
+      var current={epoch:marketEpoch,amount:Number(x.amount)||0,hammer:false};
+      sale=current;
+      Promise.resolve().then(function () {
+        if (!marketOpen || marketEpoch!==current.epoch) return;
+        var name=current.amount<100?"mk-pay-small":current.amount<1000?"mk-pay-medium":"mk-pay";
+        play(name,.9,{delay:current.hammer?.25:0});
+        if (sale===current) sale=null;
+      });
+      return;
+    }
+    if (cue==="hammer") {
+      if (sale) sale.hammer=true;
+      marketHushed=true;bedRoom(.035);clearTimeout(hushTimer);
+      hushTimer=setTimeout(function () { marketHushed=false;bedRoom(.4); },500);
+      play("mk-hammer",1);return;
+    }
+    if (cue==="regret") { play("mk-regret",.95,{delay:.70,end:.70+.40*Math.min(1,Math.max(0,(Number(x.regret)||0)*2))});return; }
+    if (cue==="no-regret") { play("mk-best",.96,{delay:.70});return; }
+    if (["flap","walk","insult"].indexOf(cue)>=0) play("mk-"+cue,.82);
+  }
+
+  function exchangeCue(event) {
+    var x=event.detail||{};
+    play(x.cleared?"pos-clear":x.kind==="debt"?"pos-pay":"pos-exchange",.95);
+  }
+
+  window.addEventListener("anintro",introCue);
+  window.addEventListener("anmarket",marketCue);
+  document.addEventListener("anexchange",exchangeCue);
+  document.addEventListener("DOMContentLoaded",function () {
+    if (window.AnIntro && AnIntro.isOpen()) {
+      // Fetch and decode the film first, then its cast; only then warm the theme.
+      prepareOpening();
+      if (openingWork) openingWork.then(prepareTheme);
+      else prepareTheme();
+      requestAnimationFrame(watchIntro);
+    } else {
+      introPhase="done";
+      prepareTheme();
+      enjoy();
+    }
+  });
 
   window.AnSound = {
     play: play,
@@ -615,7 +854,6 @@
   document.addEventListener("touchend",gesture,true);
   document.addEventListener("keydown",gesture,true);
   document.addEventListener("click",gesture,true);
-  prepareTheme();
   if (document.readyState === "complete") startUnasked(); else window.addEventListener("load",startUnasked);
   document.addEventListener("visibilitychange",visibility);
   window.addEventListener("pageshow",wake);

@@ -632,6 +632,7 @@
   function switchTab(nextTab) {
     if (nextTab !== activeTab) say("");
     activeTab = nextTab;
+    emitCue("tab", { tab: nextTab });
     for (var i = 0; i < tabs.length; i++) {
       tabs[i].setAttribute("aria-selected", tabs[i].getAttribute("data-tab") === nextTab ? "true" : "false");
     }
@@ -1219,6 +1220,7 @@
     clearTimeout(autoBuyer10Timer);
   });
   dialog.addEventListener("close", function () {
+    emitCue("close");
     clearTimeout(midnightTimer);
     clearTimeout(autoBuyer10Timer);
     if (opener && opener.focus) { try { opener.focus({ preventScroll: true }); } catch (e) {} }

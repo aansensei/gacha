@@ -40,7 +40,6 @@
     G.save();
     G.paint();
     var cleared = kind === "debt" && debt() === 0;
-    G.play(cleared ? "approve" : "count", cleared ? 0.9 : 0.75);
     refresh();
     tell(kind === "debt"
       ? cleared ? "Paid in full. You owe nothing." : G.num(value) + " of debt gone. " + G.num(debt()) + " left."

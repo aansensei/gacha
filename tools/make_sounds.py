@@ -18,6 +18,8 @@ FS = 48000
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "audio"
 QC = ROOT / "tools" / "sound-qc"
+# The delivered songs are read-only inputs, never generator outputs.
+PROTECTED_SONGS = {"theme", "market-loop"}
 NAMES = {
     "sea": 24, "tap": .09, "dive": 1.5, "approach": 1.9, "bite": .45,
     "reel": 2, "upgrade": .9, "snap": 1, "awake": 1.6, "breach": .9,
@@ -212,76 +214,16 @@ def room(y, wet, loop=False):
 
 
 def make_theme(d, rng):
-    # The 16 bars at 96 BPM occupy 40 seconds and the remaining eight seconds form a free breathing coda.
-    beat = 60.0 / 96.0
-    bar = beat * 4.0
-    y = np.zeros((round(d * FS), 2))
-    chords = [
-        [50, 54, 57, 61], [47, 54, 57, 62], [43, 50, 54, 59], [45, 52, 54, 61],
-        [50, 54, 57, 61], [42, 49, 52, 57], [40, 47, 50, 55], [45, 52, 55, 62],
-        [43, 50, 54, 59], [43, 52, 57, 61], [42, 49, 52, 57], [47, 54, 57, 62],
-        [40, 47, 50, 55], [42, 49, 52, 57], [43, 50, 54, 59], [45, 52, 55, 61],
-    ]
-    # Eight bars that can be hummed, followed by eight that answer and return home.
-    mel = [
-        [(off, note, dur) for off, note, dur in zip((0,.75,1.5,2.5,3.5), MOTIF[:5], (.7,.5,.8,.8,.5))],
-        [(off, note, dur) for off, note, dur in zip((0,.75,1.5,2.5,3.5), MOTIF[5:], (.7,.6,.8,.7,.5))],
-        [(0, 78, 1.0), (1.0, 76, .75), (2.0, 74, 1.0), (3.0, 71, 1.0)],
-        [(0, 73, 2.0), (2.5, 74, .5), (3.0, 76, 1.0)],
-        [(0, 78, 1.0), (1.0, 81, .75), (2.0, 86, 1.25), (3.5, 85, .5)],
-        [(0, 81, 1.5), (2.0, 78, 1.0), (3.0, 76, 1.0)],
-        [(0, 74, 1.0), (1.0, 76, .5), (1.5, 78, .5), (2.0, 79, 1.0), (3.0, 74, 1.0)],
-        [(0, 76, 2.0), (2.5, 73, 1.25)],
-        [(0, 79, 1.0), (1.0, 78, .75), (2.0, 74, 1.0), (3.0, 79, 1.0)],
-        [(0, 81, 1.5), (2.0, 76, 1.0), (3.0, 78, 1.0)],
-        [(0, 78, 1.0), (1.0, 81, .75), (2.0, 85, 1.25), (3.5, 81, .5)],
-        [(0, 83, 1.5), (2.0, 81, 1.0), (3.0, 78, 1.0)],
-        [(0, 76, 1.0), (1.0, 74, .75), (2.0, 71, 1.0), (3.0, 74, 1.0)],
-        [(0, 78, 1.0), (1.0, 76, .75), (2.0, 73, 1.0), (3.0, 76, 1.0)],
-        [(0, 79, 1.0), (1.0, 78, .5), (1.5, 76, .5), (2.0, 74, 1.0), (3.0, 78, 1.0)],
-        [(0, 76, 1.5), (2.0, 73, 1.0), (3.0, 76, .75)],
-    ]
-    for bi, ch in enumerate(chords):
-        t0 = bi * bar
-        # Soft round bass on beat 1 and light fifth pickup on beat 3.5.
-        add(y, bass(ch[0] - 12, beat * 2.1, .65), t0, .42, -.05, True)
-        add(y, bass(ch[0] - 5 if bi % 2 else ch[0] - 12, beat * 1.1, .45), t0 + beat * 2.5, .20, .05, True)
-        # Plucked string arpeggio with open space.
-        arp = [(0, ch[1] + 12, .22), (0.5, ch[2] + 12, .16), (1.5, ch[3] + 12, .20),
-               (2.0, ch[1] + 12, .15), (3.0, ch[2] + 12, .18)]
-        for off, note, g in arp:
-            add(y, koto(note, beat * 1.6, rng), t0 + off * beat, g, .34 if off < 2 else -.26, True)
-        # Soft mallet melody line.
-        for off, note, dur in mel[bi]:
-            add(y, celesta(note, max(.45, dur * beat * 1.3), .42), t0 + off * beat, .36, -.12 if bi < 8 else .14, True)
-            if off == 0:
-                add(y, bell(note, .95, .30, .28), t0 + off * beat, .09, .24 if bi < 8 else -.20, True)
-        # Gentle pad underneath the answering B section only, preserving airy A section.
-        if bi >= 8:
-            add(y, pad([n + 12 for n in ch[:3]], bar + .35, False, .35, .55), t0, .14, 0, True)
-        # Brushed percussion on beats 2 and 4 with light off-beat shaker.
-        for b2 in (1.0, 3.0):
-            add(y, noise(.18, rng, 1800, 7200) * shape(time(.18), .012, .055), t0 + b2 * beat, .10, -.22 if b2 < 2 else .22, True)
-        for sh in (.5, 1.5, 2.5, 3.5):
-            add(y, noise(.05, rng, 4200, 9500) * shape(time(.05), .004, .016), t0 + sh * beat, .035, .3, True)
-    # A gentle coda keeps the 48-second loop exact without speeding up the 16-bar melody.
-    for i,(note,at,gain) in enumerate([(74,40,.22),(78,40.625,.17),(81,41.25,.20),(76,42.5,.19),(73,43.75,.14),(74,45,.13)]):
-        add(y,celesta(note,1.8,.62),at,gain,(-1)**i*.3,True)
-        add(y,koto(note-12,.8,rng),at,.16,(-1)**i*.45,True)
-    add(y,pad([50,57,62,66],7.5,False,.8,2.6),40,.095,0,True)
-    # Soft sunlit sea air underneath ties the loop together.
-    n = noise(d, rng, 200, 1400, True)
-    t = time(d)
-    y += stereo(n * (.022 + .012 * np.sin(2 * np.pi * t / 10)), 0)
-    return cinema_space(y, .12, .10, .05, True)
+    # The delivered home theme is an immutable input rather than a generated cue.
+    raise ValueError("Delivered songs cannot be regenerated")
 
 
 def legacy_make(name, second=False):
+    if name in PROTECTED_SONGS:
+        raise ValueError("Delivered songs cannot be regenerated")
     d=ALL_NAMES[name]; t=time(d); y=np.zeros((len(t),2))
     rng=np.random.default_rng(6500+list(ALL_NAMES).index(name))
     wet=.14
-    if name=="theme":
-        return make_theme(d, rng)
     if name=="sea":
         for c in range(2):
             n=noise(d,rng,80,2100,True)
@@ -634,6 +576,8 @@ def decode(path):
 
 
 def write_audio(name,y):
+    if name in PROTECTED_SONGS:
+        raise ValueError("Delivered songs cannot be overwritten")
     OUT.mkdir(exist_ok=True)
     if not FF:
         path=OUT/(name+".wav"); wav24(path,y); return [path]
@@ -1351,6 +1295,8 @@ def star_cue(name,stage):
 
 
 def write_sound3(name,y):
+    if name in PROTECTED_SONGS:
+        raise ValueError("Delivered songs cannot be overwritten")
     # The new payload uses compact mono effects and stereo music or cinematic cues.
     ac=2 if name in SOUND3_STEREO or name.startswith('preview-') else 1
     br='64k' if name in {'bait-loop','preview-bait','preview-stars'} else '96k' if name.startswith('star-') else '64k' if ac==2 else '48k'
@@ -1415,9 +1361,333 @@ def sound3_render(stage):
 
 
 
+# Sound four is an original non-musical harbour soundscape and a beat-synced film.
+SOUND4 = {"market-bed":32, "mk-open":.9, "mk-close":.5, "mk-flap":.7,
+          "mk-pack":.3, "mk-pack-2":.3, "mk-pack-3":.3,
+          "mk-buyer":.6, "mk-buyer-2":.6, "mk-buyer-3":.6, "mk-buyer-4":.6,
+          "mk-offer":.35, "mk-walk":.45, "mk-insult":.6, "mk-hammer":.8,
+          "mk-pay":.9, "mk-pay-small":.42, "mk-pay-medium":.65,
+          "mk-regret":1.1, "mk-best":1.3, "pos-exchange":.9, "pos-pay":.8,
+          "pos-clear":2.2, "opening":13.75, "opening-cast":.9}
+FILM4 = [("drop",.150),("ripple",.9375),("bite",2.34375),("dive",2.53125),
+         ("cut-1",3.28125),("cut-2",4.21875),("cut-3",5.15625),("cut-4",6.09375),
+         ("cut-5",6.796875),("cut-6",7.5),("pause",8.0859375),("breach",8.90625),("title",9.84375)]
+
+
+def throat(d,rng,f0=150, vowel=None, rise=0, airy=.15):
+    # Aperiodic glottal excitation with moving formants, individual syllable contours and no words.
+    t=time(d); q=t/d
+    if vowel is None:vowel=rng.uniform(0,1)
+    a=rng.uniform(.7,1.3); f=f0*(1+.13*np.sin(2*np.pi*(.6+q)*q+rng.uniform(-2,2))+rise*q+.022*np.sin(2*np.pi*7*t))
+    p=phase(f,t); f1=(370+350*vowel)*(1+.13*np.sin(q*np.pi))*a
+    f2=(1020+700*(1-vowel))*(1-.17*q)*a
+    z=np.zeros(len(t))
+    for h in range(1,min(26,int(5000/f0))):
+        hf=h*f; form=.09+1.2*np.exp(-.5*((hf-f1)/130)**2)+.65*np.exp(-.5*((hf-f2)/240)**2)+.12*np.exp(-.5*((hf-2650)/350)**2)
+        z+=form*np.sin(h*p+.16*np.sin(2*np.pi*(2+h*.07)*t))/(h**.58)
+    en=env_curve(t,min(.045,d*.24),min(.09,d*.30))*(.8+.2*np.sin(np.pi*q))
+    z=unit(z)*en+airy*noise(d,rng,350,3700)*en
+    return z
+
+
+def chatter(d,rng,f0, syllables=4):
+    t=time(d); y=np.zeros(len(t))
+    lengths=rng.uniform(.65,1.35,syllables); lengths*=d/lengths.sum()
+    at=0
+    for k,l in enumerate(lengths):
+        x=throat(l*.87,rng,f0*rng.uniform(.87,1.13),rise=rng.uniform(-.21,.15))
+        i=round(at*FS); n=min(len(x),len(t)-i);y[i:i+n]+=x[:n]*rng.uniform(.65,1.0)
+        at+=l
+    return y
+
+
+def bird(d,rng,hen=False):
+    t=time(d);y=np.zeros(len(t)); n=3 if hen else 2
+    for j in range(n):
+        a=j*d/n; b=min(d-a,d/n*rng.uniform(.63,.93)); tt=time(b)
+        f=(550 if hen else 750)*(1+.65*np.sin(np.pi*tt/b)**1.5)*(1+.12*j)
+        p=phase(f,tt); v=(np.sin(p)+.34*np.sin(2*p)+.19*np.sin(3*p)+.22*noise(b,rng,950,3900))*env_curve(tt,.008,.035)
+        i=round(a*FS);y[i:i+len(v)]+=v
+    return y
+
+
+def wetstep(d,rng,heavy=1):
+    return .60*wood(d,rng,125*heavy)+.22*splash(d,rng,.65)+.17*grain(d,rng,450,2200,.055)
+
+
+def ice(d,rng,count=16):
+    y=np.zeros((len(time(d)),2))
+    for j in range(count):
+        at=rng.uniform(0,d*.76); length=min(.065,d-at); t=time(length)
+        x=grain(length,rng,1800,9400,.014)+.36*np.sin(phase(rng.uniform(1750,4800),t))*shape(t,.0006,.014)
+        add(y,x,at,rng.uniform(.14,.37),rng.uniform(-.85,.85))
+    return y
+
+
+def metal(d,rng,note=62,glass=False):
+    t=time(d); f=freq(note); p=phase(f,t)
+    return (np.sin(p)*.64+.24*np.sin(2.01*p)*np.exp(-t/.11)+.23*np.sin((3.94 if glass else 2.76)*p)*np.exp(-t/.055)+.17*grain(d,rng,1500,6800,.017))*shape(t,.001,.10 if not glass else .18)
+
+
+def sea_coins(d,rng,n):
+    y=np.zeros((len(time(d)),2))
+    for j in range(n):
+        at=.012+(d-.18)*(j/max(1,n-1))**.8+rng.uniform(0,.012)
+        dur=min(.22,d-at)
+        add(y,metal(dur,rng,[50,57,62,64,67,69,71][j%7]),at,.50*rng.uniform(.6,1),rng.uniform(-.6,.6))
+        add(y,splash(min(.13,d-at),rng,.42),at,.10,rng.uniform(-.5,.5))
+    return y
+
+
+def market_bed(stage):
+    d=32; t=time(d); rng=np.random.default_rng(40810); crowd=np.zeros((len(t),2)); mid=crowd.copy(); near=crowd.copy()
+    # Forty-two distinct throats occupy fixed positions; their short indistinct turns overlap.
+    for i in range(42):
+        f0=rng.uniform(96,265); pan=rng.uniform(-.85,.85); distant=rng.uniform(.52,1)
+        for j in range(rng.integers(7,11)):
+            at=rng.uniform(0,d); dur=rng.uniform(.48,1.45)
+            v=chatter(dur,rng,f0,int(rng.integers(3,7)))
+            cutoff=1250+(1-distant)*1500
+            v=signal.sosfilt(signal.butter(2,cutoff,fs=FS,output="sos"),v)
+            add(crowd,fade(v,.009,.028),at,rng.uniform(.009,.021)*(1.32 if stage>=2 else 1)/distant,pan,True)
+    # The harbour air is independent of the crowd and keeps its periodic continuity.
+    for c in range(2):
+        crowd[:,c]+=.015*noise(d,rng,75,540,True)*(.82+.18*np.sin(2*np.pi*t/8+c))+.006*noise(d,rng,800,2200,True)
+    for at,pan in [(1.1,-.8),(12.8,.72),(26.0,-.42)]:
+        add(crowd,bird(.76,rng),at,.024,pan,True)
+    for at in [6.2,6.59,7.06,19.3,19.72]:
+        add(crowd,metal(.28,rng,50),at,.025,-.65,True)
+    add(crowd,bell(50,2.3,1.0,.15),17.8,.045,.51,True)
+    # Wheels, cobbles and harness move across the square.
+    for begin,direction in [(2.6,1),(21.2,-1)]:
+        for j in range(12):
+            a=begin+j*.26+rng.uniform(-.04,.04); pan=direction*(-.80+1.6*j/11)
+            add(mid,wetstep(.20,rng,.75),a,.038,pan,True)
+            if j%2==0:add(mid,metal(.22,rng,[62,69,64][j%3]),a+.07,.023,pan,True)
+        add(mid,creak(1.3,rng,90,240),begin+.5,.037,direction*.36,True)
+    for at,pan in [(5.5,.42),(14.6,-.51),(29.7,.62)]:
+        add(mid,wood(.34,rng,105),at,.095,pan,True)
+        add(mid,ice(.57,rng,25),at+.44,.032,pan,True)
+    for at,pan in [(8.3,-.56),(25.3,.3)]:
+        add(mid,breath(1.25,rng),at,.021,pan,True)
+        add(mid,creak(.62,rng,130,350),at+.23,.035,pan,True)
+    add(mid,bird(.66,rng,True),10.8,.043,.66,True)
+    add(mid,bird(.68,rng,True),11.61,.036,.47,True)
+    add(mid,creak(.8,rng,260,410),18.8,.033,-.37,True)
+    for a,p in [(0.21,.2),(7.5,-.4),(15.7,.6),(27.5,-.15)]:
+        add(near,bubble(.18,rng),a,.039,p,True)
+    for a in [3.85,4.13]:
+        add(near,wetstep(.23,rng,1.4),a,.082,.36,True)
+        add(near,ice(.17,rng,8),a+.04,.04,.36,True)
+    for a in [9.1,9.43,9.86,16.2,16.48]:
+        add(near,fade(graphite(.23,rng),.015,.04),a,.026,-.32,True)
+    for a in [13.5,23.4]:
+        add(near,metal(.35,rng,57,True),a,.047,.40,True)
+    add(near,bell(69,.7,.20,.25),30.4,.046,-.16,True)
+    # The outer square is diffuse; near activity stays local and tactile.
+    y=cinema_space(crowd,.01,.06,.14,True)+cinema_space(mid,.06,.10,.04,True)+cinema_space(near,.035,.025,0,True)
+    if stage>=2:
+        # Reduce voice-band masking without removing the narrow formants that identify the crowd.
+        band=signal.sosfilt(signal.butter(2,[1000,3000],"bandpass",fs=FS,output="sos"),np.tile(y,(2,1)),axis=0)[len(y):]
+        y-=.37*band
+        rms=np.sqrt(np.mean(y*y)); y=2.15*rms*np.tanh(y/(2.15*rms))
+    y=trim_seam(y)
+    if stage>=2:y=fade(y,.009,.009)
+    return y
+
+
+def crowd_react(d,rng,cheer=False):
+    y=np.zeros((len(time(d)),2))
+    for j in range(24):
+        at=rng.uniform(0,.18); dur=min(d-at,rng.uniform(.23,.65 if cheer else .48))
+        v=throat(dur,rng,rng.uniform(100,260),.13 if not cheer else rng.uniform(.42,.88),rise=rng.uniform(.05,.35) if cheer else -.22)
+        add(y,v,at,.05,rng.uniform(-.88,.88))
+    return y
+
+
+def market_cue(name,stage):
+    d=SOUND4[name]; rng=np.random.default_rng(41000+list(SOUND4).index(name)); y=np.zeros((len(time(d)),2))
+    def put(x,at=0,g=1,p=0):add(y,x,at,g,p)
+    if name=="mk-open":
+        for a,p,n in [(0,-.25,69),(.20,.22,76)]:put(bell(n,.65,.18,.54),a,.54,p)
+        put(creak(.57,rng,105,480),.28,.45,-.40);put(wood(.25,rng,139),.63,.37)
+        put(crowd_react(.38,rng,True),.49,.11)
+    elif name=="mk-close":
+        put(creak(.25,rng,410,96),0,.24,-.22);put(wood(.30,rng,103),.14,.9);put(metal(.18,rng,62),.30,.30,.27)
+    elif name=="mk-flap":
+        for j,a in enumerate([0,.022,.039,.065,.086,.123,.15,.18,.205,.26,.37,.49]):
+            put(wood(.12,rng,180+j*8),a,.39 if j<9 else .62,rng.uniform(-.7,.7));put(grain(.07,rng,950,3800,.016),a,.13)
+    elif name.startswith("mk-pack"):
+        put(grain(.18,rng,800,3100,.07),0,.21);put(ice(.24,rng,19),.012,.74);put(wood(.13,rng,210),.09,.35)
+    elif name.startswith("mk-buyer"):
+        put(wetstep(.23,rng),0,.54,-.23);put(wetstep(.2,rng,1.13),.17,.42,.16)
+        put(throat(.25,rng,rng.uniform(83,190),rng.uniform(.1,.8),-.34,.52),.32,.32);put(bubble(.19,rng),.37,.16)
+    elif name=="mk-offer":
+        put(fade(graphite(.23,rng),.003,.03),0,.24);put(wood(.19,rng,193),.15,.67);put(metal(.15,rng,62),.17,.16)
+    elif name=="mk-walk":
+        put(wetstep(.19,rng),0,.46,.22);put(wetstep(.17,rng),.19,.25,.63);put(breath(.4,rng),0,.14,.55)
+    elif name=="mk-insult":
+        put(throat(.32,rng,96,.4,-.43,.8),0,.48);put(grain(.30,rng,250,2300,.12),.095,.18);put(wood(.22,rng,145),.32,.65)
+    elif name=="mk-hammer":
+        put(wood(.48,rng,92),0,1);put(impact_body(.32,rng,1.2),0,.65);put(wood(.22,rng,115),.085,.14,-.7);put(wood(.25,rng,104),.143,.09,.72)
+    elif name.startswith("mk-pay"):
+        n=4 if name.endswith("small") else 9 if name.endswith("medium") else 16
+        put(sea_coins(d,rng,n));put(wood(.22,rng,142),0,.26)
+    elif name=="mk-regret":
+        put(crowd_react(.55,rng),0,.54);put(bird(.60,rng),.49,.42,.63)
+        if stage>=2:put(throat(.45,rng,144,.12,-.21),0,.12,-.24)
+    elif name=="mk-best":
+        put(crowd_react(1.1,rng,True),0,.62);put(ice(.64,rng,28),.22,.31)
+        for j,a in enumerate([0,.17,.34,.54,.73]):put(bell([69,76,74,69,76][j],.55,.17,.35),a,.33,(-1)**j*.31)
+    elif name.startswith("pos-"):
+        if name=="pos-exchange":
+            put(sea_coins(.5,rng,8),0,.52);put(creak(.38,rng,130,240),.10,.15)
+            if stage>=2:put(metal(.14,rng,62),0,.19)
+            for j,n in enumerate([62,69,64]):put(metal(.40,rng,n,True),.35+j*.105,.55,[-.28,0,.28][j])
+        elif name=="pos-pay":
+            put(sea_coins(.45,rng,7),0,.55);put(wood(.28,rng,115),.38,.79)
+            if stage>=2:put(metal(.14,rng,50),0,.22)
+            put(creak(.25,rng,215,94),.53,.24)
+            for j,n in enumerate([50,57,52]):put(metal(.20,rng,n),.02+j*.10,.37)
+        else:
+            put(wood(.38,rng,89),0,1.02);put(impact_body(.38,rng,1.4),0,.70)
+            for j,n in enumerate([50,57,52]):put(metal(.22,rng,n),.025+j*.075,.25)
+            for j in range(31):
+                a=(.94 if j==0 else 1.15+rng.uniform(0,.83))
+                put(grain(.13,rng,430,4200,.028)+.22*wood(.13,rng,250),a,rng.uniform(.17,.31),rng.uniform(-.89,.89))
+    elif name=="opening-cast":
+        put(creak(.20,rng,200,500),0,.4);put(sweep(.24,rng,True),0,.26)
+        put(splash(.66,rng,1.15),.205,.7);put(bubble(.30,rng),.41,.29)
+    wet=.08 if name not in {"mk-hammer","mk-best","mk-regret","pos-clear"} else .16
+    z=cinema_space(y,wet,.055 if name.startswith("mk") else .025,.03)
+    if name=="pos-clear":
+        # The first applause breaks a near-silent interval after the stamp.
+        z[int(.42*FS):int(.93*FS)]*=.045
+    return fade(z,.0006,.055)
+
+
+def opening4(stage):
+    d=13.75;rng=np.random.default_rng(41528); y=np.zeros((len(time(d)),2))
+    def put(x,a,g=1,p=0):add(y,x,a,g,p)
+    def shot(a,d,fn):
+        z=np.zeros((len(time(d)),2))
+        fn(lambda x,t=0,g=1,p=0:add(z,x,t,g,p))
+        put(fade(cinema_space(z,.07,.11,.15),.0007,.035),a)
+    shot(.15,.72,lambda p:(p(bubble(.60,rng),0,.47),p(metal(.51,rng,74,True),0,.17)))
+    shot(.9375,1.35,lambda p:(p(falling_sub(1.33,83,31,True),0,.66),p(splash(1.3,rng,.42),0,.17)))
+    shot(2.34375,.1875,lambda p:(p(wood(.18,rng,91),0,1.0),p(grain(.18,rng,700,8500,.038),0,.7)))
+    shot(2.53125,.75,lambda p:(p(splash(.74,rng,.75),0,.65),p(falling_sub(.74,140,29),0,.9),p(breath(.66,rng,False),0,.31)))
+    shot(3.28125,.938,lambda p:(p(metal(.32,rng,50),0,.42),p(wood(.19,rng,240),0,.65),p(throat(.65,rng,73,.2,-.12,.6),.15,.38)))
+    shot(4.21875,.9375,lambda p:(p(splash(.91,rng,1.2),0,.68),p(impact_body(.42,rng,1.15),0,.65),p(breath(.42,rng),.18,.28,-.65),p(breath(.42,rng),.35,.25,.65)))
+    def dice(p):
+        for j,a in enumerate([0,.106,.23,.405,.52,.61]):p(metal(.23,rng,[62,69,64,74,69,67][j],True)+.24*wood(.23,rng,290),a,.61/(1+.1*j),(-1)**j*.64)
+    shot(5.15625,.9375,dice)
+    shot(6.09375,.703125,lambda p:(p(wood(.29,rng,145),0,.72),p(breath(.66,rng),0,.36,-.78),p(breath(.61,rng),.025,.35,.78),p(creak(.42,rng,330,780),.10,.39),p(metal(.34,rng,76,True),.25,.36)))
+    shot(6.796875,.703125,lambda p:(p(falling_sub(.70,89,32),0,.64),p(throat(.68,rng,83,.18,-.42,.19),0,.51),p(bell(69,.5,.31,.3),0,.38),p(bell(62,.43,.2,.3),.17,.27)))
+    shot(7.5,.5859375,lambda p:(p(impact_body(.54,rng,1.7),0,1.0),p(living([38,45,50],.58,rng,"brass",.008,.09),0,.43),p(breath(.52,rng),0,.45),p(grain(.5,rng,800,6000,.1),.035,.28)))
+    # The original rhythmic pulse moves from quarter notes to eighths to sixteenths.
+    for a in np.arange(3.28125,8.085,.46875):
+        for j in range(1 if a<5.15 else 2 if a<6.79 else 4):
+            at=a+j*.46875/(1 if a<5.15 else 2 if a<6.79 else 4)
+            if at<8.04:put(falling_sub(min(.13,8.086-at),91,43),at,.25+.25*(at-3.28)/4.8)
+    # Silence is a hard change at the pause, not a global fade; only the heartbeat survives.
+    pause=8.0859375; y[round(pause*FS):]=0
+    for a,g in [(pause,.44),(pause+.15,.25)]:put(falling_sub(.19,77,42),a,g)
+    breach=8.90625
+    put(cinema_space(stereo(splash(1.75,rng,1.3)),.10,.14,.09),breach,.83)
+    put(cinema_space(living([38,45,50,57,62],2.0,rng,"brass",.012,.48),.10,.13,.19),breach,.83)
+    put(cinema_space(living([50,57,62,69,74],2.3,rng,"choir",.055,.70),.07,.11,.19),breach,.45)
+    put(impact_body(.9,rng,1.5),breach,1.05)
+    title=9.84375
+    put(impact_body(.48,rng,1.15),title,.8)
+    for j,n in enumerate([74,78,81]):put(metal(.48,rng,n,True),title+j*.055,.43,[-.42,0,.42][j])
+    put(creak(.66,rng,180,570),title+.09,.31)
+    put(cinema_space(living([38,50,57,62,66,69,74],3.9,rng,"brass",.03,1.6),.055,.10,.17),title,.62)
+    put(cinema_space(living([50,57,62,66,69,74],3.9,rng,"choir",.06,1.8),.06,.10,.19),title,.53)
+    if stage>=2:
+        # Make the six cut signatures intelligible on phone speakers, then lift the final D-major opening.
+        y[:round(breach*FS)]*=.84
+        y[round(breach*FS):]*=1.10
+    return fade(y,0,.38)
+
+
+def write_sound4(name,y):
+    if name in PROTECTED_SONGS:
+        raise ValueError("Delivered songs cannot be overwritten")
+    paths=[OUT/(name+".mp3")]+([OUT/(name+".ogg")] if name=="market-bed" else [])
+    br="112k" if name=="opening" else "64k" if name=="preview-opening" else "48k" if name=="preview-market" else "64k"
+    with tempfile.TemporaryDirectory() as tmp:
+        wav=Path(tmp)/"master.wav";wav24(wav,y)
+        for p in paths:
+            opts=["-c:a","libmp3lame","-b:a",br] if p.suffix==".mp3" else ["-c:a","libvorbis","-q:a","1"]
+            run(["-i",wav,"-ac",2,"-ar",44100,*opts,p])
+        high=max(peak(decode(p)) for p in paths)
+        if high>-1.15:
+            wav24(wav,y*10**((-1.3-high)/20))
+            for p in paths:
+                opts=["-c:a","libmp3lame","-b:a",br] if p.suffix==".mp3" else ["-c:a","libvorbis","-q:a","1"]
+                run(["-i",wav,"-ac",2,"-ar",44100,*opts,p])
+    return paths
+
+
+def sound4_previews(check):
+    def src(n):return sound_array(OUT/(n+(".ogg" if n=="market-bed" else ".mp3")))
+    # A visitor lets the film finish, then casts after its tail, and hears the home theme.
+    y=np.zeros((len(time(17.5)),2));add(y,src("opening"),0,.88);add(y,src("opening-cast"),13.75,.88)
+    add(y,fade(sound_array(OUT/"theme.ogg")[:len(time(2.85))],1.5,.08),14.65,.48*.88)
+    check("preview-opening",plain_master(y,-19,cap=-2))
+    y=np.zeros((len(time(90)),2));bed=np.tile(src("market-bed"),(3,1))[:len(y)];tt=time(90)
+    level=np.interp(tt,[0,.4,17,17.4,48,48.035,48.5,48.9,57,57.4,88,88.4,90],
+                    [0,.56,.56,.43,.43,.052,.052,.43,.43,.18,.18,0,0])
+    # Model the auction and canvas tent with the same room transitions as the player.
+    auction=np.clip((tt-17)/.4,0,1); tent=np.clip((tt-57)/.4,0,1)
+    a=signal.sosfilt(signal.butter(2,4800,fs=FS,output="sos"),bed,axis=0)
+    b=signal.sosfilt(signal.butter(2,1100,fs=FS,output="sos"),bed,axis=0)
+    blend=bed*(1-auction[:,None])+a*auction[:,None]
+    y+=(blend*(1-tent[:,None])+b*tent[:,None])*level[:,None]*.75
+    # The delivered tune is only read and mixed as it plays at the actual market.
+    music_path=OUT/"market-loop.ogg"
+    if music_path.exists():
+        tune=sound_array(music_path)
+        available=np.tile(tune,(math.ceil(len(y)/len(tune)),1))[:len(y)]
+        gain=np.interp(tt,[0,.30,.80,88,88.30,90],[0,0,.48*10**(-4/20),.48*10**(-4/20),0,0])
+        y+=available*gain[:,None]
+    else:
+        y+=(blend*(1-tent[:,None])+b*tent[:,None])*level[:,None]*.25
+    for n,a in [("mk-open",0),("mk-flap",.55),("mk-pack",6),("mk-pack-2",8),("mk-pack-3",10),
+                ("mk-buyer",18),("mk-offer",18.55),("mk-walk",24),("mk-buyer-2",24.36),("mk-offer",24.92),
+                ("mk-insult",31),("mk-buyer-3",31.65),("mk-offer",32.22),("mk-walk",40),("mk-buyer-4",40.35),("mk-offer",40.9),
+                ("mk-hammer",48),("mk-pay",48.25),("mk-best",48.70),("pos-exchange",58),("pos-pay",65),("pos-pay",73),("pos-clear",82),("mk-close",88)]:
+        add(y,src(n),a,.80)
+    check("preview-market",plain_master(y,-26,cap=-2))
+
+
+def sound4_render(stage):
+    tag=f"sound4-pass{stage}";rows=[];panels=[];seams={}
+    def check(name,y):
+        paths=write_sound4(name,y)
+        for p in paths:
+            r=metrics(p);rows.append(r);print(r,flush=True)
+            if name=="market-bed":seams[p.name]=loop_seam(decode(p),44100)
+        x=decode(paths[-1]);a=plot(x,44100,720 if name in {"opening","market-bed","preview-market"} else 360,178)
+        png(QC/f"{tag}-{name}.png",a);panels.append(plot(x,44100))
+        if name=="market-bed":
+            n=6615;png(QC/f"{tag}-market-join.png",plot(np.concatenate([x[-n:],x[:n]]),44100,720,220))
+            windows=x[:len(x)//4410*4410].reshape(-1,4410,2);r=np.sqrt(np.mean(windows**2,axis=(1,2)))
+            seams["event_rms_above_global_db"]=float(20*np.log10(r.max()/np.sqrt(np.mean(x*x))))
+    for n in SOUND4:
+        y=market_bed(stage) if n=="market-bed" else opening4(stage) if n=="opening" else market_cue(n,stage)
+        target=-29 if n=="market-bed" else -17 if n=="opening" else -21 if n in {"mk-hammer","mk-best","pos-clear"} else -25
+        check(n,plain_master(y,target,cap=-2.0))
+    if stage>=2: sound4_previews(check)
+    out=np.full((math.ceil(len(panels)/4)*184,4*366,3),[23,33,48],np.uint8)
+    for i,a in enumerate(panels):r,c=divmod(i,4);out[r*184:r*184+178,c*366:c*366+360]=a
+    png(QC/f"{tag}-atlas.png",out);(QC/f"{tag}-metrics.json").write_text(json.dumps(rows,indent=2));(QC/f"{tag}-seams.json").write_text(json.dumps(seams,indent=2))
+
+
 def new_main():
     p=argparse.ArgumentParser()
-    p.add_argument("--phase",choices=["baseline","cinema","theme","ui","preview","sound3","all"],default="all")
+    p.add_argument("--phase",choices=["baseline","cinema","theme","ui","preview","sound3","sound4","sound4-previews","all"],default="all")
     p.add_argument("--pass",dest="stage",type=int,choices=[1,2,3],default=3)
     p.add_argument("--new",action="store_true")
     args=p.parse_args(); QC.mkdir(exist_ok=True); OUT.mkdir(exist_ok=True)
@@ -1433,6 +1703,18 @@ def new_main():
             r,c=divmod(i,cols); out[r*184:r*184+178,c*366:c*366+360]=a
         png(QC/f"{tag}-atlas.png",out)
         (QC/f"{tag}-metrics.json").write_text(json.dumps(rows,indent=2),encoding="utf8")
+    if args.phase=="sound4-previews":
+        rows=[]
+        def preview_check(name,y):
+            for path in write_sound4(name,y):
+                rows.append(metrics(path))
+                png(QC/f"sound4-final-{name}.png",plot(decode(path),44100,720,178))
+        sound4_previews(preview_check)
+        (QC/"sound4-final-preview-metrics.json").write_text(json.dumps(rows,indent=2))
+        return
+    if args.phase=="sound4":
+        sound4_render(args.stage)
+        return
     if args.phase=="sound3":
         sound3_render(args.stage)
         return
@@ -1475,19 +1757,17 @@ def new_main():
         (QC/f"{tag}-arc.json").write_text(json.dumps(data,indent=2),encoding="utf8")
         atlas(panels,tag,rows)
     if args.phase in ("theme","all") or args.new:
-        rng=np.random.default_rng(6500+list(ALL_NAMES).index("theme"))
-        y=make_theme(48,rng)
-        y-=y.mean(axis=0)
-        y=trim_seam(y,False); y=plain_master(y,-24)
-        rows=[]; panels=[]
-        check("theme",write_audio("theme",y),rows,panels,"sound2-theme")
-        x=decode(OUT/"theme.ogg")
-        (QC/"sound2-theme-seam.json").write_text(json.dumps(loop_seam(x,44100),indent=2))
-        joined=np.concatenate([x,x]); n=round(.15*44100)
-        png(QC/"sound2-theme-join.png",plot(joined[len(x)-n:len(x)+n],44100,width=720,height=220))
-        preview=fade(np.tile(sound_array(OUT/"theme.ogg"),(2,1))[:72*FS],.1,.6)
-        check("preview-theme",write_audio("preview-theme",preview),rows,panels,"sound2-theme")
-        atlas(panels,"sound2-theme",rows)
+        # The old theme phase now measures the delivered songs without generating audio.
+        rows=[]; panels=[]; tag="sound4-delivered-songs"
+        for name in sorted(PROTECTED_SONGS):
+            paths=[p for p in (OUT/(name+".ogg"),OUT/(name+".mp3")) if p.exists()]
+            if not paths:continue
+            check(name,paths,rows,panels,tag)
+            for path in paths:
+                x=decode(path); n=round(.15*44100)
+                (QC/f"{tag}-{path.name}-seam.json").write_text(json.dumps(loop_seam(x,44100),indent=2))
+                png(QC/f"{tag}-{path.name}-join.png",plot(np.concatenate([x[-n:],x[:n]]),44100,720,220))
+        if panels:atlas(panels,tag,rows)
     if args.phase in ("ui","all") or args.new:
         rows=[]; panels=[]; seq=[]
         for name in NEW_NAMES:
