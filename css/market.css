@@ -1098,8 +1098,7 @@
     margin: 6px 6px 0;
   }
   .banner .links .key,
-  .banner .links .market-btn,
-  .banner .links .wipe {
+  .banner .links .market-btn {
     width: 100%;
     min-width: 0;
     min-height: 44px;

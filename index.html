@@ -19,13 +19,14 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,700;1,800&family=M+PLUS+1p:wght@500;800;900&display=swap">
 <link rel="stylesheet" href="css/cursor.css?v=3">
-<link rel="stylesheet" href="css/gacha.css?v=21">
+<link rel="stylesheet" href="css/gacha.css?v=24">
 <link rel="stylesheet" href="css/load.css?v=1">
 <link rel="stylesheet" href="css/bait.css?v=1">
 <link rel="stylesheet" href="css/bank.css?v=11">
 <link rel="stylesheet" href="css/share.css?v=3">
-<link rel="stylesheet" href="css/market.css?v=6">
+<link rel="stylesheet" href="css/market.css?v=9">
 <link rel="stylesheet" href="css/exchange.css?v=1">
+<link rel="stylesheet" href="css/earn.css?v=2">
 </head>
 <body>
 <canvas id="world" aria-hidden="true"></canvas>
@@ -59,7 +60,7 @@
 <h1></h1>
 <p class="rank slab"><b data-t="UR">UR</b><span id="hello"></span></p>
 <div class="depth slab" id="depth"><span class="depth-line" aria-hidden="true"><i class="depth-bob"><b id="depthText"></b></i><svg class="depth-goal" viewBox="0 0 46 26"><path d="M1 13C8 3 22 1 32 11L44 3C41 10 41 16 44 23L32 15C22 25 8 23 1 13Z"/></svg></span><p><span id="pity"></span> <b class="luck" id="luck"></b></p></div>
-<div class="links"><button type="button" class="key" id="openAlbum">Album<span id="albumCount"></span></button><button type="button" class="key market-btn" id="openMarket">Fishnance<span id="marketMove"></span></button><button type="button" class="key" id="openRates">Rates<span>all true</span></button><button type="button" class="key wipe" id="openWipe" aria-label="Reset your progress"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.6-3.7M3.2 1.8v3.4h3.4"/></svg>Reset</button></div>
+<div class="links"><button type="button" class="key" id="openAlbum">Album<span id="albumCount"></span></button><button type="button" class="key market-btn" id="openMarket">Fishnance<span id="marketMove"></span></button><button type="button" class="key" id="openRates">Rates<span>all true</span></button><button type="button" class="key carry" id="openSave" aria-label="Move your save to another device"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8v8M4.8 6.8 8 10l3.2-3.2M2.4 10.6v3.2h11.2v-3.2"/></svg>Save</button></div>
 </section>
 <div class="pulls">
 <button type="button" class="tank" data-pull="1">Pull x1</button>
@@ -109,7 +110,7 @@
 <dl class="bk-mini-stats">
 <div><dt>Taken so far</dt><dd id="bankTaken">0</dd></div>
 <div><dt>Paid back</dt><dd id="bankPaid">0</dd></div>
-<div><dt>You owe</dt><dd id="bankDebt">0</dd></div>
+<div><dt>You owe</dt><dd id="bankDebt">0</dd><small id="earnPace" hidden></small></div>
 <div><dt>Due date</dt><dd>Never</dd></div>
 <div><dt>Loans</dt><dd id="bankLoans">0</dd></div>
 <div><dt>Bankruptcies</dt><dd id="bankBust">0</dd></div>
@@ -237,6 +238,7 @@
 <div class="alb-title-wrap"><span class="alb-kicker">ARCHIVE</span><h2 id="albumTitle">Album</h2><span class="alb-total" id="albTotal">0 / 1,000</span></div>
 <div class="alb-head-actions"><button type="button" class="alb-licence" id="openLicence">Licence</button><form method="dialog"><button class="alb-close" aria-label="Close the album">Close</button></form></div>
 </header>
+<div class="earn-rewards" id="earnRewards"></div>
 <div class="alb-bar" id="albBar">
 <div class="alb-row">
 <label class="alb-sort-wrap"><span class="sr">Sort by</span><select id="albSort" class="alb-select"><option value="rarity">Sort: Rarity</option><option value="copies">Sort: Copies</option><option value="newest">Sort: First obtained</option><option value="number">Sort: Card number</option><option value="name">Sort: Name</option></select></label>
@@ -308,9 +310,9 @@
 <div class="look-stage" id="lookStage">
 <button type="button" class="look-nav look-prev" id="lookPrev" aria-label="Previous owned card"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg></button>
 <div class="look-main">
-<div class="look-card-host" id="lookCard"></div>
+<div class="look-ring" id="lookRing" aria-hidden="true"></div><div class="look-card-host" id="lookCard"></div>
 <div class="look-bottom">
-<p class="look-tip" id="lookTip"></p>
+<p class="look-tip" id="lookTip"></p><p class="earn-card-power" id="lookPower" hidden></p>
 <button type="button" class="look-flip-btn" id="lookFlipBtn" hidden>Flip card</button>
 <p class="look-hint" id="lookHint"></p>
 </div>
@@ -326,25 +328,36 @@
 <table><tr><th data-t="UR">UR</th><td><b>0.6%</b> Half of them are the pick up.</td></tr><tr><th>SSR</th><td><b>2.4%</b> Fish with statistics.</td></tr><tr><th>SR</th><td><b>12%</b> Fish with problems.</td></tr><tr><th>R</th><td><b>22%</b> Things, but special.</td></tr><tr><th>HN</th><td><b>29%</b> Things.</td></tr><tr><th>N</th><td><b>34%</b> We are sorry.</td></tr></table>
 <p>Every tenth pull in a row without SR gives you at least SR. After 73 pulls without UR the odds climb by 6 points a pull, and pull 90 always lands.</p><p>The pick up is <b id="ratesPick"></b> now, and you can change it at any time. Half of all UR are the pick up. The other half is shared evenly by the other <span id="ratesOther"></span> UR. If your UR is not the pick up, your next UR is, for certain. Changing the pick up keeps your count and that promise.</p><p>Some SSR first appear as SR, and some UR as SSR, and turn over in front of you. That is only theatre: the result is decided when you press Pull.</p><p>These are the real numbers in the code. The house does not cheat. It simply does not care.</p></dialog>
 
-<dialog class="sheet wipe-sheet" id="wipe" aria-labelledby="wipeTitle" aria-describedby="wipeText"><h2 id="wipeTitle">Start over?</h2>
-<p id="wipeText"></p>
-<div class="wipe-actions"><button type="button" class="key" id="wipeNo">Keep playing</button><button type="button" class="key wipe-yes" id="wipeYes">Reset everything</button></div></dialog>
+
+<dialog class="sheet save-sheet" id="saveBox" aria-labelledby="saveTitle"><button type="button" class="key" id="saveClose" aria-label="Close the save window">Close</button><h2 id="saveTitle">Take it with you</h2>
+<p>One code holds your whole game: <b id="saveSum"></b>.</p>
+<div class="save-row"><input id="saveOut" readonly aria-label="Your save code" placeholder="Making your code"><button type="button" class="key" id="saveCopy" disabled>Copy code</button></div>
+<div class="earn-actions"><button type="button" class="key" id="saveLink" disabled>Copy link</button></div><div id="saveQRWrap" hidden><button type="button" class="key" id="saveShowQR">Show QR</button><div id="saveQR"></div></div><p class="save-small">Anyone with this code can load your game, so send it only to yourself. It does not update on its own: after more pulls, copy a new one.</p>
+<form class="save-form" id="saveForm"><label for="saveIn">Coming from another device?</label><div class="save-row"><input id="saveIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste your code here"><button class="key">Open it</button></div></form>
+<p class="save-say" id="saveSay" aria-live="polite"></p>
+<div class="save-found" id="saveFound" hidden><p>Inside: <b id="saveNew"></b>. It replaces the game on this device.</p><button type="button" class="key save-go" id="saveLoad">Load this save</button></div></dialog>
 
 <dialog class="sheet short-sheet" id="short" aria-labelledby="shortTitle" aria-describedby="shortText"><h2 id="shortTitle">Not enough diamonds</h2>
 <p id="shortText"></p>
-<div class="wipe-actions"><button type="button" class="key" id="shortNo">Maybe later</button><button type="button" class="key short-pos" id="shortPos" hidden></button><button type="button" class="key short-go" id="shortGo">Open the Bank</button></div></dialog>
+<div class="short-actions"><button type="button" class="key" id="shortNo">Maybe later</button><button type="button" class="key short-pos" id="shortPos" hidden></button><button type="button" class="key short-go" id="shortGo">Open the Bank</button></div></dialog>
 
 <svg class="defs" aria-hidden="true"><symbol id="gem" viewBox="0 0 24 24"><path d="M7 3h10l5 7-10 12L2 10z" fill="#39c6e6"/><path d="M7 3h10l-2 7H9z" fill="#d7fbff"/><path d="M2 10h7l3 12z" fill="#8be9f7"/><path d="M22 10h-7l-3 12z" fill="#1391c4"/></symbol><symbol id="pos" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11.4" fill="#0e2945"/><circle cx="12" cy="12" r="9.6" fill="#35d3c1"/><path d="M4.6 12A7.4 7.4 0 0 1 12 4.6" fill="none" stroke="#c9fff7" stroke-width="1.7" stroke-linecap="round"/><path d="M8 7.6v2.6a4 4 0 0 0 8 0V7.6M12 6.4v11.4M9.6 15.6h4.8" fill="none" stroke="#0e2945" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="star" viewBox="0 0 24 24" width="24" height="24"><path d="m12 2 3 6.7 7.2.7-5.5 4.8 1.7 7.2L12 17.6l-6.4 3.8 1.7-7.2L1.8 9.4 9 8.7z"/></symbol></svg>
-<script src="js/sound.js?v=10" defer></script>
+<script src="js/sound.js?v=11" defer></script>
 <script src="js/fish.js?v=3" defer></script>
 <script src="js/junk.js?v=7" defer></script>
 <script src="js/tips.js?v=5" defer></script>
 <script src="js/bait.js?v=4" defer></script>
 <script src="js/load.js?v=1" defer></script>
-<script src="js/gacha.js?v=26" defer></script>
-<script src="js/share.js?v=8" defer></script>
-<script src="js/market.js?v=11" defer></script>
-<script src="js/exchange.js?v=3" defer></script>
-<script src="js/bank.js?v=14" defer></script>
+<script src="js/powers.js?v=1" defer></script>
+<script src="js/rings.js?v=1" defer></script>
+<script src="js/gacha.js?v=28" defer></script>
+<script src="js/share.js?v=9" defer></script>
+<script src="js/market.js?v=13" defer></script>
+<script src="js/exchange.js?v=4" defer></script>
+<script src="js/tank.js?v=2" defer></script>
+<script src="js/jobs.js?v=2" defer></script>
+<script src="js/bank.js?v=16" defer></script>
+<script src="js/qr.js?v=1" defer></script>
+<script src="js/save.js?v=2" defer></script>
 </body>
 </html>

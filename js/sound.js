@@ -12,7 +12,7 @@
     "squash", "paint", "round", "hook-in", "hook-catch", "bait-burst",
     "frame", "print", "seal", "shutter", "send", "badge"
   ];
-  var stars = ["star-gradient-descent", "star-cold-start", "star-fish-ascended", "star-ground-truth"];
+  var stars = ["star-gradient-descent", "star-cold-start", "star-fish-ascended", "star-ground-truth", "star-hallucination", "star-early-stopping"];
   // Update this table when a replacement loop is delivered; zero uses its decoded length.
   var loopLength = { sea: 24, reel: 2, theme: 63.16, pencil: 2.4, "bait-loop": 16, "market-bed": 32, "market-loop": 88.71 };
   var marketNames = ["market-bed","mk-open","mk-close","mk-flap","mk-pack","mk-pack-2","mk-pack-3",

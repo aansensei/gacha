@@ -267,6 +267,7 @@
     $("bankTaken").textContent = G.num(G.state.taken);
     $("bankPaid").textContent = G.num(G.state.paid || 0);
     $("bankDebt").textContent = G.num(owed);
+    $("earnPace").hidden=!owed; $("earnPace").textContent=AnPowers.pace(G.state,AnExchange.rate());
     $("bankLoans").textContent = G.num(G.state.bankLoans);
     $("bankBust").textContent = G.num(G.state.bust);
 
@@ -688,6 +689,7 @@
       }
     }
     var pct = (ownedTotal / POOL.length) * 100;
+    renderRewards();
     albTotal.textContent = G.num(ownedTotal) + " / " + G.num(POOL.length);
     albPct.textContent = (pct < 10 && pct > 0 ? pct.toFixed(1) : Math.floor(pct)) + "%";
     albFill.style.transform = "scaleX(" + (ownedTotal / POOL.length).toFixed(4) + ")";
@@ -1112,6 +1114,12 @@
     ensureFocusableSlot();
   }
 
+  function renderRewards() {
+    var host=$("earnRewards"),e=AnPowers.state(),count=Object.keys(G.state.own).length,amount=0;
+    var marks=Array.from({length:10},function(_,i){var hit=count>=(i+1)*100,claimed=e.steps&(1<<i);if(hit&&!claimed)amount+=1000+500*i;return '<span class="'+(claimed?"claimed":hit?"ready":"")+'">'+(i+1)*100+'</span>';}).join("");
+    host.innerHTML='<div class="earn-marks">'+marks+'</div><button class="mk-btn" '+(!amount?"disabled":"")+'>Collect '+G.num(amount)+' Poseidonia</button>';
+    host.onclick=function(ev){if(!ev.target.closest("button")||!amount)return;for(var i=0;i<10;i++)if(count>=(i+1)*100)e.steps|=1<<i;AnPowers.income(amount);G.save();G.paint();G.play("new",.8);renderRewards();};
+  }
   function refreshAlbum(resetScroll) {
     if (resetScroll) albScroll.scrollTop = 0;
     computeFiltered();
@@ -1555,6 +1563,8 @@
     lookPrev.disabled = lookPos <= 0;
     lookNext.disabled = lookPos >= ownedList.length - 1;
     var isUR = c.r === 6;
+    $("lookRing").innerHTML = isUR ? AnRings.svg(c) : "";
+    $("lookPower").hidden = !isUR; $("lookPower").textContent = isUR ? AnPowers.table[c.id].line : "";
     lookFlipBtn.hidden = !isUR;
     lookFlipBtn.textContent = "Flip card";
     if (isUR) {

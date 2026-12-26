@@ -68,10 +68,14 @@ While you wait, this is what the sea is made of:
 - **An album** with filters, search, sorting and full art. It only draws the cards on the screen.
 - **A bank of free diamonds.** It approves everybody.
 - **Fishnance**, a fish market for your spare cards. Prices change every day, ten buyers make one offer each, and the office shows an honest forecast next to an overfitted one.
+- **A team of 48 UR.** Each has one permanent power, and every new teammate helps your sales. No equipment, no meetings.
+- **The tank.** Six cards earn Poseidonia for up to twelve hours, even if you close the sea.
+- **Jobs.** Three daily orders for spare cards, plus a forecast for tomorrow. Guess honestly; the score pays for good probabilities. Every hundred different cards in the album also pays once.
 - **Poseidonia**, the money of the market. It pays your debt at the bank or becomes diamonds, at a rate that is new every day. The counter tells you the probability that waiting is a mistake.
 - **Your economy**, in the office of the market: a balance sheet of diamonds, fish money and debt, and the Gini coefficient of your duplicates. Pulling to sell loses money on most days. About one day in five it does not, so the day you sell matters.
 - **Pictures to keep.** Any card, a haul of ten or your Fishing Licence with its 15 achievements can be saved or shared. They are drawn in your browser and nothing is uploaded.
 - **Sound made by code.** Every effect comes out of `tools/make_sounds.py`. Effects and music have their own switches, and both start with the first tap. The main screen and Fishnance each have their own song.
+- **A save you can carry.** Copy a short code, a link or scan a QR with your phone. Nothing is sent to a server.
 - **No framework, no build step, no tracking.** Your cards and diamonds stay in your own browser.
 
 <img src="images/readme/parade.svg" width="900" alt="Fourteen fish from the game swim by: soggy, discounted, sleepy, burnt, invisible, overworked and one that is statistically significant.">
@@ -106,6 +110,10 @@ It is a plain static site. `python tools/live.py` serves it and prints the addre
 | `js/tips.js` | The advice that comes with every card |
 | `js/bank.js` | The bank, the album and the card view |
 | `js/market.js` | Fishnance: the fish market, its prices and its buyers |
+| `js/powers.js` | Forty-eight UR powers and the income ledger |
+| `js/rings.js` | The turning rings, a different one for each UR |
+| `js/tank.js`, `js/jobs.js` | The tank, daily orders and forecasts |
+| `js/save.js`, `js/qr.js` | The portable save and QR code |
 | `js/exchange.js` | The Poseidonia counter in the bank and the market |
 | `js/bait.js` | The order form and the bait you draw |
 | `js/share.js` | The pictures to save and share, and the achievements |

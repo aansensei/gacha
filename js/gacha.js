@@ -75,6 +75,11 @@
 
   // What the visitor owns.
   function blankMarket() { return { cur: "pos", sold: 0, earned: 0, rounds: 0, regret: 0, best: 0, calls: [0, 0, 0, 0], got: 0, got2: 0, round: null }; }
+  function cleanQuotes(raw) {
+    if(!Array.isArray(raw)||raw.length!==10)return null;
+    if(!raw.every(function(q){return q&&Number.isFinite(q.value)&&q.value>=0&&Number.isFinite(q.baseline)&&Array.isArray(q.lines);}))return null;
+    return raw.map(function(q){return {value:Math.floor(q.value),baseline:Math.floor(q.baseline),hits:Array.isArray(q.hits)?q.hits.filter(function(id){return id==="hallucination"||id==="ur-bass";}):[],lines:q.lines.filter(function(l){return l&&AnPowers.table[l.id]&&Number.isFinite(l.amount)&&l.amount>=0;}).map(function(l){return {id:l.id,amount:Math.floor(l.amount)};})};});
+  }
   function sanitizeMarket(raw) {
     var m = blankMarket();
     if (!raw || typeof raw !== "object") return m;
@@ -97,7 +102,7 @@
         idx: isFinite(r.idx) && r.idx >= 0 ? Math.min(9, Math.floor(r.idx)) : 0,
         askUsed: !!r.askUsed,
         askWin: !!r.askWin,
-        decisions: Array.isArray(r.decisions) ? r.decisions : []
+        decisions: Array.isArray(r.decisions) ? r.decisions : [], recalled: !!r.recalled, askChance: r.askChance === 0.6 ? 0.6 : 0.5, quotes: cleanQuotes(r.quotes), asks: cleanQuotes(r.asks)
       };
       if (!m.round.crate.length) m.round = null;
     }
@@ -114,13 +119,13 @@
   try {
     var old = JSON.parse(localStorage.getItem(KEY) || "null");
     if (old && typeof old === "object") {
-      ["g", "taken", "paid", "pos", "p5", "p4", "bust"].forEach(function (k) { if (isFinite(old[k]) && old[k] >= 0) S[k] = Math.floor(old[k]); });
-      POOL.forEach(function (c) { var n = old.own && old.own[c.id]; if (n > 0) S.own[c.id] = Math.floor(n); keepNoise(S, old, c.id); });
+      ["g", "taken", "paid", "pos", "p5", "p4", "bust"].forEach(function (k) { if (Number.isFinite(old[k]) && old[k] >= 0) S[k] = Math.min(Number.MAX_SAFE_INTEGER, Math.floor(old[k])); });
+      POOL.forEach(function (c) { var n = old.own && old.own[c.id]; if (Number.isFinite(n) && n >= 1) S.own[c.id] = Math.min(Number.MAX_SAFE_INTEGER, Math.floor(n)); keepNoise(S, old, c.id); });
       if (Array.isArray(old.log)) S.log = old.log.slice(0, 20).filter(function (l) { return Array.isArray(l) && isFinite(l[1]); });
-      ["bankLoans", "bankSmallIdx", "bankLargeIdx", "bankClerkIdx", "albumNext", "albumLastMax"].forEach(function (k) { if (isFinite(old[k]) && old[k] >= 0) S[k] = Math.floor(old[k]); });
+      ["bankLoans", "bankSmallIdx", "bankLargeIdx", "bankClerkIdx", "albumNext", "albumLastMax"].forEach(function (k) { if (Number.isFinite(old[k]) && old[k] >= 0) S[k] = Math.min(Number.MAX_SAFE_INTEGER, Math.floor(old[k])); });
       ["albumView", "albumSeen", "albumMarks"].forEach(function (k) { if (old[k] && typeof old[k] === "object") S[k] = old[k]; });
       S.pick = pickOf(old.pick); S.sure = old.sure === true;
-      S.market = sanitizeMarket(old.market);
+      S.market = sanitizeMarket(old.market); S.earn = AnPowers.clean(old.earn, S.own, BY);
     }
   } catch (e) { /* a private window keeps everything for this visit only */ }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* same as above */ } }
@@ -342,7 +347,7 @@
   function clearLandTimers() { while (landTimers.length) clearTimeout(landTimers.pop()); }
 
   // One pull, from the dive to the haul.
-  var show = $("show"), stage = $("stage"), run = 0, skip = false, wake = null, busy = false, wiping = false, lastHaul = null, activeReveal = null;
+  var show = $("show"), stage = $("stage"), run = 0, skip = false, wake = null, busy = false, lastHaul = null, activeReveal = null;
   function wait(ms) { return new Promise(function (ok) { if (skip) return ok(); var id = setTimeout(done, ms); function done() { clearTimeout(id); wake = null; ok(); } wake = done; }); }
   function tween(ms, ease, step) {
     return new Promise(function (ok) { var t0 = performance.now(); (function f() { var k = skip ? 1 : Math.min(1, (performance.now() - t0) / ms); step(ease(k)); if (k < 1) requestAnimationFrame(f); else ok(); })(); });
@@ -385,7 +390,7 @@
   function showPick() {
     var c = BY[S.pick], big = PICKS[S.pick].big, jp = document.querySelector(".kanji"), h = document.querySelector("h1"), first = !heroOf;
     heroOf = c.id;
-    $("heroArt").innerHTML = rings("rings-6") + '<div class="hero-fish" data-id="' + c.id + '">' + art(c) + "</div>";
+    $("heroArt").innerHTML = AnRings.svg(c, "rings-6") + '<div class="hero-fish" data-id="' + c.id + '">' + art(c) + "</div>";
     h.innerHTML = big.filter(Boolean).map(function (line) { return "<span>" + line + "</span>"; }).join(" ");
     jp.textContent = c.jp; jp.style.setProperty("--fit", Math.min(1, 5 / c.jp.length).toFixed(3));
     $("poke").setAttribute("aria-label", "Poke " + c.t); $("bubble").className = "bubble"; said = -1;
@@ -420,7 +425,7 @@
 
   var shortOf = 1;
   async function pull(count) {
-    if (busy || wiping) return;
+    if (busy) return;
     if (S.g < PRICE * count) {
       play("denied", 0.75);
       var need = PRICE * count - S.g, fish = window.AnExchange && AnExchange.cost(need) <= AnExchange.held() ? AnExchange.cost(need) : 0;
@@ -435,7 +440,7 @@
     busy = true; S.g -= PRICE * count; var got = [], i, me = ++run;
     for (i = 0; i < count; i++) {
       var prevP5 = S.p5;
-      var id = roll(S, Math.random), c = BY[id], x = Math.random(), one = { c: c, fresh: !S.own[id], as: c.r }; S.own[id] = (S.own[id] || 0) + 1; S.noise[id] = +(Math.random() * 2 - 1).toFixed(3); one.n = S.own[id];
+      var id = roll(S, Math.random), c = BY[id], x = Math.random(), one = { c: c, fresh: !S.own[id], as: c.r }; S.own[id] = (S.own[id] || 0) + 1; S.noise[id] = +(Math.random() * 2 - 1).toFixed(3); one.n = S.own[id]; if (one.fresh && AnPowers.has("ur-betta")) AnPowers.income(AnPowers.n("ur-betta"), "ur-betta");
       if (c.r === 6) { one.urPull = prevP5 + 1; one.missed = S.sure; }
       // Some SSR arrive dressed as SR and some UR as SSR, and turn over on screen. The result is already decided, so the odds stay as written.
       if ((c.r === 5 && x < 0.35) || (c.r === 6 && x < 0.4)) one.as = c.r - 1; got.push(one);
@@ -533,7 +538,7 @@
   // A card that is still dressed as a lower tier keeps the plain scene, so the painting does not give it away.
   function scene(o, r) {
     if (o.c.scene && r === o.c.r) return '<div class="paint" aria-hidden="true"><div class="paint-lean"><div class="paint-cam">' + (upright.matches ? "" : '<img class="paint-room" src="' + artUrl(o.c.id, "-back") + '" alt="" draggable="false">') + '<img class="paint-full" src="' + painting(o.c, upright.matches) + '" alt="" draggable="false"></div></div><span class="paint-shade"></span><b class="paint-jp" lang="ja">' + o.c.jp + "</b></div>" + plate(o, r);
-    return '<div class="scene-bg" aria-hidden="true"><span class="rays"></span><span class="tiles"></span><b class="kana">' + (o.c.r > 3 ? o.c.jp : "ハズレ") + "</b></div>" + (r > 3 ? rings("rings-" + r) : "") + '<div class="figure' + (o.c.art ? " has-art" : "") + '" aria-hidden="true"><div class="figure-in">' + scopeSvg(art(o.c), "st") + "</div></div>" + plate(o, r) + '<svg class="crack" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M52 0L47 18L58 30L44 46L55 60L46 76L53 100M58 30L78 24L100 34M44 46L22 40L0 52M55 60L80 66L100 62M46 76L24 84L8 100"/></svg>';
+    return '<div class="scene-bg" aria-hidden="true"><span class="rays"></span><span class="tiles"></span><b class="kana">' + (o.c.r > 3 ? o.c.jp : "ハズレ") + "</b></div>" + (r === 6 ? AnRings.svg(o.c, "rings-6") : r > 3 ? rings("rings-" + r) : "") + '<div class="figure' + (o.c.art ? " has-art" : "") + '" aria-hidden="true"><div class="figure-in">' + scopeSvg(art(o.c), "st") + "</div></div>" + plate(o, r) + '<svg class="crack" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M52 0L47 18L58 30L44 46L55 60L46 76L53 100M58 30L78 24L100 34M44 46L22 40L0 52M55 60L80 66L100 62M46 76L24 84L8 100"/></svg>';
   }
 
   // Six UR cards have an entrance of their own, in milliseconds. A new copy stays in the dark until it has played.
@@ -714,7 +719,7 @@
     var top = got.reduce(function (a, o) { return Math.max(a, o.c.r); }, 0);
     var lastUr = got.filter(function (o) { return o.c.r === 6; }).pop();
     var verdictText = top === 6 ? (lastUr.missed ? "You lost the 50/50. The next UR is the pick up." : "The sea will talk about this.") : top === 5 ? "Statistically, this should not have happened." : count === 1 ? (top < 4 ? "It came out of the sea, and it wants to go back." : got[0].c.k ? "A fish. An actual fish." : "Someone was living down there.") : "A normal amount of garbage.";
-    $("verdict").textContent = verdictText;
+    $("verdict").textContent = verdictText + got.filter(function(o){return o.fresh && o.c.r===6;}).map(function(o){return " " + AnPowers.table[o.c.id].line;}).join("");
     lastHaul = { got: got, count: count, verdict: verdictText };
     // Order landing animation so the best card lands last with weight.
     var order = got.map(function (o, i) { return { i: i, score: o.c.r * 10 + (o.fresh ? 1 : 0) }; });
@@ -795,29 +800,7 @@
   $("openRates").addEventListener("click", function () { $("ratesPick").textContent = BY[S.pick].t; $("ratesOther").textContent = POOL.filter(function (c) { return c.r === 6; }).length - 1; play("open", 0.65); $("rates").showModal(); });
   $("openMarket").addEventListener("click", function () { if (window.AnMarket) AnMarket.open(); });
   $("openExchange").addEventListener("click", function () { if (window.AnMarket) AnMarket.open({ tab: "exchange" }); });
-  // Reset removes the saved game after a brief sink animation and reloads from the beginning.
-  $("openWipe").addEventListener("click", function () {
-    if (wiping) return;
-    var n = Object.keys(S.own).length;
-    $("wipeText").textContent = (n ? "Your " + num(n) + (n === 1 ? " card goes" : " cards go") + " back into the sea. " : "") + "Diamonds return to 1,600, and the pull counter, your Poseidonia and the bank records return to zero. This cannot be undone.";
-    play("open", 0.65);
-    $("wipe").showModal(); $("wipeNo").focus();
-  });
-  $("wipeNo").addEventListener("click", function () { play("close", 0.55); $("wipe").close(); });
-  $("wipeYes").addEventListener("click", function () {
-    if (wiping) return;
-    wiping = true;
-    $("wipe").close();
-    play("bankrupt", 0.9);
-    document.body.classList.add("is-sinking");
-    S = { g: 1600, taken: 0, paid: 0, pos: 0, p5: 0, p4: 0, pick: "fish-ascended", sure: false, own: {}, noise: {}, log: [], bust: 0, market: blankMarket() };
-    lastHaul = null;
-    if (window.AnShare && AnShare.reset) AnShare.reset();
-    if (window.AnMarket && AnMarket.reset) AnMarket.reset();
-    try { localStorage.removeItem(KEY); localStorage.removeItem("an_gacha_name"); } catch (e) { /* nothing was saved */ }
-    setTimeout(function () { location.reload(); }, calm.matches ? 320 : 800);
-  });
-  ["rates", "wipe", "short", "pickup"].forEach(function (id) {
+  ["rates", "short", "pickup"].forEach(function (id) {
     var d = $(id);
     d.addEventListener("click", function (e) { if (e.target === d) { play("close", 0.55); d.close(); } });
     d.addEventListener("cancel", function () { play("close", 0.55); });
@@ -929,11 +912,11 @@
       if (next && typeof next === "object") {
         S = { g: 1600, taken: 0, paid: 0, pos: 0, p5: 0, p4: 0, pick: "fish-ascended", sure: false, own: {}, noise: {}, log: [], bust: 0, market: blankMarket() };
         ["g", "taken", "paid", "pos", "p5", "p4", "bust", "bankLoans", "bankSmallIdx", "bankLargeIdx", "bankClerkIdx", "albumNext", "albumLastMax"].forEach(function (k) { if (isFinite(next[k]) && next[k] >= 0) S[k] = Math.floor(next[k]); });
-        POOL.forEach(function (c) { var n = next.own && next.own[c.id]; if (n > 0) S.own[c.id] = Math.floor(n); keepNoise(S, next, c.id); });
+        POOL.forEach(function (c) { var n = next.own && next.own[c.id]; if (Number.isFinite(n) && n >= 1) S.own[c.id] = Math.min(Number.MAX_SAFE_INTEGER, Math.floor(n)); keepNoise(S, next, c.id); });
         if (Array.isArray(next.log)) S.log = next.log.slice(0, 20).filter(function (l) { return Array.isArray(l) && isFinite(l[1]); });
         ["albumView", "albumSeen", "albumMarks"].forEach(function (k) { if (next[k] && typeof next[k] === "object") S[k] = next[k]; });
         S.pick = pickOf(next.pick); S.sure = next.sure === true;
-        S.market = sanitizeMarket(next.market);
+        S.market = sanitizeMarket(next.market); S.earn = AnPowers.clean(next.earn, S.own, BY);
         paint();
       }
     } catch (err) { /* ignore malformed cross-tab write */ }

@@ -9,7 +9,9 @@
   var desks = [];
   var day = M.math.localDay();
 
-  function rate() { return M.math.poseidoniaRate(day); }
+  function rate() { return AnPowers.rate(day,M.math.poseidoniaRate); }
+  function debtWorth(p) { return Math.floor(p * rate() * (1+AnPowers.n("ur-shark")) + 1e-6); }
+  function debtCost(d) { return Math.ceil(d / (rate()*(1+AnPowers.n("ur-shark"))) - 1e-6); }
   function held() { var p = G.state.pos; return p > 0 ? Math.floor(p) : 0; }
   function debt() { return Math.max(0, (G.state.taken || 0) - (G.state.paid || 0)); }
   // Whole diamonds only, rounded down, so splitting a sum never pays more than exchanging it at once.
@@ -25,9 +27,13 @@
     }
     var used = Math.min(held(), Math.floor(amount)), value = worth(used), owed = debt(), before = G.state.g;
     if (kind === "debt") {
-      if (value >= owed) { value = owed; used = Math.min(used, cost(owed)); }
+      value=debtWorth(used); if (value >= owed) { value = owed; used = Math.min(used, debtCost(owed)); }
+      AnPowers.attribute("ur-shark", Math.max(0,value-worth(used))/rate());
     }
     if (used <= 0 || value <= 0) return null;
+    var base=M.math.poseidoniaRate(day),prior=M.math.poseidoniaRate(day-1),eel=AnPowers.has("ur-eel")?Math.max(base,prior):base;
+    if(eel>base)AnPowers.attribute("ur-eel",Math.max(0,used*(eel-base)/base));
+    if(rate()>eel)AnPowers.attribute("ur-flying-fish",used*(rate()-eel)/base);
     G.state.pos = held() - used;
     if (kind === "debt") {
       G.state.paid = (G.state.paid || 0) + value;
@@ -94,7 +100,7 @@
     d.root.addEventListener("click", function (e) {
       var part = e.target.closest("[data-part]"), go = e.target.closest("[data-kind]");
       if (part) {
-        d.range.value = part.dataset.part === "debt" ? Math.min(held(), cost(debt())) : Math.max(1, Math.round(held() * part.dataset.part));
+        d.range.value = part.dataset.part === "debt" ? Math.min(held(), debtCost(debt())) : Math.max(1, Math.round(held() * part.dataset.part));
         amounts(d);
         G.play("press", 0.42);
       } else if (go) {
@@ -110,14 +116,14 @@
 
   // Everything that follows the slider. Nothing is rebuilt here, so dragging stays smooth and keeps its focus.
   function amounts(d) {
-    var a = +d.range.value, v = worth(a), owed = debt(), off = Math.min(v, owed), max = +d.range.max || 1;
+    var a = +d.range.value, v = worth(a), owed = debt(), off = Math.min(debtWorth(a), owed), max = +d.range.max || 1;
     d.range.style.setProperty("--k", (a / max * 100).toFixed(1) + "%");
     d.out.textContent = G.num(a);
     d.pay.disabled = !off;
     d.get.disabled = !v;
     d.pay.querySelector("span").textContent = owed ? G.num(off) + " off, " + G.num(owed - off) + " left" : "You owe nothing";
     d.get.querySelector("span").textContent = "+" + G.num(v);
-    d.clear.hidden = !owed || cost(owed) > held();
+    d.clear.hidden = !owed || debtCost(owed) > held();
   }
 
   function paint(d) {

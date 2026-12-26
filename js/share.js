@@ -2179,10 +2179,6 @@
     open: open,
     close: close,
     isOpen: function () { return isOpen; },
-    reset: function () {
-      curName = "";
-      try { localStorage.removeItem(NAME_KEY); } catch (e) { /* storage unavailable */ }
-    },
     achievements: function () {
       var st = collectStats();
       return ACHIEVEMENTS.map(function (a) { return { id: a.id, name: a.name, hint: a.hint, unlocked: !!a.test(st) }; });

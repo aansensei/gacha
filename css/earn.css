@@ -1,0 +1,93 @@
+/* Fishnance work desks and the aquarium. */
+.mk-tabs{flex-wrap:wrap;gap:4px}
+.mk-tab,.earn-actions button,.earn-slots select,.earn-order button,.earn-rewards button,.earn-forecast button,.earn-powers summary,#saveLink,#saveShowQR{min-height:44px}
+.mk-honest{display:none}
+.earn-powers summary{display:flex;align-items:center;font-weight:800;color:#123956}
+.earn-powers p{margin:4px 0;font-size:13px}
+.earn-team,.earn-orders,.earn-slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+.earn-team article,.earn-order,.earn-forecast{border:2px solid #31597c;background:#e5f5ff;padding:12px;color:#153657;min-width:0}
+.earn-team p,.earn-order p{margin:6px 0}
+.earn-dim{opacity:.55}
+.earn-top,.earn-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.earn-top h3,.earn-top p{margin:0}
+.earn-meter{font-size:12px;text-align:right}
+.earn-meter b{font-size:28px;color:#133f66}
+.earn-aquarium{height:clamp(220px,36vw,410px);position:relative;overflow:hidden;border:8px solid #183d60;border-top:15px solid #183d60;border-bottom:16px solid #183d60;background:#cfeeff;isolation:isolate;box-shadow:inset 0 0 30px #0b668166,0 5px 0 #84afca;margin:14px 0}
+.earn-aquarium.is-full{box-shadow:0 0 14px 4px #ffda46}
+.earn-water{position:absolute;inset:0;background:linear-gradient(160deg,#83d8f1 5%,#3698c7 70%,#195a89);transform-origin:bottom;transition:transform 1s linear}
+.earn-light{position:absolute;inset:0;background:conic-gradient(from 153deg at 28% -10%,transparent 0deg,#fff3 12deg,transparent 21deg,#fff3 35deg,transparent 43deg);pointer-events:none}
+.earn-sand{position:absolute;bottom:0;height:19%;inset-inline:0;background:#b2c1c2;border-radius:60% 40% 0 0;box-shadow:inset 0 10px #c9d0cc}
+.earn-weeds{position:absolute;bottom:6%;left:8%;width:12%;height:37%;border-left:10px solid #1d8c83;border-radius:50%;transform:rotate(13deg)}
+.earn-weeds:after{content:"";position:absolute;left:500%;height:75%;width:100%;border-right:9px solid #347f7d;border-radius:75%;transform:rotate(-12deg)}
+.earn-bubble{position:absolute;bottom:7%;left:calc(7% + var(--i)*10%);width:12px;height:12px;border-radius:50%;border:2px solid #e8fcff88;animation:earn-rise 8s linear infinite;animation-delay:calc(var(--i)*-1.3s)}
+.earn-swimmer{position:absolute;left:var(--x);top:var(--y);width:clamp(58px,13%,135px);height:clamp(48px,20%,100px);padding:0;border:0;background:transparent;animation:earn-swim 9s ease-in-out infinite;animation-delay:calc(var(--i)*-1.7s)}
+.earn-swimmer svg,.earn-swimmer img{width:100%;height:100%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 4px 3px #14365755)}
+.earn-swimmer.junk,.earn-swimmer.joke{top:auto;bottom:5%;animation:earn-rock 5s ease-in-out infinite}
+.earn-swimmer.char{top:auto;bottom:2%;filter:drop-shadow(0 0 4px white);animation:earn-rock 6s ease-in-out infinite}
+.earn-swimmer.faces-you{animation:none;transform:scaleX(-1) scale(1.18)}
+@keyframes earn-swim{0%,100%{transform:translateX(-12%) rotate(-3deg)}50%{transform:translateX(38%) translateY(-12%) rotate(4deg)}}
+@keyframes earn-rock{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+@keyframes earn-rise{from{transform:translateY(0) scale(.6)}to{transform:translateY(-380px) scale(1.2)}}
+.earn-paused *,[hidden] .earn-bubble,[hidden] .earn-swimmer{animation-play-state:paused!important}
+@media(prefers-reduced-motion:reduce){.earn-aquarium *{animation:none!important;transition:none!important}}
+.earn-slots{margin-top:12px}
+.earn-slots label{display:grid;gap:3px;font-size:12px;font-weight:bold;min-width:0}
+.earn-slots select{width:100%;max-width:100%;border:2px solid #31597c;color:#163557;background:#f5fcff}
+.earn-order h4{margin:0;color:#193b5b;font-size:18px}
+.earn-order button{margin:6px 4px 0 0}
+.earn-forecast{margin-top:12px}
+.earn-forecast label{display:grid;max-width:500px}
+.earn-forecast input{min-height:44px;width:100%;accent-color:#204c73}
+.earn-calibration{display:block;width:min(100%,300px);height:auto}
+.earn-rewards{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 12px;background:#dbedff;color:#143657}
+.earn-marks{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));flex:1;gap:3px}
+.earn-marks span{text-align:center;font-size:clamp(8px,1.5vw,12px);border-bottom:3px solid #85a8bf}
+.earn-marks .ready{border-color:#e0a600;font-weight:bold}
+.earn-marks .claimed{border-color:#1a9478;font-weight:bold}
+.earn-card-power{font-size:clamp(12px,1.6vw,16px);margin:3px 0;color:inherit;font-weight:700}
+#earnPace{display:block;font-size:12px;max-width:26ch;white-space:normal}
+#earnPace[hidden]{display:none}
+#saveQRWrap{margin:8px 0}
+#saveQR{max-width:min(240px,100%);margin:auto;background:white}
+#saveQR svg{display:block;width:100%;height:auto}
+#saveShowQR{display:none}
+#saveBox{max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow:auto;box-sizing:border-box}
+@media(max-width:600px),(max-height:500px){#saveShowQR{display:block}#saveQRWrap:not(.show-qr) #saveQR{display:none}.earn-rewards{flex-wrap:wrap}.earn-marks{flex-basis:100%}.earn-rewards button{width:100%}}
+.earn-tank,.earn-jobs{padding:16px;box-sizing:border-box}
+.earn-aquarium{height:clamp(215px,26vw,330px);border-radius:6px 6px 2px 2px;box-shadow:inset 0 0 26px #06557c70,0 5px 0 #84afca,0 8px 16px #0c3f7050}
+.earn-aquarium::before{content:"";position:absolute;z-index:3;inset:0;border:2px solid #b2deee99;pointer-events:none;box-shadow:inset 10px 0 0 #ffffff18,inset -9px 0 0 #ffffff18}
+.earn-water{background:linear-gradient(160deg,#79d5ee 5%,#2988b6 70%,#195a89);border-top:2px solid #d9faff99}
+.earn-sand{background:radial-gradient(circle at 17% 40%,#748e9e 0 2px,transparent 3px),radial-gradient(circle at 62% 26%,#809ca8 0 2px,transparent 3px),linear-gradient(#c7d5db,#95aebd);background-size:31px 23px,41px 31px,100% 100%}
+.earn-swimmer.char{left:calc(3% + var(--i)*13%);bottom:1%;width:clamp(49px,12vw,104px);height:clamp(60px,15vw,115px);border:3px solid #effaff;border-radius:4px;background:#123957;transform:rotate(-4deg);box-shadow:2px 3px 0 #1b4d69;animation:none;z-index:4}
+.earn-swimmer.char:nth-of-type(2n){transform:rotate(4deg)}
+.earn-swimmer.char img{object-fit:cover}
+.earn-swimmer.junk,.earn-swimmer.joke{left:calc(3% + var(--i)*13%);bottom:9%}
+.earn-swimmer.fish{top:var(--y);z-index:2}
+.earn-team article{padding:12px 14px}
+.earn-rewards .mk-btn{color:#163557;background:#ffd64a;border:2px solid #163557}
+.earn-rewards .mk-btn:disabled{opacity:.55}
+@media(max-width:600px){.earn-tank,.earn-jobs{padding:10px}.earn-top{align-items:flex-start}.earn-meter{text-align:left}.earn-aquarium{border-width:5px 5px 10px}.earn-marks{gap:1px}.earn-marks span{font-size:9px}}
+.earn-customer{display:flex;align-items:center;gap:10px;min-height:68px}
+.earn-customer .mk-buyer-svg{width:62px;height:68px;flex:0 0 62px;margin:0}
+.earn-customer div{min-width:0}
+.mk-tab,.mk-btn,.mk-chip,.mk-step-btn,.mk-close,.mk-flap-btn,.mk-more-btn,.xc button{min-height:44px;min-width:44px}
+@media(max-width:560px){.mk-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}.mk-tab{white-space:normal;line-height:1.12;padding:2px 4px}}
+.mk-return-pill{white-space:normal;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
+@media(max-width:560px){.mk-return-pill{display:block;line-height:1.35}.mk-headline-bar{min-width:0}.mk-stall-grid{min-width:0}}
+.earn-rewards .mk-btn{font:italic 800 16px/1 var(--num)}
+/* Characters and special cards stand on the sand as they are, without a frame. */
+.earn-swimmer.char,.earn-swimmer.char:nth-of-type(2n){left:calc(1% + var(--i)*13.5%);bottom:3%;width:15%;height:66%;border:0;border-radius:0;background:none;box-shadow:none;transform:none;animation:earn-bob 6s ease-in-out infinite;animation-delay:calc(var(--i)*-1.3s)}
+.earn-swimmer.char img{object-fit:contain;object-position:50% 100%}
+.earn-swimmer.fish{width:clamp(74px,16%,170px);height:clamp(60px,32%,120px)}
+.earn-swimmer.char.faces-you{transform:scaleX(-1)}
+@keyframes earn-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3%)}}
+/* In the album the ring of a UR turns behind her card. */
+.look-ring{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none}
+.look-ring .rings{width:min(150vw,96vh);opacity:.5}
+.look-card-host,.look-bottom{position:relative;z-index:1}
+@media(min-width:960px) and (min-height:580px){.look-ring{left:calc(50% - 190px)}}
+@media(max-height:500px) and (min-width:600px){.look-ring{left:calc(50% - 180px)}}
+/* On a phone the power line takes the place of the hint. The Flip card button says the same. */
+@media(max-width:680px){.look-bottom:has(.earn-card-power:not([hidden])) .look-hint{display:none}.look-ring{top:38%}}
+/* The three save buttons share one width on a phone. */
+@media(max-width:560px){#saveBox .earn-actions{display:block;margin:12px 0 0}#saveLink,#saveShowQR{width:calc(100% - 10px);margin:0 5px}#saveQRWrap{margin:12px 0}#saveQR{margin-top:14px}}

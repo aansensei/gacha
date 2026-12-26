@@ -1802,5 +1802,112 @@ def new_main():
         atlas(panels,"sound2-final",rows)
 
 
+# These two original miniature scenes share the same room as the other entrances.
+SOUND5_TICKS = [.140,.295,.467,.657,.865,1.091,1.336,1.601,1.887,2.195,2.525]
+SOUND5_NAMES = {"star-hallucination":3.1,"star-early-stopping":3.0}
+
+def sound5_scene(name,stage):
+    d=SOUND5_NAMES[name];t=time(d);rng=np.random.default_rng(52015+(name=="star-early-stopping"))
+    room=np.zeros((len(t),2));dry=np.zeros_like(room);tick_refs=[]
+    if name=="star-hallucination":
+        for pan in [-.85,.85]:
+            a=noise(d,rng,150,1700)*(.07+.05*np.sin(np.pi*t/d))*env_curve(t,.003,.12)
+            add(room,a,0,1,pan)
+        for i,note in enumerate([50,57,62,66,69]):
+            tt=time(2.46);bend=np.clip((tt+.24-2.10)/.60,0,1)
+            f=freq(note)*2**(-.5*bend/12)
+            for j in range(3):
+                p=phase(f*(1+[-.002,0,.002][j]),tt)
+                a=(np.sin(p)+.21*np.sin(2*p)+.07*np.sin(3*p))*env_curve(tt,.29,.59)
+                add(room,a,.24,.060 if i<2 else .078,(j-1)*.72)
+        for i,(at,note) in enumerate(zip([.36,.61,.86],[50,57,54])):
+            tt=time(.42);f=freq(note)*(1+.012*np.sin(2*np.pi*3.2*tt))
+            p=phase(f,tt)
+            whale=(np.sin(p)+.42*np.sin(2*p)+.16*np.sin(3*p))*env_curve(tt,.04,.17)
+            add(room,whale,at,.29,(-1)**i*.43)
+            echo=whale[:round(.13*FS)][::-1]*env_curve(time(.13),.065,.014)
+            add(room,echo,at-.13,.16,-.59)
+        y=cinema_space(room,.10,.16,.22)
+        # A mirage loses both its pitch and space as the real sound comes forward.
+        y*=np.interp(t,[0,2.10,2.70,d],[1,1,0,0])[:,None]
+        for i,at in enumerate([1.35,1.66,1.97]):
+            add(dry,splash(.19,rng,.65),at,.35 if stage==1 else .44,(i-1)*.18)
+            add(dry,wood(.11,rng,170+i*8),at,.12,0)
+        for i,at in enumerate([2.08,2.23,2.38]):
+            tt=time(.18);p=phase((540-i*115)*np.exp(-tt/.12)+125,tt)
+            add(dry,(np.sin(p)+.29*np.sin(2*p))*shape(tt,.002,.05),at,.29,(-1)**i*.22)
+        add(dry,breath(.27,rng,True),2.75,.048 if stage==1 else .035,.06)
+        y+=dry
+    else:
+        # A distant original waltz follows the increasing distance between pendulum turns.
+        add(room,noise(2.65,rng,170,900)*env_curve(time(2.65),.005,.04),0,.037,-.48)
+        chords=[[50,57,62,66],[45,57,61,64],[47,54,59,62],[50,57,62,66]]
+        for i,at in enumerate(SOUND5_TICKS):
+            dur=(SOUND5_TICKS[i+1]-at+.10) if i<10 else .125
+            chord=chords[min(i//3,3)]
+            notes=chord[:2] if i%3==0 else chord[2:]
+            add(room,living(notes,dur,rng,"strings",.035,.06),at,.15 if i%3==0 else .105,0)
+            if i in [1,4,7]:add(room,grain(.10,rng,470,1500,.03),at+.04,.035,-.55)
+        add(room,living([38,50,57],1.31,rng,"strings",.49,.10),1.336,.22)
+        far=cinema_space(room,.02,.16,.24)
+        far=signal.sosfilt(signal.butter(2,1150,"lowpass",fs=FS,output="sos"),far,axis=0)
+        for i,at in enumerate(SOUND5_TICKS):
+            tt=time(.12)
+            tick=(.62*wood(.12,rng,152+i*3)+.31*bell(81-i*.35,.12,.026,.38))
+            tick+=.48*noise(.12,rng,1800,5200)*shape(tt,.0009,.0045)
+            tick=fade(tick,.0004,.016)
+            gain=.27+i*.025
+            add(dry,tick,at,gain,(-1)**i*.19*(1-i/14))
+            tick_refs.append(tick)
+        y=far+dry
+        # At the halt there is no room tail. Fade before the cut, not after it.
+        end=round(2.65*FS);y[:end]=fade(y[:end],.001,.006 if stage==1 else .010);y[end:]=0
+        dress=grain(.13,rng,400,3400,.045)
+        add(y,dress,2.685,.12 if stage==1 else .09,-.22)
+        shoe=wood(.12,rng,310)+.45*bell(79,.12,.035,.50)
+        add(y,shoe,2.825,.19 if stage==1 else .15,.17)
+    return fade(y,.001,.080),tick_refs
+
+def sound5_render(stage):
+    import hashlib
+    blocked=set(SOUND5_NAMES)|{"preview-stars-2"}
+    def inventory():
+        return {p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(OUT.iterdir()) if p.is_file() and p.stem not in blocked}
+    before=inventory()
+    QC.mkdir(exist_ok=True)
+    rows=[]
+    for name in SOUND5_NAMES:
+        y,ticks=sound5_scene(name,stage)
+        path=OUT/(name+".mp3")
+        with tempfile.TemporaryDirectory() as tmp:
+            wav=Path(tmp)/"master.wav"
+            wav24(wav,plain_master(y,-19.0))
+            run(["-i",wav,"-ac",2,"-ar",44100,"-c:a","libmp3lame","-b:a","96k",path])
+        row=metrics(path);rows.append(row);print(row,flush=True)
+        decoded=decode(path)
+        png(QC/f"sound5-pass{stage}-{name}.png",plot(decoded,44100,900,220))
+        if ticks:
+            # Correlate the isolated transient with the decoded waveform in a local window.
+            high=signal.sosfilt(signal.butter(3,1700,"highpass",fs=44100,output="sos"),decoded.mean(axis=1))
+            measured=[]
+            for at,tick in zip(SOUND5_TICKS,ticks):
+                ref=signal.resample_poly(tick,147,160)[:round(.018*44100)]
+                ref=signal.sosfilt(signal.butter(3,1700,"highpass",fs=44100,output="sos"),ref)
+                lo=round((at-.020)*44100);hi=round((at+.020)*44100)+len(ref)
+                corr=signal.correlate(high[lo:hi],ref,mode="valid")
+                measured.append({"expected":at,"measured":round((lo+int(np.argmax(corr)))/44100,5),"error_ms":round(((lo+int(np.argmax(corr)))/44100-at)*1000,3)})
+            (QC/f"sound5-pass{stage}-ticks.json").write_text(json.dumps(measured,indent=2))
+    if stage==2:
+        y=np.concatenate([sound_array(OUT/"star-hallucination.mp3"),sound_array(OUT/"reveal-ur.mp3"),sound_array(OUT/"star-early-stopping.mp3"),sound_array(OUT/"reveal-ur.mp3")])
+        with tempfile.TemporaryDirectory() as tmp:
+            wav=Path(tmp)/"preview.wav";wav24(wav,y)
+            run(["-i",wav,"-ac",2,"-ar",44100,"-c:a","libmp3lame","-b:a","96k",OUT/"preview-stars-2.mp3"])
+    after=inventory()
+    assert before==after, "Existing audio changed"
+    (QC/f"sound5-pass{stage}-metrics.json").write_text(json.dumps({"cues":rows,"existing_hashes_unchanged":before==after,"existing_files":len(before),"sha256":before},indent=2))
+
+
 if __name__=="__main__":
-    new_main()
+    import sys
+    if len(sys.argv)==3 and sys.argv[1]=="--sound5":sound5_render(int(sys.argv[2]))
+    else:new_main()

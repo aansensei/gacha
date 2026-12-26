@@ -8,7 +8,7 @@ const read = name => readFileSync(resolve(root, "js", name), "utf8");
 const box = { matchMedia: () => ({ matches: false }), localStorage: { getItem: () => null } };
 box.window = box;
 const context = createContext(box);
-for (const file of ["fish.js", "junk.js", "tips.js"]) runInContext(read(file), context, { filename: file });
+for (const file of ["powers.js", "fish.js", "junk.js", "tips.js"]) runInContext(read(file), context, { filename: file });
 const source = read("gacha.js");
 const end = source.indexOf("  function stars(");
 if (end < 0) throw new Error("Could not locate the boundary before browser UI code.");
@@ -191,7 +191,7 @@ check("Every pick up is painted and offered", Object.keys(PICKS).every(id => ava
   };
   savedBox.window = savedBox;
   const sc = createContext(savedBox);
-  for (const file of ["fish.js", "junk.js", "tips.js"]) runInContext(read(file), sc, { filename: file });
+  for (const file of ["powers.js", "fish.js", "junk.js", "tips.js"]) runInContext(read(file), sc, { filename: file });
   runInContext(source.slice(0, end) + "\nwindow.savedCheck = { S, POOL, artUrl };\n})();", sc, { filename: "gacha.js" });
   const { S: ld, artUrl: au } = savedBox.savedCheck;
   const ok = !("n-60" in ld.own) && !("n-54" in ld.own) && ld.own["fish-ascended"] === 1 && !("n-60" in ld.noise) && au("fish-ascended", "-wide").includes("?v=");
@@ -292,6 +292,168 @@ const avgFirst = firstSum / SIM_N, avgRule3 = rule3Sum / SIM_N;
 check("Buyers first offer ~0.86", Math.abs(avgFirst - 0.86) <= 0.01, avgFirst.toFixed(4));
 check("Buyers rule of 3 ~1.05", Math.abs(avgRule3 - 1.05) <= 0.01, avgRule3.toFixed(4));
 
+import { createHash, webcrypto } from "node:crypto";
+const P = box.AnPowers;
+const U = POOL.filter(c => c.r === 6);
+check("48 unique UR powers", U.length === 48 && P.rows.length === 48 && U.every(c => P.table[c.id]) && new Set(P.rows.map(r=>r[2])).size === 48, String(U.length));
+check("Stable first 1000 IDs", createHash("sha256").update(POOL.slice(0,1000).map(c=>c.id).join("\n")).digest("hex")==="3b7520ca7b54af6acbb0c971bc40aa1c9b850f8f47015767e45e7a6d69216496","SHA-256 of ordered IDs");
+const fifty=M.waitValues(.5), sixty=M.waitValues(.6);
+check("Optimal wait tables reproduced", ["ready","used"].every((k,i)=>fifty[k].every((v,j)=>v.toFixed(2)===(i?M.WAIT_ASK_USED:M.WAIT_ASK_READY)[j].toFixed(2))), sixty.ready.map(v=>v.toFixed(2)).join(", "));
+const makeState=own=>({g:1600,taken:74000,paid:0,pos:0,p5:0,p4:0,pick:"fish-ascended",sure:false,bust:0,bankLoans:1,bankSmallIdx:0,bankLargeIdx:0,bankClerkIdx:0,own,noise:{},log:[],market:{cur:"pos",sold:0,earned:0,rounds:0,regret:0,best:0,calls:[0,0,0,0],got:0,got2:0,round:null}});
+function quote(own,items,snap,mode,mult){const s=box.AnGacha.state=makeState(own);s.earn=P.clean({seed:123},own,box.AnGacha.by);return P.price(items,snap,M.noiseOf,c=>M.unitPrice(c,snap.day,snap.factors,snap.wanted.idx),s,mode,mult);}
+const snap=M.daySnapshot(d0), ownAll=Object.fromEntries(U.map(c=>[c.id,1]));
+let cap=true, breakdown=true;
+const samples=[0,4,12,48].map(n=>({n,sum:0}));
+for(let i=0;i<200;i++){
+  const items=Array.from({length:2+Math.floor(rnd()*15)},()=>{const c=POOL[Math.floor(rnd()*POOL.length)];return {id:c.id,c,qty:1+Math.floor(rnd()*9)};});
+  const d=M.daySnapshot(d0+i), all=quote(ownAll,items,d);
+  cap&&=all.value<=2*all.baseline+Math.floor(all.count/32)*60+1;
+  breakdown&&=all.lines.reduce((a,b)=>a+b.amount,all.baseline)===all.value;
+  if(i<100)for(const row of samples){const shuffled=U.slice().sort((a,b)=>rnd()-.5),own=Object.fromEntries(shuffled.slice(0,row.n).map(c=>[c.id,1])),q=quote(own,items,d);row.sum+=q.value/q.baseline-1;}
+}
+check("200 crates capped and powers itemized",cap&&breakdown,"Fixed sardine amounts outside cap");
+check("Average gain by team size",true,samples.map(v=>v.n+": "+v.sum.toFixed(1)+"%").join(", "));
+const single=POOL.find(c=>c.r===1&&P.group(c)==="FISH")||POOL.find(c=>c.r===1);
+const simple={...snap,factors:{JOKE:1,JUNK:1,FISH:1,CHAR:1},prevFactors:{JOKE:1,JUNK:1,FISH:1,CHAR:1},moves:{JOKE:0,JUNK:0,FISH:0,CHAR:0},wanted:{idx:-1}};
+const items=[{id:single.id,c:single,qty:100}];
+const cod=quote({"ur-cod":1},items,simple);
+check("Cod N premium plus team",Math.abs(cod.value-Math.round(cod.baseline*1.2*1.02))<=1,String(cod.value));
+const quick=quote({"ur-swordfish":1},items,simple,"quick");
+check("Swordfish 95% quick sale",Math.abs(quick.value-Math.round(quick.baseline/.9*.95*1.02))<=1,String(quick.value));
+runInContext(read("tank.js"),context,{filename:"tank.js"});
+box.AnGacha.state=makeState({});
+runInContext(read("jobs.js"),context,{filename:"jobs.js"});
+const T=box.AnTank,J=box.AnJobs;
+let ts=makeState(Object.fromEntries(U.slice(0,6).map(c=>[c.id,1])));
+const now=Date.now();ts.earn=P.clean({tankAt:now,tank:U.slice(0,6).map(c=>c.id)},ts.own,box.AnGacha.by);
+let hvals=[1,12,13,200,-1].map(h=>T.accrual(ts,now+h*3600000).amount);
+check("Tank 1/12/13/200/rollback",hvals.join(",")==="360,4320,4320,4320,0",hvals.join(", "));
+T.change([],ts,now+3600000);check("Changing tank banks earnings",ts.earn.tankBank===360&&ts.earn.tank.length===0,String(ts.earn.tankBank));
+const full=makeState(Object.fromEntries(POOL.map(c=>[c.id,10])));
+let jobOK=true;
+for(let i=0;i<365;i++){let d=d0+i,ds=M.daySnapshot(d);for(let k=0;k<3;k++){let o=J.make(d,k,0),p=J.pick(o,full,ds);jobOK&&=JSON.stringify(o)===JSON.stringify(J.make(d,k,0))&&!!p&&Object.entries(p.cards).every(([id,n])=>full.own[id]-n>=1);}}
+check("365 days of deterministic feasible orders",jobOK,"1095 orders with all spares");
+let honest=0,half=0,confident=0;for(let i=0;i<10000;i++){const p=5+Math.floor(rnd()*91),o=Number(rnd()<p/100);honest+=J.score(p,o);half+=J.score(50,o);confident+=J.score(95,o);}
+check("Proper Brier scoring",honest>half&&honest>confident&&J.score(50,1)===675,[honest,half,confident].map(n=>(n/10000).toFixed(1)).join(" / "));
+let sim=makeState({});for(let i=0;i<625;i++){let id=roll(sim,rnd);sim.own[id]=(sim.own[id]||0)+1;}
+function freedom(visits){
+  let s=JSON.parse(JSON.stringify(sim));s.earn=P.clean({seed:123,tankAt:now},s.own,box.AnGacha.by);s.earn.tank=T.best(s);
+  let left=74000, d=0;
+  for(let i=0;i<Math.floor(Object.keys(s.own).length/100);i++)s.pos+=1000+500*i;
+  for(;d<100&&left>0;d++){
+    let date=d0+d,snap=M.daySnapshot(date);box.AnGacha.state=s;
+    s.earn.jobs=0;
+    for(let i=0;i<3;i++){let o=J.make(date,i,0),p=J.pick(o,s,snap);if(!p)continue;let q=J.pay(o,p,s,date);s.pos+=q.amount;for(let [id,n] of Object.entries(p.cards))s.own[id]-=n;s.earn.orders++;s.earn.jobs|=1<<i;}
+    if(d===0){let items=Object.entries(s.own).filter(([id,n])=>n>1).map(([id,n])=>({id,c:by.get(id),qty:n-1}));let q=P.price(items,snap,M.noiseOf,c=>M.unitPrice(c,date,snap.factors,snap.wanted.idx),s,"quick");s.pos+=q.value;items.forEach(it=>s.own[it.id]=1);}
+    for(let v=0;v<visits;v++){let h=Math.min(24/visits,P.n("sea-monster",0,s)||12),t=now+h*3600000;s.earn.tankAt=now;s.pos+=T.accrual(s,t).amount;}
+    s.pos+=d?675:0;if(P.has("job-application",s))s.pos+=150;
+    left-=Math.floor(s.pos*P.rate(date,M.poseidoniaRate,s)*(1+P.n("ur-shark",0,s)));s.pos=0;
+  }
+  return d;
+}
+check("Debt simulation (one and two visits)",true,Object.keys(sim.own).length+" cards, "+freedom(1)+" / "+freedom(2)+" days");
+box.crypto=webcrypto;box.TextEncoder=TextEncoder;box.TextDecoder=TextDecoder;box.btoa=btoa;box.atob=atob;box.location={hash:""};box.document.getElementById=()=>stubEl();box.localStorage={getItem:()=>null};
+runInContext(read("save.js"),context,{filename:"save.js"});
+const Save=box.AnSave;
+function comparable(s){return JSON.stringify([s.g,s.taken,s.paid,s.pos,s.p5,s.p4,s.pick,s.sure,s.bust,s.bankLoans,s.bankSmallIdx,s.bankLargeIdx,s.bankClerkIdx,Object.entries(s.own).sort(),s.market.sold,s.market.earned,s.market.rounds,s.market.regret,s.market.best,s.market.calls,s.market.got,s.market.got2,s.earn]);}
+let roundOK=true, tamperOK=true, lengths=[];
+for(let i=0;i<300;i++){
+  let own={};for(let c of POOL)if(rnd()<i/299)own[c.id]=1+Math.floor(rnd()*5000);
+  let s=makeState(own);s.market.got=rnd()*500;s.market.got2=rnd()*500;s.pos=Math.floor(rnd()*100000);
+  s.earn=P.clean({seed:123,start:d0-2,sales:12,last:45,tankAt:now,tank:Object.keys(own).slice(0,6),income:{[d0]:134},jobs:3,steps:1,pending:{d:d0,p:40,g:"FISH",o:0}},own,box.AnGacha.by);
+  let code=await Save.encode(s,"Test"),got=await Save.decode(code);
+  roundOK&&=comparable(s)===comparable(got.state)&&got.name==="Test";
+  let j=Math.floor(code.length/2),changed=code.slice(0,j)+(code[j]==="A"?"B":"A")+code.slice(j+1);
+  try{await Save.decode(changed);tamperOK=false;}catch{}
+}
+for(let [n,pulls] of [[270,625],[900,10000]]){
+  let s=makeState({}); for(let i=0;i<pulls;i++){let id=roll(s,rnd);s.own[id]=(s.own[id]||0)+1;}
+  // Match requested distinct count while retaining the total pulls.
+  let ids=Object.keys(s.own);
+  while(ids.length>n){let id=ids.pop();s.own[ids[0]]+=s.own[id];delete s.own[id];}
+  while(ids.length<n){let c=POOL.find(c=>!s.own[c.id]),donor=ids.find(id=>s.own[id]>1);s.own[donor]--;s.own[c.id]=1;ids.push(c.id);}
+  s.earn=P.clean({seed:123,tankAt:now},s.own,box.AnGacha.by);let max=0;for(let i=0;i<10;i++)max=Math.max(max,(await Save.encode(s,"Test")).length);lengths.push(max);
+}
+check("300 encrypted saves round trip",roundOK,"Empty to all 1000, up to 5000 copies each");
+check("300 corrupted codes rejected",tamperOK,"One changed letter");
+check("Save length goals",lengths[0]<=420&&lengths[1]<=850,lengths.join(" / "));
+let invalid=true;for(let text of ["","foreign","TC1-A","TC1-"+"A".repeat(200001)])try{await Save.decode(text);invalid=false;}catch{}
+check("Invalid and huge save text",invalid,"Rejected");
+check("Markup in licence is cleaned",(await Save.decode(await Save.encode(makeState({}),"<script>"))).name==="script","No tag symbols");
+
+const fish=POOL.find(c=>P.group(c)==="FISH"&&c.r===4),junk=POOL.find(c=>P.group(c)==="JUNK"&&c.r<=3),joke=POOL.find(c=>P.group(c)==="JOKE"),ch=POOL.find(c=>P.group(c)==="CHAR"),srCard=POOL.find(c=>c.r===4),hnCard=POOL.find(c=>c.r===2);
+const basicSnap={day:d0,factors:{JOKE:1,JUNK:1,FISH:1,CHAR:1},prevFactors:{JOKE:1,JUNK:1,FISH:1,CHAR:1},moves:{JOKE:0,JUNK:0,FISH:0,CHAR:0},wanted:{idx:-1}};
+const baseAt=(c,sn,z)=>Math.max(1,Math.round(M.BASE_PRICE[c.r]*((P.group(c)==="FISH"&&c.s===sn.wanted.idx)?Math.min(2,sn.factors.FISH*1.25):sn.factors[P.group(c)])*z));
+function specific(id,opts={}){
+ const cs=opts.cards||[fish],q=opts.qty||1,z=opts.noise||1,sn=JSON.parse(JSON.stringify(basicSnap));
+ Object.assign(sn.factors,opts.factors);Object.assign(sn.prevFactors,opts.prev);Object.assign(sn.moves,opts.moves);if(opts.wanted!==undefined)sn.wanted.idx=opts.wanted;
+ const s=makeState({[id]:1,...opts.own});s.market.sold=opts.sold||0;s.earn=P.clean({seed:opts.seed||123, last:opts.last||0,groups:opts.groups||[0,0,0,0]},s.own,box.AnGacha.by);
+ const its=cs.map(c=>({id:c.id,c,qty:q})),raw=cs.reduce((a,c)=>a+q*baseAt(c,sn,z),0),factor=opts.factor===undefined?1:opts.factor,adjusted=opts.unit===undefined?raw:cs.reduce((a,c)=>a+q*Math.max(1,Math.round(M.BASE_PRICE[c.r]*opts.unit)),0);
+ const baseline=raw*(opts.mode==="quick"?.9:1),expected=Math.round(Math.min(2*baseline,adjusted*(1+(opts.card||0))*(1.02+(opts.crate||0))*factor)+(opts.fixed||0));
+ const result=P.price(its,sn,()=>z,c=>baseAt(c,sn,z),s,opts.mode);
+ check("Power: "+id,result.value===expected,result.value+" / "+expected);
+}
+let hallSeed=1;while(P.random(hallSeed,"hall0")>=.05)hallSeed++;
+let bassSeed=1;while(P.random(bassSeed,"bass0")>=.5)bassSeed++;
+specific("fish-ascended",{card:.25,qty:10});
+specific("ground-truth",{unit:1.1,noise:.9,qty:10});
+specific("cold-start",{crate:.5,qty:10});
+specific("gradient-descent",{factors:{FISH:.6},unit:.8,qty:10});
+specific("hallucination",{seed:hallSeed,crate:1,qty:10});
+specific("ur-carp",{moves:{FISH:-.1},card:.05,qty:10});
+specific("ur-salmon",{last:10000,fixed:200,qty:10});
+specific("ur-tuna",{groups:[0,0,100,0],card:.08,qty:10});
+specific("ur-anchovy",{wanted:fish.s,unit:2,qty:10});
+specific("ur-cod",{cards:[single],card:.2,qty:10});
+specific("ur-pufferfish",{factors:{FISH:1.5},card:.08,qty:10});
+specific("ur-hammerhead",{qty:3,crate:.06});
+specific("ur-swordfish",{qty:10,mode:"quick",factor:.95});
+specific("ur-stingray",{qty:50,crate:.05});
+specific("ur-clownfish",{cards:[junk],factors:{JUNK:.7,FISH:1.3},unit:1.3,qty:10});
+specific("ur-sardine",{qty:64,fixed:120});
+specific("ur-trout",{cards:[hnCard],card:.15,qty:10});
+specific("ur-bass",{seed:bassSeed,crate:.08,qty:10});
+specific("ur-halibut",{card:.08,qty:10});
+specific("ur-flounder",{factors:{FISH:.6},unit:.8,qty:10});
+specific("ur-seahorse",{card:.1,qty:3});
+specific("ur-koi",{own:Object.fromEntries(POOL.filter(c=>P.group(c)==="FISH"&&c.s===fish.s&&c.r!==6).slice(0,8).map(c=>[c.id,1])),card:.2,qty:10});
+specific("ur-piranha",{mode:"first",crate:.1,qty:10});
+specific("ur-perch",{crate:.01*(1+Math.floor(P.random(123,"perch"+d0)*9)),qty:10});
+specific("ur-pike",{cards:[junk],factors:{JUNK:.7},prev:{JUNK:1.3},unit:1.3,qty:10});
+specific("ur-sturgeon",{cards:[fish,junk,joke,ch],crate:.06,qty:10});
+specific("ur-herring",{cards:[joke],card:.15,qty:10});
+specific("ur-sunfish",{sold:1000,crate:.1,qty:10});
+specific("ur-blobfish",{crate:.08,qty:10});
+specific("ur-coelacanth",{cards:[srCard],card:.25,qty:10});
+const specialRate=d=>d===d0?2:2.5;
+check("Power: ur-eel",P.rate(d0,specialRate,makeState({"ur-eel":1}))===2.5,"Yesterday 2.50");
+check("Power: ur-flying-fish",P.rate(d0,specialRate,makeState({"ur-flying-fish":1}))===2.1,"2.00 becomes 2.10");
+let daily=makeState({"job-application":1,"ur-catfish":1,[srCard.id]:1});
+P.daily(daily);P.daily(daily);
+check("Powers: rejection and invented spare, once daily",daily.pos===150&&daily.own[srCard.id]===2,"150 and one SR spare");
+function tankFor(ids){let s=makeState(Object.fromEntries([...ids,...U.slice(0,6).map(c=>c.id),srCard.id].map(id=>[id,1])));s.earn=P.clean({tankAt:now,tank:U.slice(0,6).map(c=>c.id)},s.own,box.AnGacha.by);return s;}
+let monster=tankFor(["sea-monster"]);check("Power: sea-monster",T.accrual(monster,now+20*3600000).amount===6480,"18 hours");
+let manta=tankFor(["ur-manta-ray"]);check("Power: ur-manta-ray",T.best(manta).length===7,"7 places");
+let moon=tankFor(["ur-moonfish"]); // The default six include no moonfish.
+check("Power: ur-moonfish",T.accrual(moon,now+12*3600000).amount===5040,"14 effective hours");
+let tetra=makeState(Object.fromEntries(POOL.slice(0,20).map(c=>[c.id,1])));tetra.own["ur-tetra"]=1;
+check("Power: ur-tetra",Math.abs(T.rate([U[0].id],tetra)-60.6)<1e-8,"1% at 20 cards");
+let guppy=tankFor(["ur-guppy"]);check("Power: ur-guppy",T.rate([U[0].id,U[1].id,srCard.id],guppy)===180,"Weakest earns 60");
+let orderState=makeState({"ur-mackerel":1,"ur-snapper":1});orderState.earn=P.clean({orders:4,jobs:3},orderState.own,box.AnGacha.by);
+check("Powers: fifth order and third daily order",J.pay({i:2},{base:100},orderState,d0).amount===900,"200 + 400 + 300");
+let lion=makeState({"ur-lionfish":1});let luckySeed=1;while(P.random(luckySeed,"order"+d0+":0")>=.1)luckySeed++;lion.earn=P.clean({seed:luckySeed},lion.own,box.AnGacha.by);
+check("Power: ur-lionfish",J.pay({i:0},{base:100},lion,d0).amount===600,"Triple order");
+check("Power: ur-goldfish",JSON.stringify(J.make(d0,0,0))!==JSON.stringify(J.make(d0,0,1)),"Deterministic alternate customer");
+
+function loadState(raw){
+  const b={matchMedia:()=>({matches:false}),localStorage:{getItem:()=>raw}};b.window=b;
+  const ctx=createContext(b);for(const file of ["powers.js","fish.js","junk.js","tips.js"])runInContext(read(file),ctx);
+  runInContext(source.slice(0,end)+"\nwindow.state=S;})();",ctx);
+  return b.state;
+}
+const corrupt=loadState("{oops"),oldState=loadState(JSON.stringify({g:888,pos:123,taken:74000,paid:222,own:{[U[0].id]:2}})),huge=loadState(JSON.stringify({g:1e50,paid:-14,pos:-100,own:{[U[0].id]:1e50,[U[1].id]:-1},earn:{tank:["missing"],steps:-5,seed:-10}}));
+check("Old save keeps cards, Poseidonia, diamonds and debt",oldState.g===888&&oldState.pos===123&&oldState.taken-oldState.paid===73778&&oldState.own[U[0].id]===2,"Old save migrated");
+check("Broken and extreme save loads",corrupt.g===1600&&huge.g===Number.MAX_SAFE_INTEGER&&huge.pos===0&&huge.paid===0&&huge.own[U[0].id]===Number.MAX_SAFE_INTEGER&&!huge.own[U[1].id]&&!huge.earn.tank.length&&huge.earn.steps===0,"Numeric and ID bounds");
 console.table(checks);
 console.table(counts.slice(1).map((count, i) => ({ tier: i + 1, count, percent: (count / 10000).toFixed(3) + "%" })));
 if (checks.some(c => c.result === "FAIL")) process.exitCode = 1;

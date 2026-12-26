@@ -1,7 +1,7 @@
 // Fishnance, the daily fish market at dawn: deterministic prices, Ten Buyers stopping game, and back office analytics.
 (function () {
   "use strict";
-  var G = window.AnGacha;
+  var G = window.AnGacha, P = window.AnPowers;
   if (!G) return;
 
   // Prices are in Poseidonia, the money of the market.
@@ -396,6 +396,8 @@
     return { ev: ev, pct: ((ev - PULL_COST) / PULL_COST) * 100 };
   }
 
+  var returnCache={};
+  function poweredReturn(snap) { var key=snap.day+":"+P.state().sales+":"+Object.keys(G.state.own).length+":"+P.rows.filter(function(r){return P.has(r[0]);}).map(function(r){return r[0];}).join(",");if(returnCache.key===key)return returnCache.value; var totals=[0,0,0,0,0,0,0],counts=totals.slice(); G.pool.forEach(function(c){counts[c.r]++; totals[c.r]+=powerQuote([{id:c.id,c:c,qty:1}],snap).value;}); returnCache={key:key,value:totals.reduce(function(a,v,i){return a+(counts[i]?v/counts[i]*TIER_SHARE[i]:0);},0)*(window.AnExchange?AnExchange.rate():poseidoniaRate(snap.day))};return returnCache.value; }
   function ensureMarket() {
     var S = G.state;
     if (!S.market || typeof S.market !== "object") {
@@ -528,6 +530,8 @@
       '<button type="button" class="mk-tab" role="tab" data-tab="auction" aria-selected="false">Ten Buyers<span class="mk-tab-badge" id="mkRoundBadge" hidden>LIVE</span></button>' +
       '<button type="button" class="mk-tab" role="tab" data-tab="exchange" aria-selected="false">Exchange</button>' +
       '<button type="button" class="mk-tab" role="tab" data-tab="office" aria-selected="false">Office</button>' +
+      '<button type="button" class="mk-tab" role="tab" data-tab="tank" aria-selected="false">Tank</button>' +
+      '<button type="button" class="mk-tab" role="tab" data-tab="jobs" aria-selected="false">Jobs</button>' +
       '<button type="button" class="mk-tab" role="tab" data-tab="rules" aria-selected="false">Rules</button>' +
       '<span class="mk-honest">Pretend money only. Honest work beside a free bank.</span>' +
     "</nav>" +
@@ -539,6 +543,8 @@
       '<section class="mk-panel" id="mkTabExchange" hidden><div id="mkExchange"></div></section>' +
       '<section class="mk-panel" id="mkTabOffice" hidden></section>' +
       '<section class="mk-panel" id="mkTabRules" hidden></section>' +
+      '<section class="mk-panel" id="mkTabTank" hidden></section>' +
+      '<section class="mk-panel" id="mkTabJobs" hidden></section>' +
     "</div>";
   document.body.appendChild(dialog);
 
@@ -554,7 +560,7 @@
     auction: dialog.querySelector("#mkTabAuction"),
     exchange: dialog.querySelector("#mkTabExchange"),
     office: dialog.querySelector("#mkTabOffice"),
-    rules: dialog.querySelector("#mkTabRules")
+    rules: dialog.querySelector("#mkTabRules"), tank:dialog.querySelector("#mkTabTank"), jobs:dialog.querySelector("#mkTabJobs")
   };
 
   var curDay = localDay();
@@ -640,6 +646,7 @@
 
   function switchTab(nextTab) {
     if (nextTab !== activeTab) say("");
+    if(activeTab==="tank"&&nextTab!=="tank"&&window.AnTank)AnTank.stop();
     activeTab = nextTab;
     emitCue("tab", { tab: nextTab });
     for (var i = 0; i < tabs.length; i++) {
@@ -655,6 +662,7 @@
     return Math.max(0, own - 1);
   }
 
+  function powerQuote(items, snap, mode, mult) { return P.price(items,snap,noiseOf,function(c){return unitPrice(c,snap.day,snap.factors,snap.wanted.idx);},G.state,mode,mult); }
   function crateTotals() {
     var count = 0, value = 0, hasUR = false, items = [];
     for (var id in crate) {
@@ -668,7 +676,8 @@
       if (c.r === 6) hasUR = true;
       items.push({ id: id, qty: qty, unit: unit, c: c });
     }
-    return { count: count, value: value, quick: Math.max(0, Math.round(value * 0.9)), hasUR: hasUR, items: items };
+    var quote = count ? powerQuote(items,curSnap) : {value:0,baseline:0,lines:[]}; var quick = count ? powerQuote(items,curSnap,"quick") : quote;
+    return { count: count, value: quote.value, quick: quick.value, quote:quote, quickQuote:quick, hasUR: hasUR, items: items };
   }
 
   function renderStall() {
@@ -717,7 +726,7 @@
     panels.stall.innerHTML =
       '<div class="mk-headline-bar">' +
         '<p><strong>' + selTicker + " · " + fmtPct(curSnap.moves[selTicker]) + "</strong>" + hl + "</p>" +
-        '<span class="mk-return-pill">Avg pull return: ' + (ev.pct >= 0 ? "+" : "") + Math.round(ev.pct) + "% (" + ev.ev.toFixed(1) + " / 160)</span>" +
+        '<span class="mk-return-pill">Avg pull return: ' + (ev.pct >= 0 ? "+" : "") + Math.round(ev.pct) + "% (" + ev.ev.toFixed(1) + " / 160) | With your powers: " + poweredReturn(curSnap).toFixed(1) + " / 160</span>" +
       "</div>" +
       '<div class="mk-stall-grid">' +
         '<div class="mk-paper">' +
@@ -737,8 +746,9 @@
         '<aside class="mk-crate-box" aria-label="Crate on ice">' +
           '<div class="mk-crate-head"><h3>Crate on ice</h3><span>' + tot.count + " card" + (tot.count === 1 ? "" : "s") + "</span></div>" +
           '<p class="mk-marker-price">' + COIN + G.num(tot.value) + ' <small style="font-size:20px">Poseidonia</small></p>' +
+          '<details class="earn-powers"><summary>Powers +' + (tot.quote.baseline?Math.round((tot.value/tot.quote.baseline-1)*100):0) + '%</summary><p>Without powers: ' + G.num(tot.quote.baseline) + '</p>' + tot.quote.lines.map(function(l){return '<p>'+P.table[l.id].name+': +'+G.num(l.amount)+'</p>';}).join('') + '</details>' +
           '<dl class="mk-crate-meta">' +
-            '<div><dt>Quick sale (90%)</dt><dd>' + G.num(tot.quick) + "</dd></div>" +
+            '<div><dt>Quick sale (' + Math.round((P.n("ur-swordfish")||.9)*100) + '%)</dt><dd>' + G.num(tot.quick) + "</dd></div>" +
             '<div><dt>Ten buyers avg</dt><dd>up to 1.21x</dd></div>' +
           "</dl>" +
           (tot.hasUR ? '<p class="mk-ur-warn">UR spare card in crate. Press your sale button once more to confirm.</p>' : "") +
@@ -766,7 +776,7 @@
   }
 
   // Atomic sale commit reading current state right before writing so double clicks or two tabs never pay twice.
-  function commitSale(items, amount, extraMarketFn) {
+  function commitSale(items, amount, extraMarketFn, quote) {
     if (saleLock) return false;
     saleLock = true;
     try {
@@ -799,7 +809,7 @@
         return false;
       }
       var m = ensureMarket();
-      G.state.pos = (G.state.pos || 0) + amount;
+      if (quote) P.sale(items,quote,G.state,curDay); else P.income(amount);
       m.sold = (m.sold || 0) + totalSold;
       m.earned = (m.earned || 0) + amount;
       if (extraMarketFn) extraMarketFn(m);
@@ -829,12 +839,12 @@
       say("UR card in crate. Click Put on ice once more to confirm.");
       return;
     }
-    var offers = [], shares = [], buyerOrder = [];
+    var offers = [], shares = [], buyerOrder = [], quotes=[], asks=[];
     for (var i = 0; i < 10; i++) {
       var n = stdNormal(Math.random);
       var sh = 0.86 * Math.exp(0.25 * n - 0.03125);
       shares.push(sh);
-      offers.push(Math.max(1, Math.round(tot.value * sh)));
+      var q=powerQuote(tot.items,curSnap,i===0?"first":"auction",sh); quotes.push(q);offers.push(Math.max(1,q.value));asks.push(powerQuote(tot.items,curSnap,i===0?"first":"auction",sh*1.15));
       buyerOrder.push(i);
     }
     for (var s = buyerOrder.length - 1; s > 0; s--) {
@@ -845,12 +855,12 @@
       day: curDay,
       basePrice: tot.value,
       crate: tot.items.map(function (it) { return { id: it.id, qty: it.qty, unit: it.unit }; }),
-      offers: offers,
+      offers: offers, quotes:quotes, asks:asks,
       shares: shares,
       buyers: buyerOrder,
       idx: 0,
       askUsed: false,
-      askWin: Math.random() < 0.5,
+      askChance: P.n("ur-anglerfish") || 0.5, askWin: Math.random() < (P.n("ur-anglerfish") || 0.5),
       decisions: []
     };
     urConfirmArmed = false;
@@ -875,11 +885,11 @@
       m.rounds = (m.rounds || 0) + 1;
       m.regret = (m.regret || 0) + regret;
       if (regret < 0.0005) m.best = (m.best || 0) + 1;
-      m.calls[quad] = (m.calls[quad] || 0) + 1;
+      if (!round.recalled) m.calls[quad] = (m.calls[quad] || 0) + 1;
       m.got = (m.got || 0) + gotShare;
       m.got2 = (m.got2 || 0) + gotShare * gotShare;
       m.round = null;
-    });
+    }, (function(){var ix=soldIdx-1,boost=soldAmount>round.offers[ix],q=(boost?round.asks:round.quotes);q=q&&q[ix]||powerQuote(round.crate,daySnapshot(round.day),soldIdx===1?"first":"auction",round.shares[ix]*(boost?1.15:1));return Object.assign({},q,{value:soldAmount});})());
     if (!ok) {
       // The cards of this round are gone, sold or reset elsewhere, so the round ends without a sale.
       ensureMarket().round = null;
@@ -893,6 +903,7 @@
     emitCue("hammer");
     emitCue(regret < 0.0005 ? "no-regret" : "regret", { regret: regret });
     var fQuote = FISHERMAN_LINES[Math.floor(Math.random() * FISHERMAN_LINES.length)];
+    if(round.quotes){var h=round.quotes[soldIdx-1].hits||[];if(h.length)fQuote+=" "+h.map(function(id){return P.table[id].name+" paid out.";}).join(" ");}if(round.recalled)fQuote+=" Recall used. No good or bad call recorded.";
     lastRoundResult = {
       offers: round.offers,
       buyers: round.buyers,
@@ -905,19 +916,27 @@
       quad: quad,
       gotShare: gotShare,
       quote: fQuote,
-      insulted: !!insulted
+      insulted: !!insulted, recalled:!!round.recalled
     };
     renderAuction();
     say(regret < 0.0005 ? "Best offer caught. Zero regret." : "Sold to buyer " + soldIdx + ". Best offer was buyer " + bestIdx + ".");
   }
 
+  function waitValues(p) {
+    var ready=[.86], used=[.86];
+    for(var k=1;k<9;k++) {
+      var a=0,b=0,w=0;
+      for(var z=-6;z<6;z+=.01){var weight=Math.exp(-z*z/2),x=.86*Math.exp(.25*z-.03125);w+=weight;b+=weight*Math.max(x,used[k-1]);a+=weight*Math.max(x,ready[k-1],p*1.15*x+(1-p)*used[k-1]);}
+      ready.push(a/w);used.push(b/w);
+    }
+    return {ready:ready.reverse(),used:used.reverse()};
+  }
+  var WAIT60=waitValues(.6);
+  function choiceValues(round,idx) {var p=round.askChance||.5,t=p===.6?WAIT60:{ready:WAIT_ASK_READY,used:WAIT_ASK_USED},s=round.shares[idx];return {sell:s,wait:(round.askUsed?t.used:t.ready)[idx],ask:round.askUsed?-Infinity:p*1.15*s+(1-p)*t.used[idx]};}
   function recordChoice(round, idx, action) {
     if (idx >= 9) return;
     var s = round.shares[idx];
-    var waitTbl = round.askUsed ? WAIT_ASK_USED : WAIT_ASK_READY;
-    var vSell = s;
-    var vWait = waitTbl[idx];
-    var vAsk = round.askUsed ? -Infinity : (0.575 * s + 0.5 * WAIT_ASK_USED[idx]);
+    var v=choiceValues(round,idx),vSell=v.sell,vWait=v.wait,vAsk=v.ask;
     var bestV = Math.max(vSell, vWait, vAsk);
     var chosenV = action === "sell" ? vSell : action === "wait" ? vWait : vAsk;
     round.decisions.push({ buyer: idx + 1, action: action, good: chosenV >= bestV - 0.02 });
@@ -946,7 +965,7 @@
             }).join("") + "</div>" +
             '<div class="mk-stat-row">' +
               '<div class="mk-stat-card"><dt>Your share</dt><dd>' + (res.gotShare).toFixed(2) + "x</dd></div>" +
-              '<div class="mk-stat-card"><dt>Decision check</dt><dd style="font-size:18px">' + quadLabels[res.quad] + "</dd></div>" +
+              '<div class="mk-stat-card"><dt>Decision check</dt><dd style="font-size:18px">' + (res.recalled?"Recall used. Not judged.":quadLabels[res.quad]) + "</dd></div>" +
             "</div>" +
             '<p class="mk-fisherman-quote"><strong>Old fisherman:</strong> ' + res.quote + "</p>" +
             '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="mk-btn mk-btn-gold" id="mkBackStall">Back to stall</button><button type="button" class="mk-btn" id="mkOpenOffice">See back office</button></div>' +
@@ -987,6 +1006,8 @@
               '<button type="button" class="mk-btn mk-btn-gold" id="mkSellNow">' + (isFinal ? "Accept final offer" : "Sell for " + G.num(offer)) + "</button>" +
               (isFinal ? "" : '<button type="button" class="mk-btn mk-btn-aqua" id="mkAskMore"' + (r.askUsed ? " disabled" : "") + ">" + (r.askUsed ? "Ask used" : "Ask for more") + "</button>") +
               (isFinal ? "" : '<button type="button" class="mk-btn mk-btn-danger" id="mkLetWalk">Let walk</button>') +
+              (P.has("early-stopping")&&idx>0&&!r.recalled?'<button type="button" class="mk-btn" id="mkRecall">Call back buyer</button>':"") +
+              (P.has("ur-barracuda")&&!isFinal?'<small>'+(choiceValues(r,idx).sell>=choiceValues(r,idx).wait?"Sell looks better.":"Wait looks better.")+'</small>':"") +
             "</div>" +
           "</div>" +
         "</div>" +
@@ -1003,7 +1024,7 @@
   function renderOffice() {
     var m = ensureMarket();
     var sheetHtml = "";
-    if (officeSheet === "economy") {
+    if (officeSheet === "team") { sheetHtml='<div class="mk-sheet"><h3>Your team</h3><div class="earn-team">'+P.rows.slice().sort(function(a,b){return Number(P.has(b[0]))-Number(P.has(a[0]));}).map(function(r){return '<article class="'+(P.has(r[0])?"":"earn-dim")+'"><strong>'+G.by[r[0]].n+'</strong><p>'+r[2]+'</p><small>'+(P.has(r[0])?G.num(P.state().earned[r[0]]||0)+" earned":"Not on your team yet")+'</small></article>';}).join("")+'</div></div>'; } else if (officeSheet === "economy") {
       sheetHtml = window.AnExchange ? AnExchange.economy(curSnap) : "";
     } else if (officeSheet === "tomorrow") {
       var st = backOfficeStats(selTicker, curDay);
@@ -1068,6 +1089,7 @@
           '<button type="button" class="mk-btn' + (officeSheet === "tomorrow" ? " mk-btn-gold" : "") + '" data-sheet="tomorrow">2. Tomorrow</button>' +
           '<button type="button" class="mk-btn' + (officeSheet === "overfit" ? " mk-btn-gold" : "") + '" data-sheet="overfit">3. Overfit &amp; Sons</button>' +
           '<button type="button" class="mk-btn' + (officeSheet === "decisions" ? " mk-btn-gold" : "") + '" data-sheet="decisions">4. Your decisions</button>' +
+          '<button type="button" class="mk-btn" data-sheet="team">Your team</button>' +
         "</div>" +
         sheetHtml +
       "</div>";
@@ -1101,6 +1123,8 @@
     else if (activeTab === "auction") renderAuction();
     else if (activeTab === "exchange") { if (window.AnExchange) AnExchange.refresh(); }
     else if (activeTab === "office") renderOffice();
+    else if(activeTab==="tank")AnTank.render(panels.tank);
+    else if(activeTab==="jobs")AnJobs.render(panels.jobs);
     else renderRules();
   }
 
@@ -1166,13 +1190,14 @@
         say("UR card in crate. Click Quick sale once more to confirm.");
         return;
       }
-      if (commitSale(tot.items, tot.quick)) {
-        say("Sold " + tot.count + " cards for " + G.num(tot.quick) + " Poseidonia (90% quick sale).");
+      if (commitSale(tot.items, tot.quick, null, tot.quickQuote)) {
+        say("Sold " + tot.count + " cards for " + G.num(tot.quick) + " Poseidonia.");
         renderStall();
       }
       return;
     }
     if (e.target.id === "mkStartAuction") { startAuction(); return; }
+    if (e.target.id === "mkRecall") { var r=ensureMarket().round;if(r&&r.idx>0&&!r.recalled){r.recalled=true;finalizeRound(r,r.idx,r.offers[r.idx-1],false);}return; }
     if (e.target.id === "mkSellNow") {
       var r = ensureMarket().round;
       if (!r) return;
@@ -1199,7 +1224,7 @@
       recordChoice(ra, ra.idx, "ask");
       ra.askUsed = true;
       if (ra.askWin) {
-        var boosted = Math.max(1, Math.round(ra.offers[ra.idx] * 1.15));
+        var boosted = Math.max(1, ra.asks?ra.asks[ra.idx].value:Math.round(ra.offers[ra.idx] * 1.15));
         finalizeRound(ra, ra.idx + 1, boosted, false);
       } else {
         emitCue("insult");
@@ -1230,6 +1255,7 @@
   });
   dialog.addEventListener("close", function () {
     emitCue("close");
+    if(window.AnTank)AnTank.stop();
     clearTimeout(midnightTimer);
     clearTimeout(autoBuyer10Timer);
     if (opener && opener.focus) { try { opener.focus({ preventScroll: true }); } catch (e) {} }
@@ -1237,6 +1263,7 @@
 
   function open(opts) {
     ensureMarket();
+    if((Number(P.daily()) | Number(window.AnJobs && AnJobs.settle(G.state,localDay())))) { G.save(); G.paint(); }
     opener = document.activeElement;
     if (!ensureMarket().round) {
       curDay = localDay();
@@ -1288,9 +1315,9 @@
       gini: gini,
       unitPrice: unitPrice,
       WAIT_ASK_READY: WAIT_ASK_READY,
-      WAIT_ASK_USED: WAIT_ASK_USED
+      WAIT_ASK_USED: WAIT_ASK_USED, waitValues:waitValues, tickerOf:tickerOf, noiseOf:noiseOf
     },
-    headlines: HEADLINES,
+    headlines: HEADLINES, buyers:BUYERS, buyerSvg:buyerSvg,
     isOpen: function () { return dialog.open; }
   };
 
