@@ -25,7 +25,7 @@
     { id: "p-value", r: 5, jp: "有意", art: 1, eyes: 1, scene: 1, n: "p = 0.049", q: "Publishable. Do not ask how many times it was run." },
     { id: "null-knight", r: 4, jp: "帰無", art: 1, scene: 1, n: "The Null Hypothesis", q: "You may fail to reject her. She has never been accepted either." },
     { id: "random-forest", r: 5, jp: "迷いの森", art: 1, eyes: 1, scene: 1, n: "Random Forest", q: "Five hundred trees, and she still asks for directions." },
-    { id: "confounder", r: 5, jp: "黒幕", art: 1, eyes: 1, scene: 1, n: "The Confounder", q: "It was him the whole time." },
+    { id: "confounder", r: 5, jp: "黒幕", art: 1, eyes: 1, scene: 1, n: "The Confounder", q: "It was her the whole time." },
     { id: "rubber-duck", r: 4, jp: "先輩", art: 1, scene: 1, n: "Rubber Duck, Senior Engineer", q: "Has fixed more bugs than you. Said nothing." },
     { id: "local-minimum", r: 4, jp: "ぬくぬく", art: 1, scene: 1, n: "Local Minimum", q: "There may be somewhere better. It is warm here." },
     { id: "outlier", r: 4, jp: "規格外", art: 1, scene: 1, n: "Outlier", q: "Three sigmas from everyone. Loves it." },
@@ -175,7 +175,7 @@
   };
   fishArt.n = 0;
   // One version string for every character painting so browsers refresh cleanly after swaps.
-  var ART_VER = "18";
+  var ART_VER = "19";
   function artUrl(id, part) { return "art/" + id + (part || "") + ".webp?v=" + ART_VER; }
   function art(c) {
     if (c.art) return '<img src="' + artUrl(c.id, "") + '" alt="" draggable="false">';

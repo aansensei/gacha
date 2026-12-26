@@ -2849,6 +2849,10 @@
 /* The two replacement paintings keep their upper faces above the card plate. */
 .cv-root:is([data-card="black-box"], [data-card="recursion"]) .cv-art { transform: translate3d(calc(var(--px) * 4px), calc(var(--py) * 4px), 34px) scale(1.025); filter: none; }
 .cv-root.cv-scene[data-card="black-box"] .cv-art img { object-position: 50% 68%; }
+.cv-root.cv-scene[data-card="confounder"] .cv-art img { object-position: 50% 30%; }
+.cv-root.cv-scene[data-card="monte-carlo"] .cv-art img { object-position: 50% 100%; }
+.cv-root.cv-scene[data-card="local-minimum"] .cv-art img { object-position: 50% 72%; }
+.cv-root.cv-scene[data-card="dropout"] .cv-art img { object-position: 50% 42%; }
 .cv-root[data-card="recursion"] .cv-front .cv-no { color: #672c39; -webkit-text-stroke-color: #fffaf0; }
 .cv-root[data-card="recursion"] .cv-foil { mix-blend-mode: multiply; opacity: .25; }
 .cv-root[data-card="recursion"].is-tilting .cv-foil { opacity: .45; }
