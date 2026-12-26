@@ -55,6 +55,7 @@ SCENE_BUST = {
     "random-forest": (0.534, 0.083, 0.215),
     "recursion": (0.509, 0.093, 0.237),
     "rubber-duck": (0.538, 0.157, 0.202),
+    "sea-monster": (0.535, 0.17, 0.262),
 }
 
 PART_RATIOS = {

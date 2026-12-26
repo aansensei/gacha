@@ -2063,10 +2063,6 @@
   -webkit-text-stroke: 0.9cqw #0e2945;
   paint-order: stroke fill;
 }
-.cv-scene .cv-jp {
-  color: rgba(255, 255, 255, 0.95);
-  text-shadow: 0 0.4cqw 2.4cqw rgba(5, 13, 28, 0.9);
-}
 .cv-art .tail,
 .cv-art .fin,
 .cv-art .halo {
@@ -2326,16 +2322,17 @@
   background-size: 40cqw 40cqw;
   transform: translate3d(calc(var(--px) * 14px), calc(var(--py) * 12px), 0);
 }
+/* The Japanese title stands on the plate, at the right end of the row of stars, where no painting can cover it. */
 .cv-jp {
   position: absolute;
-  z-index: 5;
-  left: 5cqw;
-  bottom: 41cqw;
+  z-index: 11;
+  right: 7.5cqw;
+  bottom: 27.6cqw;
   writing-mode: horizontal-tb;
-  font: 900 5.4cqw/1 var(--bk-ui);
-  letter-spacing: 0.08em;
-  color: rgba(14, 41, 69, 0.52);
-  text-shadow: 0.25cqw 0.25cqw 0 rgba(255, 255, 255, 0.92);
+  white-space: nowrap;
+  font: 900 4.4cqw/1 var(--bk-ui);
+  letter-spacing: 0.06em;
+  color: rgba(14, 41, 69, 0.55);
   pointer-events: none;
 }
 .cv-r6 .cv-art-break {
