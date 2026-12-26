@@ -690,8 +690,10 @@
       var grad = ctx.createLinearGradient(0, h * 0.45, 0, h);
       grad.addColorStop(0, "rgba(12,28,58,0)");
       grad.addColorStop(1, "rgba(12,28,58,0.52)");
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, w, h);
+      if (c.id !== "recursion") {
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+      }
     } else {
       drawBackdrop(ctx, w, h, r);
       if (fmt === "wide") {

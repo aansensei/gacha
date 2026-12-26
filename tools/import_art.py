@@ -35,7 +35,7 @@ BUST_OVERRIDES = dict(cut_art.BUST)
 # A character that is not listed gets a bust from the cut out figure.
 SCENE_BUST = {
     "attention": (0.511, 0.068, 0.279),
-    "black-box": (0.49, 0.106, 0.244),
+    "black-box": (0.42, 0.08, 0.22),
     "cold-start": (0.567, 0.108, 0.237),
     "confounder": (0.547, 0.106, 0.186),
     "data-leakage": (0.525, 0.135, 0.235),
@@ -53,7 +53,7 @@ SCENE_BUST = {
     "overfit": (0.584, 0.131, 0.178),
     "p-value": (0.492, 0.2, 0.22),
     "random-forest": (0.505, 0.145, 0.235),
-    "recursion": (0.509, 0.093, 0.237),
+    "recursion": (0.505, 0.012, 0.34),
     "rubber-duck": (0.538, 0.157, 0.202),
     "sea-monster": (0.535, 0.17, 0.262),
 }

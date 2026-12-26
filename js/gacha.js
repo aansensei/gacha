@@ -175,7 +175,7 @@
   };
   fishArt.n = 0;
   // One version string for every character painting so browsers refresh cleanly after swaps.
-  var ART_VER = "16";
+  var ART_VER = "18";
   function artUrl(id, part) { return "art/" + id + (part || "") + ".webp?v=" + ART_VER; }
   function art(c) {
     if (c.art) return '<img src="' + artUrl(c.id, "") + '" alt="" draggable="false">';
@@ -188,15 +188,16 @@
   function painting(c, tall) { return artUrl(c.id, tall ? "-tall" : "-wide"); }
   function bust(c) { return c.art ? '<img src="' + artUrl(c.id, "-bust") + '" alt="" draggable="false">' : art(c); }
   // Fetches and unpacks a picture ahead of its moment, and never holds the show for longer than two seconds, or five for a painting.
+  function newScene(c) { return c.id === "black-box" || c.id === "recursion"; }
   var READY = {};
   function ready(c) {
     if (!c.art) return Promise.resolve();
-    return READY[c.id] || (READY[c.id] = Promise.race([new Promise(function (ok) { setTimeout(ok, c.scene ? 5000 : 2000); }), Promise.all([""].concat(c.eyes ? ["-eyes"] : [], !c.scene ? [] : upright.matches ? (c.id === "hallucination" ? ["-tall", "-back"] : ["-tall"]) : ["-back", "-wide"]).map(function (x) { var i = new Image(); i.src = artUrl(c.id, x); return i.decode().catch(function () {}); }))]));
+    return READY[c.id] || (READY[c.id] = Promise.race([new Promise(function (ok) { setTimeout(ok, c.scene ? 5000 : 2000); }), Promise.all([""].concat(c.eyes ? ["-eyes"] : [], !c.scene ? [] : upright.matches ? ((c.id === "hallucination" || newScene(c)) ? ["-tall", "-back"] : ["-tall"]) : ["-back", "-wide"]).map(function (x) { var i = new Image(); i.src = artUrl(c.id, x); return i.decode().catch(function () {}); }))]));
   }
   function tip(c) { return AnTips.of(c, POOL.indexOf(c)); }
   function stars(n) { var i, s = ""; for (i = 0; i < n; i++) s += '<svg viewBox="0 0 24 24" style="--i:' + i + '"><use href="#star"/></svg>'; return '<span class="card-stars" aria-label="' + n + ' stars">' + s + "</span>"; }
   function card(c, note) {
-    return '<article class="card r' + c.r + (c.art ? " has-art" : "") + '"><div class="card-in"><span class="card-no">No. ' + String(POOL.indexOf(c) + 1).padStart(4, "0") + '</span><div class="card-art" aria-hidden="true">' + art(c) + '</div><div class="card-plate">' + stars(c.r) + "<h3>" + c.n + "</h3><p>" + c.q + "</p></div>" + (note ? '<span class="card-note">' + note + "</span>" : "") + '<span class="foil" aria-hidden="true"></span></div></article>';
+    return '<article class="card r' + c.r + (c.art ? " has-art" : "") + '" data-card="' + c.id + '"><div class="card-in"><span class="card-no">No. ' + String(POOL.indexOf(c) + 1).padStart(4, "0") + '</span><div class="card-art" aria-hidden="true">' + art(c) + '</div><div class="card-plate">' + stars(c.r) + "<h3>" + c.n + "</h3><p>" + c.q + "</p></div>" + (note ? '<span class="card-note">' + note + "</span>" : "") + '<span class="foil" aria-hidden="true"></span></div></article>';
   }
   // The card leans toward the pointer or finger, and the foil slides with it.
   function tilt(host) {
@@ -537,6 +538,9 @@
   // A painted card first shows its place in the dark. When the light comes on, the character stands in it.
   // A card that is still dressed as a lower tier keeps the plain scene, so the painting does not give it away.
   function scene(o, r) {
+    var c = o.c;
+    // The standing cutout enters on its own layer before the finished painting appears.
+    if (c.scene && r === c.r && newScene(c)) return '<div class="paint paint-swap" data-art="' + c.id + '" aria-hidden="true"><div class="paint-lean"><div class="paint-cam"><div class="swap-intro"><div class="swap-back"><img src="' + artUrl(c.id, "-back") + '" alt="" draggable="false"><i class="swap-signal"></i></div><img class="swap-cut" src="' + artUrl(c.id) + '" alt="" draggable="false"></div><img class="paint-full" src="' + painting(c, upright.matches) + '" alt="" draggable="false"></div></div><b class="paint-jp" lang="ja">' + c.jp + '</b></div>' + plate(o, r);
     if (o.c.scene && r === o.c.r) return '<div class="paint" aria-hidden="true"><div class="paint-lean"><div class="paint-cam">' + (upright.matches ? "" : '<img class="paint-room" src="' + artUrl(o.c.id, "-back") + '" alt="" draggable="false">') + '<img class="paint-full" src="' + painting(o.c, upright.matches) + '" alt="" draggable="false"></div></div><span class="paint-shade"></span><b class="paint-jp" lang="ja">' + o.c.jp + "</b></div>" + plate(o, r);
     return '<div class="scene-bg" aria-hidden="true"><span class="rays"></span><span class="tiles"></span><b class="kana">' + (o.c.r > 3 ? o.c.jp : "ハズレ") + "</b></div>" + (r === 6 ? AnRings.svg(o.c, "rings-6") : r > 3 ? rings("rings-" + r) : "") + '<div class="figure' + (o.c.art ? " has-art" : "") + '" aria-hidden="true"><div class="figure-in">' + scopeSvg(art(o.c), "st") + "</div></div>" + plate(o, r) + '<svg class="crack" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M52 0L47 18L58 30L44 46L55 60L46 76L53 100M58 30L78 24L100 34M44 46L22 40L0 52M55 60L80 66L100 62M46 76L24 84L8 100"/></svg>';
   }
@@ -647,7 +651,7 @@
     var star = o.fresh && r === o.c.r && !skip && STAR[o.c.id], v = star ? play("star-" + o.c.id, 0.9) : null;
     var clearFx = star ? mountStarFx(o.c) : null;
     if (r === 6 && !v) play("stamp", 0.5);
-    await wait(star ? star : ms);
+    await wait(star ? star : newScene(o.c) && r === o.c.r ? 1250 : ms);
     if (clearFx) clearFx();
     if (v && (me !== run || skip)) v.stop(0.08);
   }
@@ -663,6 +667,7 @@
     if (r !== c.r) { // the card turns out to be worth one tier more
       if (!quiet) { await wait(520); if (me !== run) return; play("flip", 1); stage.classList.add("cracking"); W.shake = 14; await wait(780); if (me !== run) return; W.shake = 46; hold(90); }
       r = c.r;
+      if (!quiet && r === 5 && newScene(c)) { await cutin(c, r, me); if (me !== run) return; }
       if (!quiet && r === 6) { stage.innerHTML = ""; stage.className = "stage"; await ease(W, "cam", 1, 620, IN); if (me !== run) return; await awaken(me); if (me !== run) return; await breach(6, me); if (me !== run) return; await cutin(c, 6, me); if (me !== run) return; }
       if (!quiet) flash("f" + r); W.col = TINT[r].slice(); stage.innerHTML = scene(o, r); stage.className = "stage r" + r + " dark risen"; if (!quiet) { await dark(o, r, 560, me); if (me !== run) return; }
     }
@@ -673,7 +678,7 @@
   }
   function cutin(c, r, me) {
     var z = $("cutin"); F.lines = 0.7; play("cutin", 1);
-    z.innerHTML = '<div class="cutin-band"><div class="cutin-art">' + (c.art && c.eyes ? '<img src="' + artUrl(c.id, "-eyes") + '" alt="" draggable="false">' : scopeSvg(art(c), "ci")) + '</div></div><div class="cutin-band thin"></div>'; z.className = "cutin go r" + r + (c.art && c.eyes ? " eyes" : c.k ? " small" : "");
+    z.innerHTML = '<div class="cutin-band"><div class="cutin-art">' + (c.art && c.eyes ? '<img src="' + artUrl(c.id, "-eyes") + '" alt="" draggable="false">' : scopeSvg(art(c), "ci")) + '</div></div><div class="cutin-band thin"></div>'; z.className = "cutin go r" + r + (c.art && c.eyes ? " eyes" : c.k ? " small" : "") + (newScene(c) ? " eyes-swap" : "");
     return wait(1200).then(async function () {
       z.className = "cutin"; z.innerHTML = ""; F.lines = 0; if (r !== 6 || me !== run || skip) return;
       z.innerHTML = '<div class="stamps"><b>大</b><b>漁</b><i>The big one</i></div>'; z.className = "cutin go stamped"; play("stamp", 1); W.shake = 30; W.zoom = 0.1; await wait(350); play("stamp", 1); W.shake = 46; W.zoom = 0.2; hold(80); await wait(950); z.className = "cutin"; z.innerHTML = "";
@@ -705,7 +710,7 @@
     $("haul").innerHTML = got.map(function (o, i) {
       var no = String(POOL.indexOf(o.c) + 1).padStart(4, "0");
       var st = ""; for (var j = 0; j < o.c.r; j++) st += '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#star"/></svg>';
-      return '<li class="strip r' + o.c.r + (i === bestIdx && count > 1 ? " is-best" : "") + '" style="--i:' + i + ";--d:" + rankOf[i] + '"><div class="strip-in"><span class="strip-art" aria-hidden="true">' + scopeSvg(bust(o.c), "hl" + i) + '</span><b class="strip-tier" data-t="' + TIER[o.c.r] + '">' + TIER[o.c.r] + '</b><span class="strip-name">' + o.c.n + '</span><span class="strip-meta"><span class="strip-stars" aria-label="' + o.c.r + ' stars">' + st + '</span><span class="strip-no">No. ' + no + "</span></span></div>" + (o.fresh ? "<em>New</em>" : "") + "</li>";
+      return '<li class="strip r' + o.c.r + (i === bestIdx && count > 1 ? " is-best" : "") + '" data-card="' + o.c.id + '" style="--i:' + i + ";--d:" + rankOf[i] + '"><div class="strip-in"><span class="strip-art" aria-hidden="true">' + scopeSvg(bust(o.c), "hl" + i) + '</span><b class="strip-tier" data-t="' + TIER[o.c.r] + '">' + TIER[o.c.r] + '</b><span class="strip-name">' + o.c.n + '</span><span class="strip-meta"><span class="strip-stars" aria-label="' + o.c.r + ' stars">' + st + '</span><span class="strip-no">No. ' + no + "</span></span></div>" + (o.fresh ? "<em>New</em>" : "") + "</li>";
     }).join("");
     clearLandTimers();
     if (!calm.matches) {

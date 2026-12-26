@@ -1419,7 +1419,7 @@
 
     var cls = "cv-root cv-r" + c.r + (c.art ? " cv-has-art" : "") + (c.scene ? " cv-scene" : "");
     var attrs = isUR ? ' role="button" tabindex="0" aria-pressed="false" aria-label="' + c.t.replace(/"/g, "&quot;") + ', UR. Press Enter to flip card."' : ' aria-label="' + c.t.replace(/"/g, "&quot;") + ", " + G.tier[c.r] + '"';
-    return '<article class="' + cls + '"' + attrs + '><div class="cv-tilt"><div class="cv-flip">' + front + back + "</div></div></article>";
+    return '<article class="' + cls + '" data-card="' + c.id + '"' + attrs + '><div class="cv-tilt"><div class="cv-flip">' + front + back + "</div></div></article>";
   }
 
   /* ---------- card tilt, gyroscope, flip, and album flight ---------- */
@@ -1771,6 +1771,7 @@
   function openFull(c) {
     fullCard = c;
     full.className = "full full-r" + c.r + (c.scene ? " is-painting" : "");
+    full.dataset.card = c.id;
     full.setAttribute("aria-label", c.t + ", full art");
     full.querySelector(".full-name").textContent = c.t;
     fullHint.textContent = matchMedia("(hover: hover)").matches ? "Click to zoom. Drag to look around." : "Tap or pinch to zoom. Drag to look around.";
