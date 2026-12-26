@@ -391,21 +391,21 @@ dialog { color: var(--ink); }
 .sheet { width: min(660px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); padding: 30px clamp(18px, 4vw, 38px) 34px; border: 0; border-top: 8px solid var(--aqua); border-radius: 4px; background: var(--paper); overscroll-behavior: contain; }
 /* UR dark entrances for Hallucination and Early Stopping using transform and opacity only. */
 .star-fx { position: absolute; inset: 0; z-index: 6; overflow: hidden; pointer-events: none; }
-.star-hal { background: linear-gradient(180deg, #0b232b 0%, #17444f 44%, #3c8f92 59.5%, #123640 60.5%, #071920 100%); }
-.sh-sky { position: absolute; left: 0; right: 0; top: 0; height: 60%; overflow: hidden; }
-.sh-city { position: absolute; left: 0; bottom: 8%; width: 100%; height: 62%; opacity: 0; transform-origin: center top; will-change: transform, opacity; }
-.sh-whale { position: absolute; left: 4%; top: 10%; width: 92%; height: 58%; opacity: 0; will-change: transform, opacity; }
-.sh-line { position: absolute; left: 0; right: 0; top: 60%; height: 2px; background: linear-gradient(90deg, transparent 2%, #7fd7d7 18%, #f4f7f8 50%, #7fd7d7 82%, transparent 98%); }
-.sh-water { position: absolute; left: 0; right: 0; top: 60%; bottom: 0; background: linear-gradient(180deg, rgba(190, 236, 236, 0.22) 0%, rgba(16, 54, 64, 0.36) 28%, rgba(7, 25, 32, 0.9) 100%); }
-.sh-shimmer { position: absolute; left: 50%; height: 2px; transform: translateX(-50%); background: rgba(244, 247, 248, 0.28); border-radius: 2px; }
-.sh-shimmer.s1 { top: 16%; width: 34%; }
-.sh-shimmer.s2 { top: 34%; width: 52%; opacity: 0.55; }
-.sh-shimmer.s3 { top: 56%; width: 24%; opacity: 0.38; }
-.sh-ripples { position: absolute; left: 50%; top: 60%; width: 0; height: 0; }
-.sh-ripples i { position: absolute; left: 0; top: 0; width: 260px; height: 96px; border: 2.5px solid #d7f5f5; border-radius: 50%; opacity: 0; transform: translate(-50%, -50%) scale(0.2); will-change: transform, opacity; }
-.sh-her { position: absolute; left: 50%; bottom: 32%; width: min(320px, 58vw); opacity: 0; transform: translate(-50%, 26px); filter: brightness(0); will-change: transform, opacity; }
-.sh-her.is-drawn { bottom: 39%; width: min(210px, 38vw); filter: none; }
-.sh-her svg, .sh-her img { display: block; width: 100%; height: auto; max-height: 46vh; object-fit: contain; }
+.star-hal { background: #0d2350; }
+.star-hal img { position: absolute; display: block; }
+.sh-lie, .sh-truth { position: absolute; inset: 0; }
+.sh-lie { opacity: 0; will-change: transform, opacity; }
+.sh-lie img, .sh-truth img { inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.sh-lie img { object-position: 82% 60%; transform: scaleY(-1); }
+.star-hal.up .sh-lie img { object-position: 88% 60%; }
+.sh-truth { clip-path: ellipse(0 0 at 50% 90%); will-change: clip-path; }
+.sh-truth img { object-position: 68% 40%; }
+.star-hal.up .sh-truth img { object-position: 50% 0; }
+.sh-her { position: absolute; opacity: 0; transform-origin: 63% 92%; filter: brightness(.16) saturate(.7); will-change: transform, opacity; }
+.star-hal.up .sh-her { transform-origin: 53% 82%; }
+.sh-her img { height: auto; }
+.sh-rings { position: absolute; width: 0; height: 0; }
+.sh-rings i { position: absolute; left: 0; top: 0; border: 3px solid #fff; border-radius: 50%; opacity: 0; transform: translate(-50%, -50%); box-shadow: 0 0 0 5px rgba(120, 214, 255, .5); }
 .star-es { display: grid; place-items: center; background: radial-gradient(circle at 50% 44%, #182b59 0%, #091229 52%, #030712 100%); }
 .se-dial { position: relative; width: min(440px, 78vw, 72vh); aspect-ratio: 1; border-radius: 50%; border: 2px solid rgba(223, 233, 247, 0.22); }
 .se-dial::after { content: ""; position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: #f0b45a; }

@@ -175,7 +175,7 @@
   };
   fishArt.n = 0;
   // One version string for every character painting so browsers refresh cleanly after swaps.
-  var ART_VER = "4";
+  var ART_VER = "5";
   function artUrl(id, part) { return "art/" + id + (part || "") + ".webp?v=" + ART_VER; }
   function art(c) {
     if (c.art) return '<img src="' + artUrl(c.id, "") + '" alt="" draggable="false">';
@@ -191,7 +191,7 @@
   var READY = {};
   function ready(c) {
     if (!c.art) return Promise.resolve();
-    return READY[c.id] || (READY[c.id] = Promise.race([new Promise(function (ok) { setTimeout(ok, c.scene ? 5000 : 2000); }), Promise.all([""].concat(c.eyes ? ["-eyes"] : [], !c.scene ? [] : upright.matches ? ["-tall"] : ["-back", "-wide"]).map(function (x) { var i = new Image(); i.src = artUrl(c.id, x); return i.decode().catch(function () {}); }))]));
+    return READY[c.id] || (READY[c.id] = Promise.race([new Promise(function (ok) { setTimeout(ok, c.scene ? 5000 : 2000); }), Promise.all([""].concat(c.eyes ? ["-eyes"] : [], !c.scene ? [] : upright.matches ? (c.id === "hallucination" ? ["-tall", "-back"] : ["-tall"]) : ["-back", "-wide"]).map(function (x) { var i = new Image(); i.src = artUrl(c.id, x); return i.decode().catch(function () {}); }))]));
   }
   function tip(c) { return AnTips.of(c, POOL.indexOf(c)); }
   function stars(n) { var i, s = ""; for (i = 0; i < n; i++) s += '<svg viewBox="0 0 24 24" style="--i:' + i + '"><use href="#star"/></svg>'; return '<span class="card-stars" aria-label="' + n + ' stars">' + s + "</span>"; }
@@ -551,59 +551,35 @@
     el.setAttribute("aria-hidden", "true");
     var raf = 0, alive = true;
     if (c.id === "hallucination") {
-      el.className = "star-fx star-hal";
+      // The world she tells you about is her painting turned over: there the city stands upright. Her step breaks the water, and the ring that spreads from it shows how things really are.
+      var up = upright.matches, foot = up ? [0.527, 0.823] : [0.629, 0.92], box = up ? [20.44, 19.94, 66.69] : [50.04, 13.59, 26.67];
+      el.className = "star-fx star-hal" + (up ? " up" : "");
       el.innerHTML =
-        '<div class="sh-sky">' +
-          '<svg class="sh-city" viewBox="0 0 1200 340" preserveAspectRatio="xMidYMax slice">' +
-            '<path d="M120 0h58v160h-58zM198 0h72v218h-72zM290 0h44v136h-44zM410 0h86v250h-86zM520 0h56v174h-56zM648 0h76v228h-76zM762 0h48v152h-48zM860 0h92v238h-92zM982 0h58v170h-58z" fill="#8ad8d8" opacity="0.34"/>' +
-            '<path d="M198 218q36 52 72 0zM410 250q43 60 86 0zM648 228q38 56 76 0zM860 238q46 58 92 0zM120 160l29 44 29-44zM290 136l22 36 22-36zM520 174l28 48 28-48zM762 152l24 40 24-40zM982 170l29 46 29-46z" fill="#c7eeee" opacity="0.46"/>' +
-          "</svg>" +
-          '<svg class="sh-whale" viewBox="0 0 1100 320" preserveAspectRatio="xMidYMid meet">' +
-            '<path d="M90 168C178 62 356 32 544 102C690 156 832 138 978 78C952 134 892 174 806 188C864 202 918 222 962 248C868 240 778 212 692 194C510 226 244 252 90 168Z" fill="#f4f7f8" opacity="0.78"/>' +
-            '<path d="M168 182C322 232 508 222 686 180C562 232 332 248 168 182Z" fill="#5cc3c4" opacity="0.52"/>' +
-            '<path d="M402 204C436 248 488 268 538 254C506 228 468 208 438 198Z" fill="#ef7f9b" opacity="0.52"/>' +
-            '<path d="M492 196C524 236 572 252 618 238C590 214 554 198 524 190Z" fill="#5cc3c4" opacity="0.55"/>' +
-            '<circle cx="966" cy="112" r="24" fill="#e5f4f4" opacity="0.34"/>' +
-            '<circle cx="1018" cy="134" r="18" fill="#e5f4f4" opacity="0.22"/>' +
-          "</svg>" +
-        "</div>" +
-        '<div class="sh-line"></div>' +
-        '<div class="sh-water"><span class="sh-shimmer s1"></span><span class="sh-shimmer s2"></span><span class="sh-shimmer s3"></span></div>' +
-        '<div class="sh-ripples"><i></i><i></i><i></i></div>' +
-        '<div class="sh-her' + (c.art ? "" : " is-drawn") + '">' + (c.art ? scopeSvg(art(c), "sh") :
-          '<svg viewBox="0 0 220 340" aria-hidden="true">' +
-            '<path d="M110 38c17 0 27 12 27 28 0 12-5 20-8 26 16 10 24 34 29 66l20 128-36 14-8 28H88l-8-28-36-14 20-128c5-32 13-56 29-66-3-6-8-14-8-26 0-16 10-28 25-28Z" fill="#0d2932" stroke="#8adcdc" stroke-width="2.5" stroke-linejoin="round"/>' +
-            '<path d="M84 62c-16 14-24 44-16 86 12-10 18-30 20-52M138 66c14 14 24 38 18 76-12-8-18-26-20-48" fill="#091f26" stroke="#5cc3c4" stroke-width="2"/>' +
-            '<path d="M110 92l26 30-10 42H94L84 122Z" fill="#17444f" opacity="0.72"/>' +
-            '<path d="M72 182h26v40H72z" fill="#0d2932" stroke="#bfecec" stroke-width="2" transform="rotate(-12 85 202)"/>' +
-          "</svg>") +
-        "</div>";
+        '<div class="sh-lie"><img src="' + artUrl(c.id, "-back") + '" alt="" draggable="false"></div>' +
+        '<div class="sh-frame sh-her"><img src="' + artUrl(c.id) + '" alt="" draggable="false" style="left:' + box[0] + '%;top:' + box[1] + '%;width:' + box[2] + '%"></div>' +
+        '<div class="sh-truth"><img src="' + painting(c, up) + '" alt="" draggable="false"></div>' +
+        '<div class="sh-rings"><i></i><i></i><i></i></div>';
       stage.appendChild(el);
-      var t0 = performance.now();
-      var sky = el.querySelector(".sh-sky");
-      var city = el.querySelector(".sh-city");
-      var whale = el.querySelector(".sh-whale");
-      var her = el.querySelector(".sh-her");
-      var ripples = el.querySelectorAll(".sh-ripples i");
+      var t0 = performance.now(), lie = el.querySelector(".sh-lie"), her = el.querySelector(".sh-her"), truth = el.querySelector(".sh-truth"), rings = el.querySelectorAll(".sh-rings i");
+      // The painting covers the stage in the same way as the finished picture does, so that nothing jumps when that one takes over.
+      var SW = el.clientWidth, SH = el.clientHeight, ratio = up ? 9 / 16 : 16 / 9, fw = Math.max(SW, SH * ratio), fh = fw / ratio, fx = (SW - fw) * (up ? 0.5 : 0.68), fy = (SH - fh) * (up ? 0 : 0.4);
+      her.style.cssText = "left:" + fx + "px;top:" + fy + "px;width:" + fw + "px;height:" + fh + "px";
+      var cx = fx + foot[0] * fw, cy = fy + foot[1] * fh, far = Math.hypot(Math.max(cx, SW - cx) / 1.3, Math.max(cy, SH - cy)) * 1.05;
+      el.querySelector(".sh-rings").style.cssText = "left:" + cx + "px;top:" + cy + "px";
       function tickH(now) {
         if (!alive) return;
-        var t = now - t0;
-        var mirageIn = Math.max(0, Math.min(1, (t - 240) / 860));
-        var breakK = Math.max(0, Math.min(1, (t - 2100) / 600));
-        var breakEase = breakK * breakK;
-        var herIn = Math.max(0, Math.min(1, (t - 1350) / 680));
-        var herEase = 1 - Math.pow(1 - herIn, 3);
-        city.style.opacity = String(mirageIn * (1 - breakEase));
-        city.style.transform = "translate3d(0," + ((-18 * (1 - mirageIn) - 24 * breakEase).toFixed(1)) + "px,0) scaleY(" + (1 - 0.14 * breakEase).toFixed(3) + ")";
-        whale.style.opacity = String(mirageIn * (1 - breakEase));
-        whale.style.transform = "translate3d(" + ((24 * (1 - mirageIn) + 38 * breakEase).toFixed(1)) + "px," + ((-14 * breakEase).toFixed(1)) + "px,0)";
-        sky.style.opacity = String(Math.max(0, 1 - 0.72 * breakEase));
-        her.style.opacity = String(herEase);
-        her.style.transform = "translate3d(-50%," + ((26 * (1 - herEase)).toFixed(1)) + "px,0) scale(" + (0.93 + 0.07 * herEase).toFixed(3) + ")";
-        for (var i = 0; i < ripples.length; i++) {
-          var rk = Math.max(0, Math.min(1, (t - 2080 - i * 150) / 720));
-          ripples[i].style.opacity = String(rk > 0 && rk < 1 ? (1 - rk) * 0.85 : 0);
-          ripples[i].style.transform = "translate(-50%,-50%) scale(" + (0.2 + rk * 2.1).toFixed(3) + "," + (0.14 + rk * 0.72).toFixed(3) + ")";
+        var t = now - t0, k = function (a, d) { return Math.max(0, Math.min(1, (t - a) / d)); }, seen = k(240, 860), come = 1 - Math.pow(1 - k(1200, 820), 3), open = k(2080, 700);
+        lie.style.opacity = seen.toFixed(3);
+        lie.style.transform = "scale(" + (1.12 - 0.09 * k(240, 2500)).toFixed(4) + ")";
+        var step = k(1350, 620); // three steps, one for each step in the sound
+        her.style.opacity = come.toFixed(3);
+        her.style.transform = "translate3d(0," + (-Math.abs(Math.sin(step * Math.PI * 3)) * fh * 0.007).toFixed(1) + "px,0) scale(" + (0.9 + 0.1 * come).toFixed(4) + ")";
+        var R = far * open * open;
+        truth.style.clipPath = "ellipse(" + (R * 1.3).toFixed(1) + "px " + R.toFixed(1) + "px at " + cx.toFixed(1) + "px " + cy.toFixed(1) + "px)";
+        for (var i = 0; i < rings.length; i++) {
+          var q = k(2080 + i * 150, 700), r = far * q * q;
+          rings[i].style.opacity = q > 0 && q < 1 ? String((1 - q * 0.6).toFixed(3)) : "0";
+          rings[i].style.width = (r * 2.6).toFixed(1) + "px"; rings[i].style.height = (r * 2).toFixed(1) + "px";
         }
         if (t < 3100) raf = requestAnimationFrame(tickH);
       }

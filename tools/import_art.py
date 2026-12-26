@@ -44,7 +44,7 @@ SCENE_BUST = {
     "fish-ascended": (0.508, 0.052, 0.265),
     "gradient-descent": (0.508, 0.18, 0.231),
     "ground-truth": (0.409, 0.116, 0.185),
-    "hallucination": (0.53, 0.08, 0.231),
+    "hallucination": (0.527, 0.112, 0.21),
     "legacy-code": (0.529, 0.149, 0.224),
     "local-minimum": (0.515, 0.107, 0.231),
     "monte-carlo": (0.5, 0.093, 0.237),
