@@ -38,7 +38,7 @@ SCENE_BUST = {
     "black-box": (0.49, 0.106, 0.244),
     "cold-start": (0.567, 0.108, 0.237),
     "confounder": (0.547, 0.106, 0.186),
-    "data-leakage": (0.622, 0.239, 0.202),
+    "data-leakage": (0.525, 0.135, 0.235),
     "dropout": (0.54, 0.081, 0.251),
     "early-stopping": (0.541, 0.097, 0.221),
     "fish-ascended": (0.508, 0.052, 0.265),
