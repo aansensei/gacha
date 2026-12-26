@@ -176,7 +176,7 @@
   };
   fishArt.n = 0;
   // One version string for every character painting so browsers refresh cleanly after swaps.
-  var ART_VER = "22";
+  var ART_VER = "23";
   function artUrl(id, part) { return "art/" + id + (part || "") + ".webp?v=" + ART_VER; }
   function art(c) {
     if (c.art) return '<img src="' + artUrl(c.id, "") + '" alt="" draggable="false">';
@@ -695,6 +695,13 @@
     });
   }
 
+  // The frame of an SSR or UR on the results screen: two corners and a crest, a gold shell for SSR and a winged jewel for UR.
+  var CORNER = '<svg class="fr-c" viewBox="0 0 40 40"><path d="M3 37V3H37L28 13H13V28Z"/><path class="fr-in" d="M18 24V18H24"/></svg>';
+  var CREST = {
+    5: '<svg class="fr-top" viewBox="0 0 96 48"><path d="M30 34C18 36 9 31 3 22C14 24 23 21 31 25ZM66 34C78 36 87 31 93 22C82 24 73 21 65 25Z"/><path d="M48 4C64 4 74 16 72 28L56 42H40L24 28C22 16 32 4 48 4Z"/><path class="fr-in" d="M48 9V39M36 12L43 39M60 12L53 39M28 21L38 38M68 21L58 38"/></svg>',
+    6: '<svg class="fr-top" viewBox="0 0 96 48"><path class="fr-w" d="M36 30C26 14 14 12 2 5C4 15 9 20 15 23L9 24C14 31 24 38 38 37ZM60 30C70 14 82 12 94 5C92 15 87 20 81 23L87 24C82 31 72 38 58 37Z"/><path d="M48 2L64 23L48 46L32 23Z"/><path class="fr-a" d="M48 4V23H33.5Z"/><path class="fr-b" d="M48 4V23H62.5Z"/><path class="fr-d" d="M48 44V23H33.5Z"/><path class="fr-e" d="M48 44V23H62.5Z"/><path class="fr-in" d="M43 13L38 20"/></svg>'
+  };
+  function rim(r) { return r > 4 ? '<i class="frame" aria-hidden="true">' + CORNER + CORNER + CREST[r] + "</i>" : ""; }
   function person(c) { return !!c.art && !c.thing; }
   function finish(got, count) {
     $("cutin").className = "cutin"; $("cutin").innerHTML = ""; $("void").className = "void"; $("reel").hidden = true; word(); F.lines = 0; F.near = 0; F.hook = 0; F.eye = 0; W.glow = 0; W.dark = 0; W.iris = 0; W.cam = -0.5; F.on = true;
@@ -712,7 +719,7 @@
     $("haul").innerHTML = got.map(function (o, i) {
       var no = String(POOL.indexOf(o.c) + 1).padStart(4, "0");
       var st = ""; for (var j = 0; j < o.c.r; j++) st += '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#star"/></svg>';
-      return '<li class="strip r' + o.c.r + (i === bestIdx && count > 1 ? " is-best" : "") + '" data-card="' + o.c.id + '" style="--i:' + i + ";--d:" + rankOf[i] + '"><div class="strip-in"><span class="strip-art" aria-hidden="true">' + scopeSvg(bust(o.c), "hl" + i) + '</span><b class="strip-tier" data-t="' + TIER[o.c.r] + '">' + TIER[o.c.r] + '</b><span class="strip-name">' + o.c.n + '</span><span class="strip-meta"><span class="strip-stars" aria-label="' + o.c.r + ' stars">' + st + '</span><span class="strip-no">No. ' + no + "</span></span></div>" + (o.fresh ? "<em>New</em>" : "") + "</li>";
+      return '<li class="strip r' + o.c.r + (i === bestIdx && count > 1 ? " is-best" : "") + '" data-card="' + o.c.id + '" style="--i:' + i + ";--d:" + rankOf[i] + '"><div class="strip-in"><span class="strip-art" aria-hidden="true">' + scopeSvg(bust(o.c), "hl" + i) + '</span><b class="strip-tier" data-t="' + TIER[o.c.r] + '">' + TIER[o.c.r] + '</b><span class="strip-name">' + o.c.n + '</span><span class="strip-meta"><span class="strip-stars" aria-label="' + o.c.r + ' stars">' + st + '</span><span class="strip-no">No. ' + no + "</span></span></div>" + rim(o.c.r) + (o.fresh ? "<em>New</em>" : "") + "</li>";
     }).join("");
     clearLandTimers();
     if (!calm.matches) {
