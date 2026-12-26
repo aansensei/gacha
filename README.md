@@ -18,7 +18,7 @@ try {
 
 1. **Draw your own bait.** Whatever you draw is rolled into a round ball in a random colour, because the fish cannot tell.
 2. **Fall into the sea.** A shadow comes to the hook. You reel it in, and the colour of the water gives the catch away.
-3. **See what it is.** The two best tiers have scenes of their own, and Skip does not skip them when the card is new. Some cards appear one tier too low and then crack open. That is theatre: the result is decided when the button is pressed.
+3. **See what it is.** The two best tiers have scenes of their own. Skip does not skip them when the card is new, and it never skips a character. Some cards appear one tier too low and then crack open. That is theatre: the result is decided when the button is pressed.
 
 <h3><img src="images/readme/depth-20.svg" width="900" alt="20 meters. Ten pulls, right here"></h3>
 

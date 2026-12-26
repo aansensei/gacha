@@ -8,6 +8,7 @@
   // With art set to 1 a card shows art/<id>.webp, and art/<id>-bust.webp where there is little room.
   // With eyes set to 1 its close-up, art/<id>-eyes.webp, crosses the screen before it lands.
   // With scene set to 1 it has a painting: art/<id>-wide.webp, art/<id>-tall.webp for upright screens, and art/<id>-back.webp, the same place without anybody in it.
+  // thing: 1 marks a painted card without a person on it.
   var POOL = [
     { id: "fish-ascended", r: 6, jp: "魚、昇天。", art: 1, eyes: 1, scene: 1, n: "The Fish, Ascended", q: "It believed in itself. There was no other evidence." },
     { id: "ground-truth", r: 6, jp: "真実", art: 1, eyes: 1, scene: 1, n: "Ground Truth", q: "Everyone cites her. Nobody has met her." },
@@ -15,8 +16,8 @@
     { id: "gradient-descent", r: 6, jp: "勾配降下", art: 1, eyes: 1, scene: 1, n: "Gradient Descent", q: "She only knows one direction." },
     { id: "hallucination", r: 6, jp: "もっともらしい嘘", art: 1, eyes: 1, scene: 1, n: "Hallucination", q: "Completely certain. Completely made up." },
     { id: "early-stopping", r: 6, jp: "引き際", art: 1, eyes: 1, scene: 1, n: "Early Stopping", q: "She left at the best possible moment." },
-    { id: "job-application", r: 6, jp: "お祈りメール", art: 1, eyes: 1, scene: 1, n: "Job Application", q: "Thank you for your interest. We have decided to move forward with another fish." },
-    { id: "sea-monster", r: 6, jp: "徹夜の友", art: 1, eyes: 1, scene: 1, n: "Sea Monster, 473 ml", q: "Unleash your full potential. Sleep is a hyperparameter." },
+    { id: "job-application", r: 6, thing: 1, jp: "お祈りメール", art: 1, eyes: 1, scene: 1, n: "Job Application", q: "Thank you for your interest. We have decided to move forward with another fish." },
+    { id: "sea-monster", r: 6, thing: 1, jp: "徹夜の友", art: 1, eyes: 1, scene: 1, n: "Sea Monster, 473 ml", q: "Unleash your full potential. Sleep is a hyperparameter." },
     { id: "black-box", r: 5, jp: "黙秘", art: 1, eyes: 1, scene: 1, n: "Black Box", q: "Right 99% of the time. Will not say why." },
     { id: "overfit", r: 5, jp: "丸暗記", art: 1, eyes: 1, scene: 1, n: "Overfit", q: "Knows every song you ever sang. Cannot sing a new one." },
     { id: "monte-carlo", r: 5, jp: "一万回", art: 1, eyes: 1, scene: 1, n: "Monte Carlo", q: "Rolled ten thousand times to avoid thinking once." },
@@ -175,7 +176,7 @@
   };
   fishArt.n = 0;
   // One version string for every character painting so browsers refresh cleanly after swaps.
-  var ART_VER = "21";
+  var ART_VER = "22";
   function artUrl(id, part) { return "art/" + id + (part || "") + ".webp?v=" + ART_VER; }
   function art(c) {
     if (c.art) return '<img src="' + artUrl(c.id, "") + '" alt="" draggable="false">';
@@ -446,7 +447,7 @@
       // Some SSR arrive dressed as SR and some UR as SSR, and turn over on screen. The result is already decided, so the odds stay as written.
       if ((c.r === 5 && x < 0.35) || (c.r === 6 && x < 0.4)) one.as = c.r - 1; got.push(one);
     }
-    got.forEach(function (o) { ready(o.c); if (o.fresh && STAR[o.c.id] && window.AnSound && AnSound.warm) AnSound.warm("star-" + o.c.id); }); save(); paint(); skip = false; F.woke = false; F.baitOn = 0; sheet = ""; stage.style.background = "";
+    got.forEach(function (o) { ready(o.c); if (STAR[o.c.id] && window.AnSound && AnSound.warm) AnSound.warm("star-" + o.c.id); }); save(); paint(); skip = false; F.woke = false; F.baitOn = 0; sheet = ""; stage.style.background = "";
     stage.innerHTML = ""; stage.className = "stage"; $("results").hidden = true; $("skip").hidden = false; $("revealSave").hidden = true; activeReveal = null; $("count").textContent = ""; $("say").textContent = "";
     document.body.classList.add("diving"); if (!show.open) show.showModal(); stage.focus({ preventScroll: true });
     if (!skip && window.AnBait) await AnBait.open({ count: count, alive: function () { return me === run; } });
@@ -455,8 +456,8 @@
     if (!calm.matches && !skip) await cast(Math.max.apply(null, got.map(function (o) { return o.as; })), me); else W.cam = -0.5;
     if (me !== run) return;
     for (i = 0; i < count; i++) {
-      // Skip jumps over everything except a new card of SSR or UR: that one always gets its scene.
-      var must = got[i].fresh && got[i].c.r > 4, was = skip; if (skip && !must) continue;
+      // Skip jumps over everything except a new card of SSR or UR, and a character of SSR or UR even when it is a spare: those always get their scene.
+      var must = got[i].c.r > 4 && (got[i].fresh || person(got[i].c)), was = skip; if (skip && !must) continue;
       skip = false; $("skip").hidden = must; await reveal(got[i], i, count, me); if (me !== run) return; skip = skip || was; $("skip").hidden = false;
     }
     finish(got, count);
@@ -648,7 +649,7 @@
     return stopStarFx;
   }
   async function dark(o, r, ms, me) {
-    var star = o.fresh && r === o.c.r && !skip && STAR[o.c.id], v = star ? play("star-" + o.c.id, 0.9) : null;
+    var star = r === o.c.r && !skip && STAR[o.c.id], v = star ? play("star-" + o.c.id, 0.9) : null;
     var clearFx = star ? mountStarFx(o.c) : null;
     if (r === 6 && !v) play("stamp", 0.5);
     await wait(star ? star : newScene(o.c) && r === o.c.r ? 1250 : ms);
@@ -694,6 +695,7 @@
     });
   }
 
+  function person(c) { return !!c.art && !c.thing; }
   function finish(got, count) {
     $("cutin").className = "cutin"; $("cutin").innerHTML = ""; $("void").className = "void"; $("reel").hidden = true; word(); F.lines = 0; F.near = 0; F.hook = 0; F.eye = 0; W.glow = 0; W.dark = 0; W.iris = 0; W.cam = -0.5; F.on = true;
     stage.innerHTML = ""; stage.className = "stage"; stage.style.background = ""; $("skip").hidden = true; $("revealSave").hidden = true; activeReveal = null; $("count").textContent = ""; wake = null; skip = false;
