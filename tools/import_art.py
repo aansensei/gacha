@@ -36,7 +36,7 @@ BUST_OVERRIDES = dict(cut_art.BUST)
 SCENE_BUST = {
     "attention": (0.511, 0.068, 0.279),
     "black-box": (0.49, 0.106, 0.244),
-    "cold-start": (0.561, 0.102, 0.237),
+    "cold-start": (0.567, 0.108, 0.237),
     "confounder": (0.547, 0.106, 0.186),
     "data-leakage": (0.622, 0.239, 0.202),
     "dropout": (0.54, 0.081, 0.251),
