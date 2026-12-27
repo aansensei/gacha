@@ -29,7 +29,7 @@
     { id: "confounder", r: 5, jp: "黒幕", art: 1, eyes: 1, scene: 1, n: "The Confounder", q: "It was her the whole time." },
     { id: "rubber-duck", r: 4, jp: "先輩", art: 1, scene: 1, n: "Rubber Duck, Senior Engineer", q: "Has fixed more bugs than you. Said nothing." },
     { id: "local-minimum", r: 4, jp: "ぬくぬく", art: 1, scene: 1, n: "Local Minimum", q: "There may be somewhere better. It is warm here." },
-    { id: "outlier", r: 4, jp: "規格外", art: 1, scene: 1, n: "Outlier", q: "Three sigmas from everyone. Loves it." },
+    { id: "outlier", r: 5, jp: "規格外", art: 1, eyes: 1, scene: 1, n: "Outlier", q: "Three sigmas from everyone. Loves it." },
     { id: "data-leakage", r: 4, jp: "予習済み", art: 1, scene: 1, n: "Data Leakage", q: "She knew the answers. Nobody asks how." },
     { id: "dropout", r: 4, jp: "半分休み", art: 1, scene: 1, n: "Dropout", q: "Skips half of every training. Somehow improves." },
     { id: "legacy-code", r: 4, jp: "触るな", art: 1, scene: 1, n: "Legacy Code", q: "Nobody knows how she works. Everything depends on her." }
@@ -176,7 +176,7 @@
   };
   fishArt.n = 0;
   // One version string for every character painting so browsers refresh cleanly after swaps.
-  var ART_VER = "25";
+  var ART_VER = "27";
   function artUrl(id, part) { return "art/" + id + (part || "") + ".webp?v=" + ART_VER; }
   function art(c) {
     if (c.art) return '<img src="' + artUrl(c.id, "") + '" alt="" draggable="false">';
