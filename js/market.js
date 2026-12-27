@@ -781,7 +781,7 @@
     saleLock = true;
     try {
       var latestRaw = null;
-      try { latestRaw = JSON.parse(localStorage.getItem("an_gacha") || "null"); } catch (e) {}
+      try { latestRaw = JSON.parse(localStorage.getItem(window.AnStorage ? AnStorage.key : "an_gacha") || "null"); } catch (e) {}
       if (latestRaw && latestRaw.own && typeof latestRaw.own === "object") {
         // Re-check persisted counts so a second tab cannot spend the same spares twice.
         for (var vi = 0; vi < items.length; vi++) {

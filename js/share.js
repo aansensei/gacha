@@ -4,7 +4,7 @@
   var G = window.AnGacha;
   if (!G) return;
 
-  var NAME_KEY = "an_gacha_name";
+  var NAME_KEY = window.AnStorage ? AnStorage.nameKey : "an_gacha_name";
   var NAME_MAX = 16;
   var SITE = "aansensei.dev/gacha";
   var INK = "#16325c";
@@ -77,7 +77,8 @@
   }
   function saveName(v) {
     try {
-      if (v) localStorage.setItem(NAME_KEY, v);
+      if (window.AnStorage) AnStorage.saveName(v);
+      else if (v) localStorage.setItem(NAME_KEY, v);
       else localStorage.removeItem(NAME_KEY);
     } catch (e) { /* storage unavailable in private contexts */ }
   }

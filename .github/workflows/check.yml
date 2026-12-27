@@ -14,3 +14,29 @@ jobs:
         with:
           node-version: 22
       - run: node tools/check.mjs
+      - run: node tools/check_security_worker.mjs
+      - run: python3 tools/check_preview.py
+
+  security-db:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: test-only-password
+          POSTGRES_DB: postgres
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run authorization and injection regressions in disposable PostgreSQL
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          docker exec "$PG_CONTAINER" mkdir -p /tmp/trycatch/tools /tmp/trycatch/supabase
+          docker cp tools/check_security_db.sql "$PG_CONTAINER":/tmp/trycatch/tools/check_security_db.sql
+          docker cp supabase/schema.sql "$PG_CONTAINER":/tmp/trycatch/supabase/schema.sql
+          docker exec "$PG_CONTAINER" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/trycatch/tools/check_security_db.sql

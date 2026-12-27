@@ -1,0 +1,92 @@
+/* A harbour logbook, using the same slanted keys, sea blues and yellow accents as the game. */
+.account-sheet,.install-sheet{width:min(610px,calc(100vw - 24px));color:var(--ink)}
+.account-sheet h2{display:block;margin:4px 95px 20px 0;line-height:1.1}
+.account-sheet #saveClose,.install-sheet #installClose{float:right;min-height:40px;padding-inline:17px}
+.account-panel{clear:both;border:2px solid #aad9f1;border-radius:6px;background:#f2faff;padding:16px}
+.account-ticket{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;padding:0 0 14px;border-bottom:2px dashed #b9dcf2}
+.account-avatar{width:52px;height:52px;border:3px solid var(--ink);border-radius:50%;background:var(--sun);display:grid;place-items:center;box-shadow:0 3px 0 #b28a12}
+.account-avatar svg{width:35px;height:35px;fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.account-ticket b{display:block;font-size:19px;font-weight:900;overflow-wrap:anywhere;line-height:1.2}
+.account-ticket p{font-size:12px;margin:4px 0 0;color:var(--soft);line-height:1.45}
+.account-stamp{font:italic 800 17px/1 var(--num);color:#fff;background:#55769a;padding:7px 13px;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%);white-space:nowrap}
+.account-stamp[data-phase="saved"]{background:#00816e}
+.account-stamp[data-phase="offline"],.account-stamp[data-phase="conflict"]{background:#9e3a52}
+.account-tabs{display:flex;background:#dceef9;border:2px solid #a7cfe7;border-radius:6px;overflow:hidden;margin:14px 0 10px;gap:2px;padding:2px}
+.account-tabs button{flex:1;min-height:38px;border:0;border-radius:3px;padding:7px 9px;color:var(--ink);font:800 14px/1.25 "M PLUS 1p",sans-serif;background:transparent;cursor:pointer}
+.account-tabs button[aria-pressed="true"]{background:var(--ink);color:#fff;box-shadow:0 2px 0 #7998b7}
+.account-tabs button:focus-visible,.install-link:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.account-hint,.account-note{font-size:13px;line-height:1.55;margin:9px 0;color:var(--soft)}
+.account-sheet .account-form{float:none;position:static;z-index:auto;display:grid;grid-template-columns:1fr;gap:6px}
+.account-form label{font-size:13px;font-weight:900;margin-top:3px}
+.account-form input{width:100%;min-width:0;border:2px solid #8cc6ea;border-radius:5px;background:#fff;min-height:44px;padding:9px 12px;color:var(--ink);font:700 16px/1.3 "M PLUS 1p",sans-serif}
+.account-form input:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.account-primary{--face:#ffe14a;--side:#d99506;color:var(--ink)}
+.account-form .key{margin:9px 4px 0;min-height:44px}
+.account-actions{display:flex;flex-wrap:wrap;gap:12px;margin:12px 4px 4px}
+.account-actions .key{flex:1 1 145px;min-height:42px}
+.account-status{font-size:13px;font-weight:800;min-height:0;margin:10px 0 0;color:#117461}
+.account-status:empty,.save-say:empty{display:none}
+.account-status.bad{color:#a3153f}
+.account-conflict{margin-top:12px;background:#fff3cf;border-left:5px solid #e7a52b;padding:12px}
+.account-conflict p{margin:4px 0;font-size:13px}
+.transfer-panel{padding:16px 0 0}
+.account-sheet .transfer-panel h3{margin:0 0 6px;font-size:19px;font-weight:900}
+.transfer-panel #saveMake{min-height:42px;margin:6px 4px 12px}
+.transfer-panel #saveExport{margin:0}
+.transfer-panel .save-form{margin-top:14px;padding-top:13px}
+.transfer-panel .save-row{gap:12px}
+.transfer-panel .save-row .key{min-height:44px;min-width:110px}
+.transfer-panel .save-say{font-size:13px;margin:10px 0}
+.account-sheet [hidden],.install-sheet [hidden]{display:none!important}
+.install-link{display:inline-block;margin-left:9px;min-height:22px;background:none;border:0;border-bottom:1px solid #d6f5ff;padding:0 2px;color:#fff;font:inherit;text-shadow:inherit;cursor:pointer}
+.install-hero{clear:both;display:flex;align-items:center;gap:15px;padding:12px 0 8px}
+.install-hero img{border:2px solid var(--ink);border-radius:16px;box-shadow:3px 3px 0 #b1dff1;flex:none}
+.install-hero h2{font-size:clamp(25px,5vw,36px);margin:0 0 5px}
+.install-hero p{margin:0;color:var(--soft);font-size:14px}
+.install-tabs{margin-top:15px}
+.install-steps{display:grid;gap:11px;padding:0;margin:14px 0;list-style:none}
+.install-steps li{display:grid;grid-template-columns:46px 1fr;gap:13px;align-items:center;background:#eaf6fd;border:2px solid #b2d9ef;border-radius:6px;padding:12px}
+.install-step-icon{width:46px;height:46px;display:grid;place-items:center;background:var(--sun);border:2px solid var(--ink);border-radius:6px;font:italic 800 28px/1 var(--num);box-shadow:2px 2px 0 #e1bb25}
+.install-step-icon svg{width:28px;height:28px;fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.install-steps b{font-size:15px;font-weight:900}
+.install-steps p{font-size:13px;color:var(--soft);margin:3px 0 0;line-height:1.4}
+.install-done{padding:10px;background:#d9f8e9;color:#076b56;font-size:14px;font-weight:800}
+@media(max-width:560px){
+ .account-sheet,.install-sheet{padding:16px 15px 20px;max-height:calc(100dvh - 20px)}
+ .account-sheet h2{font-size:27px;margin-right:80px}
+ .account-panel{padding:12px}
+ .account-ticket{grid-template-columns:43px minmax(0,1fr);gap:10px}
+ .account-avatar{width:43px;height:43px}
+ .account-avatar svg{width:29px;height:29px}
+ .account-stamp{grid-column:2;justify-self:start;font-size:14px;margin-top:-4px;padding:5px 10px}
+ .account-ticket b{font-size:17px}
+ .account-tabs button{font-size:13px;padding-inline:5px}
+ .account-actions{gap:9px}
+ .account-actions .key{flex-basis:110px}
+ .install-link{margin-left:7px}
+}
+@media(max-height:610px) and (min-aspect-ratio:1/1){.install-link{font-size:11px}}
+.transfer-panel{margin-top:14px;padding:0;border:2px solid #b6d8ec;border-radius:5px;overflow:hidden}
+.transfer-panel summary{display:flex;align-items:center;gap:8px;list-style:none;cursor:pointer;padding:12px 14px;color:var(--ink);font-size:16px;font-weight:900;background:#eaf6fd}
+.transfer-panel summary::-webkit-details-marker{display:none}
+.transfer-panel summary::after{content:"";width:8px;height:8px;border-bottom:2px solid var(--ink);border-right:2px solid var(--ink);transform:rotate(45deg);margin-left:auto;flex:none}
+.transfer-panel[open] summary::after{transform:rotate(225deg)}
+.transfer-panel summary span{font-size:12px;color:var(--soft);font-weight:800;margin-left:auto}
+.transfer-panel summary:focus-visible{outline:3px solid var(--pink);outline-offset:-3px}
+.transfer-panel[open]>:not(summary){margin-left:12px;margin-right:12px}
+.transfer-panel[open]{padding-bottom:12px}
+.install-hero>div{min-width:0;flex:1}
+.install-hero h2{width:auto;overflow-wrap:normal;text-wrap:balance;white-space:normal}
+.account-sheet .account-form .key,.transfer-panel .save-row .key,.transfer-panel #saveMake,.account-actions .key{max-width:100%;min-width:0}
+.transfer-panel .save-row input{width:100%;min-width:0}
+@media(max-width:360px){
+  .transfer-panel summary{flex-wrap:wrap;position:relative;padding-right:24px;font-size:15px}
+  .transfer-panel summary span{margin-left:0;flex-basis:100%}
+  .transfer-panel summary::after{position:absolute;right:12px;top:20px}
+  .install-hero{gap:10px}.install-hero img{width:48px;height:48px}
+  .install-hero h2{font-size:22px}
+  .account-sheet .account-ticket{gap:8px}
+  .account-sheet .account-form .key{width:calc(100% - 8px);padding-inline:10px}
+  .account-sheet #saveClose{min-width:0;padding-inline:12px}
+}
+#accountChoose .account-actions .key{flex-basis:100%}

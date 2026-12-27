@@ -58,12 +58,12 @@
   function clean(raw,own,by){
     raw=raw&&typeof raw==="object"?raw:{}; own=own||{}; by=by||{};
     var e={seed:int(raw.seed,4294967295)||Math.floor(Math.random()*4294967295)+1, sales:int(raw.sales), last:int(raw.last), saleDay:int(raw.saleDay), giftDay:int(raw.giftDay), catDay:int(raw.catDay), jobDay:int(raw.jobDay), jobs:int(raw.jobs,7), swap:int(raw.swap,3), orders:int(raw.orders), steps:int(raw.steps,1023), start:int(raw.start)||day(), tankAt:int(raw.tankAt)||Date.now(), tankBank:int(raw.tankBank), tank:[], groups:[], income:{}, earned:{}, guesses:[], pending:null};
-    e.tank=Array.isArray(raw.tank)?Array.from(new Set(raw.tank.filter(function(id){return by[id]&&own[id]>0;}))).slice(0,own["ur-manta-ray"]?7:6):[];
+    e.tank=Array.isArray(raw.tank)?Array.from(new Set(raw.tank.filter(function(id){return typeof id==="string"&&Object.prototype.hasOwnProperty.call(by,id)&&own[id]>0;}))).slice(0,own["ur-manta-ray"]?7:6):[];
     e.groups=groups.map(function(_,i){return int(raw.groups&&raw.groups[i]);});
     Object.keys(raw.income||{}).forEach(function(k){if(/^\d+$/.test(k)&&+k>=day()-6&&+k<=day())e.income[k]=int(raw.income[k]);});
     rows.forEach(function(r){var n=int(raw.earned&&raw.earned[r[0]]);if(n)e.earned[r[0]]=n;});
     function guess(x){return x&&Number.isInteger(x.d)&&x.d>=0&&x.d<=day()&&Number.isInteger(x.p)&&x.p>=5&&x.p<=95&&groups.includes(x.g)?{d:x.d,p:x.p,g:x.g,o:x.o===1?1:0}:null;}
-    if(Array.isArray(raw.guesses))e.guesses=raw.guesses.map(guess).filter(Boolean).slice(-100);
+    if(Array.isArray(raw.guesses))e.guesses=raw.guesses.slice(-100).map(guess).filter(Boolean);
     e.pending=guess(raw.pending);return e;
   }
   function state(s){s=s||G().state;if(!s.earn)s.earn=clean(null,s.own,G()&&G().by);return s.earn;}

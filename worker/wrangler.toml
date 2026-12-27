@@ -1,0 +1,28 @@
+name = "trycatch-account"
+main = "account-worker.mjs"
+compatibility_date = "2026-12-27"
+workers_dev = false
+preview_urls = false
+
+[vars]
+ALLOWED_ORIGINS = "https://aansensei.dev"
+REQUIRE_CAPTCHA = "true"
+
+[[routes]]
+pattern = "trycatch-api.aansensei.dev"
+custom_domain = true
+
+[[ratelimits]]
+name = "AUTH_RATE"
+namespace_id = "432101"
+simple = { limit = 6, period = 60 }
+
+[[ratelimits]]
+name = "API_RATE"
+namespace_id = "432102"
+simple = { limit = 120, period = 60 }
+
+[[ratelimits]]
+name = "TRANSFER_RATE"
+namespace_id = "432103"
+simple = { limit = 20, period = 60 }

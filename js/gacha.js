@@ -3,7 +3,7 @@
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
   var calm = matchMedia("(prefers-reduced-motion: reduce)");
-  var PRICE = 160, KEY = "an_gacha";
+  var PRICE = 160, KEY = window.AnStorage ? AnStorage.key : "an_gacha";
 
   // With art set to 1 a card shows art/<id>.webp, and art/<id>-bust.webp where there is little room.
   // With eyes set to 1 its close-up, art/<id>-eyes.webp, crosses the screen before it lands.
@@ -36,7 +36,7 @@
   ].concat(AnFish.pool, AnJunk.pool);
   // Names such as <center> are text: n and q are ready for innerHTML, t is the plain name.
   function esc(t) { return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
-  var BY = {}; POOL.forEach(function (c) { BY[c.id] = c; c.t = c.n; c.n = esc(c.n); c.q = esc(c.q); });
+  var BY = Object.create(null); POOL.forEach(function (c) { BY[c.id] = c; c.t = c.n; c.n = esc(c.n); c.q = esc(c.q); });
   // The UR cards that can be the pick up. The other painted UR stay a surprise. big: the two lines of the title.
   // first: said before the first pull. have: said to somebody who owns the card. say: the answers to a poke.
   var PICKS = {
@@ -79,31 +79,31 @@
   function cleanQuotes(raw) {
     if(!Array.isArray(raw)||raw.length!==10)return null;
     if(!raw.every(function(q){return q&&Number.isFinite(q.value)&&q.value>=0&&Number.isFinite(q.baseline)&&Array.isArray(q.lines);}))return null;
-    return raw.map(function(q){return {value:Math.floor(q.value),baseline:Math.floor(q.baseline),hits:Array.isArray(q.hits)?q.hits.filter(function(id){return id==="hallucination"||id==="ur-bass";}):[],lines:q.lines.filter(function(l){return l&&AnPowers.table[l.id]&&Number.isFinite(l.amount)&&l.amount>=0;}).map(function(l){return {id:l.id,amount:Math.floor(l.amount)};})};});
+    return raw.map(function(q){return {value:Math.floor(q.value),baseline:Math.floor(q.baseline),hits:Array.isArray(q.hits)?q.hits.filter(function(id){return id==="hallucination"||id==="ur-bass";}):[],lines:q.lines.slice(0,48).filter(function(l){return l&&typeof l.id==="string"&&Object.prototype.hasOwnProperty.call(AnPowers.table,l.id)&&Number.isFinite(l.amount)&&l.amount>=0;}).map(function(l){return {id:l.id,amount:Math.floor(l.amount)};})};});
   }
   function sanitizeMarket(raw) {
     var m = blankMarket();
     if (!raw || typeof raw !== "object") return m;
-    ["sold", "earned", "rounds", "best"].forEach(function (k) { if (isFinite(raw[k]) && raw[k] >= 0) m[k] = Math.floor(raw[k]); });
-    ["regret", "got", "got2"].forEach(function (k) { if (isFinite(raw[k]) && raw[k] >= 0) m[k] = raw[k]; });
+    ["sold", "earned", "rounds", "best"].forEach(function (k) { if (Number.isFinite(raw[k]) && raw[k] >= 0) m[k] = Math.min(Number.MAX_SAFE_INTEGER,Math.floor(raw[k])); });
+    ["regret", "got", "got2"].forEach(function (k) { if (Number.isFinite(raw[k]) && raw[k] >= 0) m[k] = Math.min(Number.MAX_SAFE_INTEGER,raw[k]); });
     if (Array.isArray(raw.calls) && raw.calls.length === 4) {
-      m.calls = raw.calls.map(function (v) { return isFinite(v) && v >= 0 ? Math.floor(v) : 0; });
+      m.calls = raw.calls.map(function (v) { return Number.isFinite(v) && v >= 0 ? Math.min(Number.MAX_SAFE_INTEGER,Math.floor(v)) : 0; });
     }
     // A save from the days when the market paid diamonds: its total becomes Poseidonia, and an open round goes back to the stall.
     if (raw.cur !== "pos") { m.earned = Math.round(m.earned / 3); return m; }
     var r = raw.round;
-    if (r && typeof r === "object" && Array.isArray(r.offers) && r.offers.length === 10 && Array.isArray(r.shares) && r.shares.length === 10 && Array.isArray(r.buyers) && r.buyers.length === 10 && Array.isArray(r.crate) && r.crate.length > 0 && isFinite(r.basePrice) && r.basePrice > 0) {
+    if (r && typeof r === "object" && Array.isArray(r.offers) && r.offers.length === 10 && Array.isArray(r.shares) && r.shares.length === 10 && Array.isArray(r.buyers) && r.buyers.length === 10 && Array.isArray(r.crate) && r.crate.length > 0 && Number.isFinite(r.basePrice) && r.basePrice > 0) {
       m.round = {
-        day: isFinite(r.day) ? Math.floor(r.day) : 0,
-        basePrice: r.basePrice,
-        crate: r.crate.filter(function (it) { return it && typeof it.id === "string" && isFinite(it.qty) && it.qty > 0; }),
-        offers: r.offers.map(function (v) { return isFinite(v) && v > 0 ? Math.round(v) : 1; }),
-        shares: r.shares.map(function (v) { return isFinite(v) && v > 0 ? v : 0.86; }),
-        buyers: r.buyers.map(function (v) { return isFinite(v) && v >= 0 ? Math.floor(v) % 10 : 0; }),
-        idx: isFinite(r.idx) && r.idx >= 0 ? Math.min(9, Math.floor(r.idx)) : 0,
+        day: Number.isFinite(r.day) ? Math.min(Number.MAX_SAFE_INTEGER,Math.max(0,Math.floor(r.day))) : 0,
+        basePrice: Math.min(Number.MAX_SAFE_INTEGER,r.basePrice),
+        crate: r.crate.slice(0,POOL.length).filter(function (it) { return it && typeof it.id === "string" && BY[it.id] && Number.isFinite(it.qty) && it.qty >= 1; }).map(function(it){return {id:it.id,qty:Math.min(Number.MAX_SAFE_INTEGER,Math.floor(it.qty))};}),
+        offers: r.offers.map(function (v) { return Number.isFinite(v) && v > 0 ? Math.min(Number.MAX_SAFE_INTEGER,Math.max(1,Math.round(v))) : 1; }),
+        shares: r.shares.map(function (v) { return Number.isFinite(v) && v > 0 ? Math.min(1e6,v) : 0.86; }),
+        buyers: r.buyers.map(function (v) { return Number.isFinite(v) && v >= 0 ? Math.floor(v) % 10 : 0; }),
+        idx: Number.isFinite(r.idx) && r.idx >= 0 ? Math.min(9, Math.floor(r.idx)) : 0,
         askUsed: !!r.askUsed,
         askWin: !!r.askWin,
-        decisions: Array.isArray(r.decisions) ? r.decisions : [], recalled: !!r.recalled, askChance: r.askChance === 0.6 ? 0.6 : 0.5, quotes: cleanQuotes(r.quotes), asks: cleanQuotes(r.asks)
+        decisions: Array.isArray(r.decisions) ? r.decisions.slice(0,10).filter(function(d){return d&&Number.isInteger(d.buyer)&&d.buyer>=1&&d.buyer<=10&&["sell","wait","ask"].includes(d.action);}).map(function(d){return {buyer:d.buyer,action:d.action,good:d.good===true};}) : [], recalled: !!r.recalled, askChance: r.askChance === 0.6 ? 0.6 : 0.5, quotes: cleanQuotes(r.quotes), asks: cleanQuotes(r.asks)
       };
       if (!m.round.crate.length) m.round = null;
     }
@@ -116,20 +116,45 @@
     if (typeof v === "number" && v >= -1 && v <= 1) to.noise[id] = v;
   }
 
-  var S = { g: 1600, taken: 0, paid: 0, pos: 0, p5: 0, p4: 0, pick: "fish-ascended", sure: false, own: {}, noise: {}, log: [], bust: 0, market: blankMarket() };
-  try {
-    var old = JSON.parse(localStorage.getItem(KEY) || "null");
-    if (old && typeof old === "object") {
-      ["g", "taken", "paid", "pos", "p5", "p4", "bust"].forEach(function (k) { if (Number.isFinite(old[k]) && old[k] >= 0) S[k] = Math.min(Number.MAX_SAFE_INTEGER, Math.floor(old[k])); });
-      POOL.forEach(function (c) { var n = old.own && old.own[c.id]; if (Number.isFinite(n) && n >= 1) S.own[c.id] = Math.min(Number.MAX_SAFE_INTEGER, Math.floor(n)); keepNoise(S, old, c.id); });
-      if (Array.isArray(old.log)) S.log = old.log.slice(0, 20).filter(function (l) { return Array.isArray(l) && isFinite(l[1]); });
-      ["bankLoans", "bankSmallIdx", "bankLargeIdx", "bankClerkIdx", "albumNext", "albumLastMax"].forEach(function (k) { if (Number.isFinite(old[k]) && old[k] >= 0) S[k] = Math.min(Number.MAX_SAFE_INTEGER, Math.floor(old[k])); });
-      ["albumView", "albumSeen", "albumMarks"].forEach(function (k) { if (old[k] && typeof old[k] === "object") S[k] = old[k]; });
-      S.pick = pickOf(old.pick); S.sure = old.sure === true;
-      S.market = sanitizeMarket(old.market); S.earn = AnPowers.clean(old.earn, S.own, BY);
+  // Save data is untrusted, including saves from another browser or old codes.
+  // Rebuild accepted fields instead of copying arbitrary nested objects into UI state.
+  function safeState(old) {
+    var state={g:1600,taken:0,paid:0,pos:0,p5:0,p4:0,pick:"fish-ascended",sure:false,own:{},noise:{},log:[],bust:0,market:blankMarket()};
+    if(!old||typeof old!=="object"||Array.isArray(old))return state;
+    function int(v){return Number.isFinite(v)&&v>=0?Math.min(Number.MAX_SAFE_INTEGER,Math.floor(v)):0;}
+    ["g","taken","paid","pos","p5","p4","bust","bankLoans","bankSmallIdx","bankLargeIdx","bankClerkIdx","albumNext","albumLastMax"].forEach(function(k){
+      if(Number.isFinite(old[k])&&old[k]>=0)state[k]=int(old[k]);
+    });
+    POOL.forEach(function(c){var n=old.own&&old.own[c.id];if(Number.isFinite(n)&&n>=1)state.own[c.id]=int(n);keepNoise(state,old,c.id);});
+    if(Array.isArray(old.log))state.log=old.log.slice(0,20).filter(function(l){return Array.isArray(l)&&typeof l[0]==="string"&&Number.isFinite(l[1]);}).map(function(l){return [l[0].slice(0,100),Math.max(-Number.MAX_SAFE_INTEGER,Math.min(Number.MAX_SAFE_INTEGER,Math.floor(l[1])))];});
+    if(old.albumView&&typeof old.albumView==="object"){
+      var v=old.albumView;
+      state.albumView={tiers:Array.isArray(v.tiers)?Array.from(new Set(v.tiers.filter(function(t){return Number.isInteger(t)&&t>=1&&t<=6;}))).slice(0,6):[],
+        own:["all","owned","missing"].includes(v.own)?v.own:"all",isNew:v.isNew===true,dup:v.dup===true,
+        kinds:Array.isArray(v.kinds)?Array.from(new Set(v.kinds.filter(function(k){return ["joke","junk","fish","character"].includes(k);}))).slice(0,4):[],
+        sort:["rarity","copies","newest","number","name"].includes(v.sort)?v.sort:"rarity",dir:v.dir==="asc"?"asc":"desc",q:typeof v.q==="string"?v.q.slice(0,200):""};
     }
-  } catch (e) { /* a private window keeps everything for this visit only */ }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* same as above */ } }
+    if(old.albumSeen&&typeof old.albumSeen==="object"){
+      state.albumSeen={};POOL.forEach(function(c){if(Number.isFinite(old.albumSeen[c.id])&&old.albumSeen[c.id]>=1)state.albumSeen[c.id]=int(old.albumSeen[c.id]);});
+    }
+    if(old.albumMarks&&typeof old.albumMarks==="object"){
+      state.albumMarks={};for(var i=1;i<=6;i++)if(Array.isArray(old.albumMarks[i]))state.albumMarks[i]=Array.from(new Set(old.albumMarks[i].filter(function(v){return [10,25,50,100].includes(v);})));
+      if(Array.isArray(old.albumMarks.species))state.albumMarks.species=Array.from(new Set(old.albumMarks.species.filter(function(v){return Number.isInteger(v)&&v>=0&&v<AnFish.species.length;})));
+    }
+    state.pick=pickOf(old.pick);state.sure=old.sure===true;
+    state.market=sanitizeMarket(old.market);
+    if(state.market.round){
+      var seen=new Set();
+      if(state.market.round.crate.some(function(it){if(seen.has(it.id)||it.qty>= (state.own[it.id]||0))return true;seen.add(it.id);return false;}))state.market.round=null;
+    }
+    state.earn=AnPowers.clean(old.earn,state.own,BY);return state;
+  }
+  var S=safeState(null);
+  try {
+    var old=JSON.parse(localStorage.getItem(KEY)||"null");
+    if(old&&typeof old==="object")S=safeState(old);
+  } catch(e){ /* A private window keeps this visit only. */ }
+  function save() { try { if (window.AnStorage) AnStorage.saveState(S); else localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* same as above */ } }
   function num(n) { return Math.round(n).toLocaleString("en-US"); }
 
   // Drawings.
@@ -899,16 +924,7 @@
     if (e.key !== KEY || busy) return;
     try {
       var next = JSON.parse(e.newValue || "null");
-      if (next && typeof next === "object") {
-        S = { g: 1600, taken: 0, paid: 0, pos: 0, p5: 0, p4: 0, pick: "fish-ascended", sure: false, own: {}, noise: {}, log: [], bust: 0, market: blankMarket() };
-        ["g", "taken", "paid", "pos", "p5", "p4", "bust", "bankLoans", "bankSmallIdx", "bankLargeIdx", "bankClerkIdx", "albumNext", "albumLastMax"].forEach(function (k) { if (isFinite(next[k]) && next[k] >= 0) S[k] = Math.floor(next[k]); });
-        POOL.forEach(function (c) { var n = next.own && next.own[c.id]; if (Number.isFinite(n) && n >= 1) S.own[c.id] = Math.min(Number.MAX_SAFE_INTEGER, Math.floor(n)); keepNoise(S, next, c.id); });
-        if (Array.isArray(next.log)) S.log = next.log.slice(0, 20).filter(function (l) { return Array.isArray(l) && isFinite(l[1]); });
-        ["albumView", "albumSeen", "albumMarks"].forEach(function (k) { if (next[k] && typeof next[k] === "object") S[k] = next[k]; });
-        S.pick = pickOf(next.pick); S.sure = next.sure === true;
-        S.market = sanitizeMarket(next.market); S.earn = AnPowers.clean(next.earn, S.own, BY);
-        paint();
-      }
+      if (next && typeof next === "object") { S=safeState(next); paint(); }
     } catch (err) { /* ignore malformed cross-tab write */ }
   });
 

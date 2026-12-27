@@ -75,8 +75,8 @@ While you wait, this is what the sea is made of:
 - **Your economy**, in the office of the market: a balance sheet of diamonds, fish money and debt, and the Gini coefficient of your duplicates. Pulling to sell loses money on most days. About one day in five it does not, so the day you sell matters.
 - **Pictures to keep.** Any card, a haul of ten or your Fishing Licence with its 15 achievements can be saved or shared. They are drawn in your browser and nothing is uploaded.
 - **Sound made by code.** Every effect comes out of `tools/make_sounds.py`. Effects and music have their own switches, and both start with the first tap. The main screen and Fishnance each have their own song.
-- **A save you can carry.** Copy a short code, a link or scan a QR with your phone. Nothing is sent to a server.
-- **No framework, no build step, no tracking.** Your cards and diamonds stay in your own browser.
+- **A save you can carry.** Play as a guest, or use an optional username and password to sync progress. When account services are configured, you can generate a single-use transfer code for another device.
+- **No framework or frontend build step.** Guest progress is stored in your browser. Optional cloud saves use a separate account service.
 
 <img src="images/readme/parade.svg" width="900" alt="Fourteen fish from the game swim by: soggy, discounted, sleepy, burnt, invisible, overworked and one that is statistically significant.">
 

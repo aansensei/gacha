@@ -55,7 +55,9 @@
       G.save();G.paint();if(window.AnExchange)AnExchange.refresh();render(el);
     };
   }
-  function visit(){if(document.hidden)return;P.state();if(Number(settle(G.state,M.localDay()))|Number(P.daily(G.state))){G.save();G.paint();if(window.AnExchange)AnExchange.refresh();}}
+  function settleDay(){P.state();if(Number(settle(G.state,M.localDay()))|Number(P.daily(G.state))){G.save();G.paint();if(window.AnExchange)AnExchange.refresh();}}
+  // The day's income is recomputed on any device, so arriving must not count as unsynced progress.
+  function visit(){if(document.hidden)return;if(window.AnStorage)AnStorage.quietly(settleDay);else settleDay();}
   visit();G.save();document.addEventListener("visibilitychange",visit);if(window.addEventListener)window.addEventListener("focus",visit);
   window.AnJobs={render:render,make:make,pick:pick,pay:pay,score:score,settle:settle};
 })();

@@ -1,4 +1,4 @@
-// The save code: one line of text that carries the whole save to another device. There is no account and no server.
+// Legacy-compatible TC1 snapshots. The account service claims each code once before loading it.
 // How a code is made: the save is packed small, random noise goes around it, every byte grows by one digit of pi, a number
 // generator shuffles them all, and AES-GCM locks the result. The digit, the generator and the key all come from the SHA-256 hash of a random UUID, so the same save
 // gives a different code every time, and a code with one wrong letter does not open.
@@ -7,9 +7,9 @@
   "use strict";
   var G = window.AnGacha, $ = function (id) { return document.getElementById(id); }, box = $("saveBox");
   if (!G || !box) return;
-  var HEAD = "TC1-", NAME_KEY = "an_gacha_name", MAX_CODE = 200000;
+  var HEAD = "TC1-", NAME_KEY = window.AnStorage ? AnStorage.nameKey : "an_gacha_name", MAX_CODE = 200000;
   var PI = "3141592653589793238462643383279502884197169399375105820974944592307816406286208998628034825342117067";
-  var utf = new TextEncoder(), found = null, turn = 0;
+  var utf = new TextEncoder(), found = null, turn = 0, generation = 0, loading = false;
 
   function bytes(n) { return crypto.getRandomValues(new Uint8Array(n)); }
   function join(list) {
@@ -106,13 +106,31 @@
   function say(text, bad) { $("saveSay").textContent = text; $("saveSay").classList.toggle("bad", !!bad); }
   function forget() { found = null; turn++; $("saveFound").hidden = true; }
 
-  // The code is ready before the button is pressed, because Safari only copies straight from a press.
+  function clearExport() {
+    generation++; $("saveExport").hidden = true; $("saveOut").value = "";
+    $("saveCopy").disabled = true; $("saveLink").disabled = true; $("saveQRWrap").hidden = true;
+    $("saveCopy").textContent = "Copy code"; $("saveMake").disabled = false;
+  }
+  function accountChanged() {
+    if (!window.AnAccount || !AnAccount.canExport()) clearExport();
+  }
   function openSave() {
-    forget(); say(""); $("saveLink").disabled=true; $("saveQRWrap").hidden=true; $("saveIn").value = ""; $("saveOut").value = ""; $("saveCopy").disabled = true; $("saveCopy").textContent = "Copy code";
+    forget(); clearExport(); say(""); $("saveIn").value = ""; $("transferPanel").open = false;
     $("saveSum").textContent = sum(G.state);
     G.play("open", 0.65); if(!box.open)box.showModal(); $("saveClose").focus({ preventScroll: true });
-    encode(G.state, name()).then(function (code) { $("saveOut").value = code; $("saveCopy").disabled = false; $("saveLink").disabled=false; try{$("saveQR").innerHTML=AnQR.svg(link(code)); $("saveQRWrap").hidden=false;}catch(e){$("saveQRWrap").hidden=true;} }, function () { say("This browser cannot make a code.", true); });
   }
+  $("saveMake").addEventListener("click", async function () {
+    if (!window.AnAccount || !AnAccount.canExport()) { say("Log in first.", true); return; }
+    clearExport(); var me = generation; $("saveMake").disabled = true; $("saveExport").hidden = false;
+    try {
+      var code = await AnAccount.issue();
+      if (me !== generation || !box.open || !AnAccount.canExport()) return;
+      $("saveOut").value = code; $("saveCopy").disabled = false; $("saveLink").disabled = false;
+      try { $("saveQR").innerHTML = AnQR.svg(link(code)); $("saveQRWrap").hidden = false; } catch (_) { $("saveQRWrap").hidden = true; }
+      say("One-use code ready.");
+    } catch (e) { if (me === generation) say(e.message || "Could not make a code.", true); }
+    finally { if (me === generation) $("saveMake").disabled = false; }
+  });
   $("openSave").addEventListener("click",openSave);
   function link(code){return "https://aansensei.dev/gacha/#s="+code;}
   $("saveLink").addEventListener("click",function(){navigator.clipboard.writeText(link($("saveOut").value)).then(function(){say("Link copied. Send it to yourself.");},function(){say("Could not copy the link.",true);});});
@@ -124,36 +142,44 @@
   });
   $("saveIn").addEventListener("input", function () { forget(); say(""); });
   $("saveForm").addEventListener("submit", function (e) {
-    e.preventDefault(); forget();
-    var me = turn, code = $("saveIn").value;
+    e.preventDefault(); if (loading) return; forget();
+    if (!window.AnAccount || !AnAccount.canRedeem()) { say("Connect to the save server first.",true); return; }
+    var me = turn, code = $("saveIn").value.trim();
+    if(code.length>200500){say("This code is too long.",true);return;}
+    try { var url = new URL(code); if (url.hash.startsWith("#s=")) code = url.hash.slice(3); } catch (_) {}
+    code = code.replace(/\s+/g,"");
     if (!code.trim()) { say("Paste a code first.", true); $("saveIn").focus(); return; }
     say("Opening it.");
-    decode(code).then(function (got) {
+    var lookup = code.startsWith("TC2-") ? AnAccount.previewCode(code) : decode(code);
+    lookup.then(function (got) {
       if (me !== turn) return;
-      found = got; say(""); $("saveNew").textContent = sum(got.state); $("saveFound").hidden = false; G.play("open", 0.55); $("saveLoad").focus({ preventScroll: true }); $("saveFound").scrollIntoView({ block: "nearest" });
-    }, function () { if (me === turn) say("This code does not open. A piece is missing, or somebody changed it.", true); });
+      found = {state:got.state,name:got.name,code:code}; say(""); $("saveNew").textContent = sum(got.state); $("saveFound").hidden = false; G.play("open", 0.55); $("saveLoad").focus({ preventScroll: true }); $("saveFound").scrollIntoView({ block: "nearest" });
+    }, function (err) { if (me === turn) say(err && err.code ? err.message : "This code does not open. A piece is missing, or somebody changed it.", true); });
   });
-  $("saveLoad").addEventListener("click", function () {
-    if (!found) return;
-    // The view of the album belongs to the device, so it stays as it is here.
-    var next = found.state; if (G.state.albumView) next.albumView = G.state.albumView;
-    G.state = next; G.save();
+  $("saveLoad").addEventListener("click", async function () {
+    if (!found || loading || !window.AnAccount || !AnAccount.canRedeem()) return;
+    loading = true; $("saveLoad").disabled = true; $("saveIn").disabled = true; $("savePreview").disabled = true; $("saveClose").disabled = true;
+    say("Redeeming this code…");
     try {
-      if (localStorage.getItem("an_gacha") !== JSON.stringify(next)) throw new Error("not kept");
-      if (found.name) localStorage.setItem(NAME_KEY, found.name); else localStorage.removeItem(NAME_KEY);
-    } catch (e) { /* a private window keeps nothing, and the reload brings back what it had */ }
-    location.reload();
+      await AnAccount.redeem(found.code,found);
+    } catch (err) {
+      say(err.message || "Could not redeem. Your game is unchanged.",true);
+    } finally {
+      loading = false; $("saveClose").disabled = false;
+      var available = AnAccount.canRedeem();
+      $("saveIn").disabled = !available; $("savePreview").disabled = !available; $("saveLoad").disabled = !available;
+    }
   });
-  $("saveClose").addEventListener("click", function () { G.play("close", 0.55); box.close(); });
-  box.addEventListener("click", function (e) { if (e.target === box) { G.play("close", 0.55); box.close(); } });
-  box.addEventListener("cancel", function () { G.play("close", 0.55); });
-  box.addEventListener("close", function () { forget(); $("saveOut").value = ""; $("saveIn").value = ""; });
+  $("saveClose").addEventListener("click", function () { if (!loading) { G.play("close", 0.55); box.close(); } });
+  box.addEventListener("click", function (e) { if (e.target === box && !loading) { G.play("close", 0.55); box.close(); } });
+  box.addEventListener("cancel", function (e) { if (loading) e.preventDefault(); else G.play("close", 0.55); });
+  box.addEventListener("close", function () { forget(); clearExport(); $("saveIn").value = ""; });
 
   var incoming="";
-  function previewLink(){if(!incoming)return;openSave();$("saveIn").value=incoming;$("saveForm").requestSubmit();incoming="";}
+  function previewLink(){if(!incoming)return;openSave();$("transferPanel").open=true;$("saveIn").value=incoming;if(window.AnAccount&&AnAccount.canRedeem())$("saveForm").requestSubmit();else say("Connect to the save server, then open this code.",true);incoming="";}
   function readLink(){if(!location.hash.startsWith("#s="))return;incoming=location.hash.slice(3);history.replaceState(null,"",location.pathname+location.search);if(!window.AnLoad||!AnLoad.isOpen())previewLink();}
   if(window.addEventListener){window.addEventListener("hashchange",readLink);window.addEventListener("anload",function(e){if(e.detail.phase==="done")previewLink();});}
   readLink();
-  window.AnSave = { encode: encode, decode: decode, pack:pack, unpack:unpack };
+  window.AnSave = { encode: encode, decode: decode, pack:pack, unpack:unpack, accountChanged:accountChanged };
 
 })();

@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://trycatch-api.aansensei.dev https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self' blob:">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Try Catch | An Nguyen</title>
 <meta name="description" content="A gacha you play by fishing. Free diamonds, honest odds, 1,000 cards, and most of them are garbage.">
@@ -17,6 +19,9 @@
 <link rel="icon" type="image/png" sizes="96x96" href="images/icon-96.png">
 <link rel="icon" type="image/svg+xml" sizes="any" href="images/icon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="images/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Try Catch">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,700;1,800&family=M+PLUS+1p:wght@500;800;900&display=swap">
@@ -29,6 +34,7 @@
 <link rel="stylesheet" href="css/market.css?v=9">
 <link rel="stylesheet" href="css/exchange.css?v=1">
 <link rel="stylesheet" href="css/earn.css?v=2">
+<link rel="stylesheet" href="css/account.css?v=2">
 </head>
 <body>
 <canvas id="world" aria-hidden="true"></canvas>
@@ -62,14 +68,14 @@
 <h1></h1>
 <p class="rank slab"><b data-t="UR">UR</b><span id="hello"></span></p>
 <div class="depth slab" id="depth"><span class="depth-line" aria-hidden="true"><i class="depth-bob"><b id="depthText"></b></i><svg class="depth-goal" viewBox="0 0 46 26"><path d="M1 13C8 3 22 1 32 11L44 3C41 10 41 16 44 23L32 15C22 25 8 23 1 13Z"/></svg></span><p><span id="pity"></span> <b class="luck" id="luck"></b></p></div>
-<div class="links"><button type="button" class="key" id="openAlbum">Album<span id="albumCount"></span></button><button type="button" class="key market-btn" id="openMarket">Fishnance<span id="marketMove"></span></button><button type="button" class="key" id="openRates">Rates<span>all true</span></button><button type="button" class="key carry" id="openSave" aria-label="Move your save to another device"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8v8M4.8 6.8 8 10l3.2-3.2M2.4 10.6v3.2h11.2v-3.2"/></svg>Save</button></div>
+<div class="links"><button type="button" class="key" id="openAlbum">Album<span id="albumCount"></span></button><button type="button" class="key market-btn" id="openMarket">Fishnance<span id="marketMove"></span></button><button type="button" class="key" id="openRates">Rates<span>all true</span></button><button type="button" class="key carry" id="openSave" aria-label="Account and game saves"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8v8M4.8 6.8 8 10l3.2-3.2M2.4 10.6v3.2h11.2v-3.2"/></svg>Save</button></div>
 </section>
 <div class="pulls">
 <button type="button" class="tank" data-pull="1">Pull x1</button>
 <button type="button" class="tank tank-ten" data-pull="10">Pull x10</button>
 </div>
 </main>
-<footer class="own">Pretend diamonds only. No real money, no refunds<span>, no fish were harmed</span>. <small>© 2026 Cao Thien An Nguyen</small></footer>
+<footer class="own">Pretend diamonds only. No real money, no refunds<span>, no fish were harmed</span>. <small>© 2026 Cao Thien An Nguyen <button type="button" id="openInstall" class="install-link">Install game</button></small></footer>
 <noscript><p class="nojs">The gacha runs on JavaScript. Without it you are, statistically, the luckiest person here.</p></noscript>
 
 <dialog class="show" id="show" aria-label="Your pull">
@@ -252,7 +258,7 @@
 <div class="alb-fsheet-head"><strong>Filters</strong><button type="button" class="alb-fsheet-close" id="albFilterClose" aria-label="Close filters">Done</button></div>
 <div class="alb-search-wrap">
 <svg class="alb-search-ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="M13.5 13.5 17 17"/></svg>
-<input type="search" id="albSearch" class="alb-search" placeholder="Search owned cards" aria-label="Search owned cards" autocomplete="off" spellcheck="false">
+<input type="search" id="albSearch" class="alb-search" placeholder="Search owned cards" aria-label="Search owned cards" autocomplete="off" spellcheck="false" maxlength="200">
 <button type="button" class="alb-search-clear" id="albSearchClear" aria-label="Clear search" hidden>Clear</button>
 </div>
 <div class="alb-groups">
@@ -331,13 +337,88 @@
 <p>Every tenth pull in a row without SR gives you at least SR. After 73 pulls without UR the odds climb by 6 points a pull, and pull 90 always lands.</p><p>The pick up is <b id="ratesPick"></b> now, and you can change it at any time. Half of all UR are the pick up. The other half is shared evenly by the other <span id="ratesOther"></span> UR. If your UR is not the pick up, your next UR is, for certain. Changing the pick up keeps your count and that promise.</p><p>Some SSR first appear as SR, and some UR as SSR, and turn over in front of you. That is only theatre: the result is decided when you press Pull.</p><p>These are the real numbers in the code. The house does not cheat. It simply does not care.</p></dialog>
 
 
-<dialog class="sheet save-sheet" id="saveBox" aria-labelledby="saveTitle"><button type="button" class="key" id="saveClose" aria-label="Close the save window">Close</button><h2 id="saveTitle">Take it with you</h2>
-<p>One code holds your whole game: <b id="saveSum"></b>.</p>
-<div class="save-row"><input id="saveOut" readonly aria-label="Your save code" placeholder="Making your code"><button type="button" class="key" id="saveCopy" disabled>Copy code</button></div>
-<div class="earn-actions"><button type="button" class="key" id="saveLink" disabled>Copy link</button></div><div id="saveQRWrap" hidden><button type="button" class="key" id="saveShowQR">Show QR</button><div id="saveQR"></div></div><p class="save-small">Anyone with this code can load your game, so send it only to yourself. It does not update on its own: after more pulls, copy a new one.</p>
-<form class="save-form" id="saveForm"><label for="saveIn">Coming from another device?</label><div class="save-row"><input id="saveIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste your code here"><button class="key">Open it</button></div></form>
-<p class="save-say" id="saveSay" aria-live="polite"></p>
-<div class="save-found" id="saveFound" hidden><p>Inside: <b id="saveNew"></b>. It replaces the game on this device.</p><button type="button" class="key save-go" id="saveLoad">Load this save</button></div></dialog>
+<dialog class="sheet save-sheet account-sheet" id="saveBox" aria-labelledby="saveTitle">
+<button type="button" class="key" id="saveClose" aria-label="Close the save window">Close</button>
+<h2 id="saveTitle">Your fishing log</h2>
+<div class="account-panel" id="accountPanel">
+  <div class="account-ticket">
+    <div class="account-avatar" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M24 4v27m-8-22h16M11 22H5c0 12 8 20 19 21 11-1 19-9 19-21h-6M5 22l8 6m30-6-8 6"/><circle cx="24" cy="6" r="3"/></svg></div>
+    <div><b id="accountName">Your account</b><p id="saveSum">Your current catch</p></div>
+    <span class="account-stamp" id="accountBadge" data-phase="guest">GUEST</span>
+  </div>
+  <div id="accountGuest">
+    <div class="account-tabs" aria-label="Account action">
+      <button type="button" id="accountLoginTab" aria-pressed="true">Log in</button>
+      <button type="button" id="accountCreateTab" aria-pressed="false">Create account</button>
+    </div>
+    <p class="account-hint" id="accountHint">A username and password keep your catch across devices.</p>
+    <form id="accountForm" class="account-form">
+      <label for="accountUser">Username</label>
+      <input id="accountUser" name="username" placeholder="your_fishing_name" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="24" required>
+      <label for="accountPassword">Password</label>
+      <input type="password" id="accountPassword" name="password" autocomplete="current-password" placeholder="Your password" minlength="1" maxlength="200" required>
+      <div id="accountCaptcha" hidden></div>
+      <button type="submit" class="key account-primary" id="accountSubmit">Log in</button>
+    </form>
+    <p class="account-note">Keep fishing as a guest anytime. Your guest progress stays on this browser, not in the cloud.</p>
+  </div>
+  <div id="accountChoose" class="account-conflict" hidden>
+    <b>Which catch do you want?</b><p>Your account save stays as it is unless you replace it. The guest catch also stays on this browser.</p>
+    <div class="account-actions"><button type="button" class="key account-primary" id="accountTakeCloud">Play account save</button><button type="button" class="key" id="accountTakeGuest">Use guest catch</button><button type="button" class="key" id="accountChooseCancel">Cancel login</button></div>
+  </div>
+  <div id="accountMember" hidden>
+    <p class="account-hint">Your account carries your game across devices.</p>
+    <div class="account-actions"><button type="button" class="key account-primary" id="accountSync">Save now</button><button type="button" class="key" id="accountLogout">Log out</button></div>
+  </div>
+  <div id="accountConflict" class="account-conflict" hidden>
+    <b>Two different saves</b><p>Another device changed your account. Pick the progress you want to keep.</p>
+    <div class="account-actions"><button type="button" class="key" id="accountKeepLocal">Keep this device</button><button type="button" class="key" id="accountUseCloud">Use cloud save</button></div>
+  </div>
+  <p id="accountStatus" class="account-status" aria-live="polite"></p>
+</div>
+<details class="transfer-panel" id="transferPanel">
+  <summary>Transfer a catch <span>One-use save codes</span></summary>
+  <p class="account-note" id="saveGuestHint">Log in to generate a transfer code. You can redeem older codes as a guest.</p>
+  <div id="saveTransfer" hidden>
+    <p class="account-note">A transfer code carries a synced snapshot of your catch. Use it once within 7 days.</p>
+    <button type="button" class="key" id="saveMake">Make a code</button>
+    <div id="saveExport" hidden>
+      <div class="save-row"><input id="saveOut" readonly aria-label="Your one-use save code" placeholder="Making your code"><button type="button" class="key" id="saveCopy" disabled>Copy code</button></div>
+      <div class="earn-actions"><button type="button" class="key" id="saveLink" disabled>Copy link</button></div>
+      <div id="saveQRWrap" hidden><button type="button" class="key" id="saveShowQR">Show QR</button><div id="saveQR"></div></div>
+      <p class="save-small">Anyone who has the code can use it. Keep it private.</p>
+    </div>
+  </div>
+  <form class="save-form" id="saveForm"><label for="saveIn">Have a save code?</label><div class="save-row"><input id="saveIn" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="200500" placeholder="Paste code or link"><button class="key" id="savePreview">Open it</button></div></form>
+  <p class="save-say" id="saveSay" aria-live="polite"></p>
+  <div class="save-found" id="saveFound" hidden><p>Inside: <b id="saveNew"></b>. Redeeming replaces your current progress and uses the code for good.</p><button type="button" class="key save-go" id="saveLoad">Redeem this save</button></div>
+</details>
+</dialog>
+<dialog class="sheet install-sheet" id="installBox" aria-labelledby="installTitle">
+<button type="button" class="key" id="installClose">Close</button>
+<div class="install-hero"><img src="images/icon-180.png" width="66" height="66" alt=""><div><h2 id="installTitle">Take the sea home</h2><p>Install Try Catch like an app.</p></div></div>
+<p id="installAlready" class="install-done" hidden>Already installed. You're fishing from the home screen!</p>
+<button class="key account-primary" type="button" id="installNative" hidden>Install Try Catch</button>
+<div class="account-tabs install-tabs" aria-label="Device">
+  <button type="button" data-install-platform="ios" aria-pressed="true">iPhone / iPad</button>
+  <button type="button" data-install-platform="android" aria-pressed="false">Android</button>
+  <button type="button" data-install-platform="desktop" aria-pressed="false">Computer</button>
+</div>
+<ol id="installIOS" class="install-steps">
+<li><div class="install-step-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M10 10 16 4l6 6M16 4v17M9 15H5v13h22V15h-4"/></svg></div><div><b>Open in Safari, then Share</b><p>On iPhone, open the page menu or tap the Share icon. On iPad, tap Share.</p></div></li>
+<li><div class="install-step-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="5" width="22" height="22" rx="5"/><path d="M16 10v12M10 16h12"/></svg></div><div><b>Add to Home Screen</b><p>Scroll the share menu. If missing, use Edit Actions or More.</p></div></li>
+<li><div class="install-step-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m7 16 6 6L26 9"/></svg></div><div><b>Open as Web App, then Add</b><p>Turn on the option if shown. Launch from your Home Screen.</p></div></li>
+</ol>
+<ol id="installAndroid" class="install-steps" hidden>
+<li><div class="install-step-icon">1</div><div><b>Open Try Catch in Chrome</b><p>Tap the three-dot menu.</p></div></li>
+<li><div class="install-step-icon">2</div><div><b>Install app / Add to Home screen</b><p>Confirm to keep the icon on your phone.</p></div></li>
+</ol>
+<ol id="installDesktop" class="install-steps" hidden>
+<li><div class="install-step-icon">1</div><div><b>Open in Chrome or Edge</b><p>Look for an install icon in the address bar or the browser menu.</p></div></li>
+<li><div class="install-step-icon">2</div><div><b>Install or create a shortcut</b><p>Launch Try Catch from your apps or desktop.</p></div></li>
+</ol>
+<p class="account-note">Once installed, log in with the same account to bring your cloud save along. The game still needs an internet connection to load.</p>
+</dialog>
 
 <dialog class="sheet short-sheet" id="short" aria-labelledby="shortTitle" aria-describedby="shortText"><h2 id="shortTitle">Not enough diamonds</h2>
 <p id="shortText"></p>
@@ -350,16 +431,20 @@
 <script src="js/tips.js?v=5" defer></script>
 <script src="js/bait.js?v=4" defer></script>
 <script src="js/load.js?v=1" defer></script>
-<script src="js/powers.js?v=1" defer></script>
+<script src="js/powers.js?v=2" defer></script>
 <script src="js/rings.js?v=1" defer></script>
-<script src="js/gacha.js?v=48" defer></script>
-<script src="js/share.js?v=10" defer></script>
-<script src="js/market.js?v=13" defer></script>
+<script src="js/account-config.js?v=3" defer></script>
+<script src="js/account-storage.js?v=4" defer></script>
+<script src="js/gacha.js?v=51" defer></script>
+<script src="js/share.js?v=11" defer></script>
+<script src="js/market.js?v=14" defer></script>
 <script src="js/exchange.js?v=4" defer></script>
 <script src="js/tank.js?v=2" defer></script>
-<script src="js/jobs.js?v=2" defer></script>
+<script src="js/jobs.js?v=3" defer></script>
 <script src="js/bank.js?v=17" defer></script>
 <script src="js/qr.js?v=1" defer></script>
-<script src="js/save.js?v=2" defer></script>
+<script src="js/account.js?v=5" defer></script>
+<script src="js/save.js?v=4" defer></script>
+<script src="js/install.js?v=1" defer></script>
 </body>
 </html>
