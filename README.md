@@ -84,9 +84,11 @@ While you wait, this is what the sea is made of:
 
 Pull 90 always lands, if none of the 89 before it did. These are some of the people you may meet on the way down.
 
-<a href="https://aansensei.dev/gacha/"><picture><source media="(max-width: 767px)" srcset="images/readme/cast-phone.svg"><img src="images/readme/cast.svg" width="900" alt="Nine painted characters side by side: Black Box, Monte Carlo, Cold Start, Hallucination, Early Stopping, The Fish, Ascended, Ground Truth, Gradient Descent, Recursion"></picture></a>
+<a href="https://aansensei.dev/gacha/"><picture><source media="(max-width: 767px)" srcset="images/readme/cast-phone.svg"><img src="images/readme/cast.svg" width="900" alt="Nine painted characters side by side: Outlier, Black Box, Cold Start, Hallucination, Early Stopping, The Fish, Ascended, Ground Truth, Gradient Descent, Random Forest"></picture></a>
 
-<p align="center"><img src="images/readme/ur.jpg" width="440" alt="A UR card: a mermaid with a lantern swims down a glowing reef beside a whale"> <img src="images/readme/haul.jpg" width="440" alt="The result of ten pulls as ten slanted strips"></p>
+<p><img src="images/readme/ur.webp" width="900" alt="A UR card: a mermaid with a lantern swims down a glowing reef beside a whale"></p>
+
+<p><img src="images/readme/haul.webp" width="900" alt="The result of ten pulls as ten slanted strips"></p>
 
 <h3><img src="images/readme/seabed.svg" width="900" alt="The seabed. You can touch it"></h3>
 
