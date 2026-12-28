@@ -572,7 +572,7 @@ check("Tune voice lines clean and complete",
   st.dum = 2;
   const syn = TN.executeHandTune(target, "", "small", rnd, st), paid = st.earn.tankBank, one = st.dum === 1 && st.own[target] === 1;
   st.own[target] = 3;
-  check("Objects take Synthetic Data, characters take Lady Dummelia, SSR and SR take Bootstrap Sample", ["job-application", "sea-monster"].every((id) => TN.standFor(id).key === "syn") && U.filter((c) => c.art && !c.thing).every((c) => TN.standFor(c.id).key === "dum") && [...ssrCards.map((c) => c.id), "rubber-duck"].every((id) => TN.standFor(id).key === "boo"), "syn, dum, boo");
+  check("Objects take Synthetic Data, UR and SR characters take Lady Dummelia, only SSR take Bootstrap Sample", ["job-application", "sea-monster"].every((id) => TN.standFor(id).key === "syn") && [...U.filter((c) => c.art && !c.thing).map((c) => c.id), "rubber-duck"].every((id) => TN.standFor(id).key === "dum") && ssrCards.every((c) => TN.standFor(c.id).key === "boo") && POOL.filter((c) => c.r < 5).every((c) => TN.standFor(c.id).key !== "boo"), "syn, dum, boo");
   const low = makeState({ [ssrCards[0].id]: 1 }); low.g = 9000; low.syn = low.dum = 3; low.boo = 1;
   const boot = TN.executeHandTune(ssrCards[0].id, "", "small", rnd, low), dry = makeState({ [ssrCards[0].id]: 1 }); dry.g = 9000; dry.syn = dry.dum = 3; dry.boo = 0;
   check("Training an SSR spends a Bootstrap Sample and no UR stand in", boot.use === "stand" && low.boo === 0 && low.syn === 3 && low.dum === 3 && !TN.executeHandTune(ssrCards[0].id, "", "small", rnd, dry).ok, low.boo);

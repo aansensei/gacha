@@ -16,9 +16,9 @@
     5: { d: [250, 500, 1000, 2000, 4000], copies: [1, 0, 1, 0, 1] },
     6: { d: [500, 1000, 2000, 4000, 8000], copies: [1, 1, 1, 1, 1] }
   };
-  // The three cards outside the 1,000 stand in for a copy. For a UR: Synthetic Data for a fish or an object, Lady Dummelia the Zeroth, a dummy variable, for a character. For an SSR or an SR character: Bootstrap Sample. They do nothing else, and are counted in state.syn, state.dum and state.boo.
+  // The three cards outside the 1,000 stand in for a copy. For a UR: Synthetic Data for a fish or an object, Lady Dummelia the Zeroth, a dummy variable, for a character, and she serves SR characters too. For an SSR: Bootstrap Sample. They do nothing else, and are counted in state.syn, state.dum and state.boo.
   var STAND = { fish: { id: "synthetic-data", key: "syn", name: "Synthetic Data" }, other: { id: "dummy-variable", key: "dum", name: "Lady Dummelia the Zeroth" }, low: { id: "bootstrap-sample", key: "boo", name: "Bootstrap Sample" } };
-  function standFor(card) { var c = cardOf(card); return c.r < 6 ? STAND.low : c.k || c.thing ? STAND.fish : STAND.other; }
+  function standFor(card) { var c = cardOf(card); return c.r === 5 ? STAND.low : c.k || c.thing ? STAND.fish : STAND.other; }
   var SALARY = { 4: 10, 5: 30, 6: 80 };
   var RESPEC_COST = 2000;
   var BASE_MILESTONES = [50, 250, 500, 1000];
@@ -817,7 +817,7 @@
 
     var cards = labCandidates(s);
     var shown = cards.slice(0, labLimit);
-    var synHtml = '<div class="tn-stands">' + [[STAND.low, "an SSR or an SR character"], [STAND.other, "a UR character"], [STAND.fish, "a UR fish or object"]].map(function (x) {
+    var synHtml = '<div class="tn-stands">' + [[STAND.low, "an SSR"], [STAND.other, "a UR or SR character"], [STAND.fish, "a UR fish or object"]].map(function (x) {
       return '<div class="tn-syn"><span class="tn-spare-pic">' + thumbHtml(G().by[x[0].id]) + '</span><p><strong>' + x[0].name + ' x' + G().num(s[x[0].key] || 0) + '</strong> Worth nothing. Stands in for one copy of ' + x[1] + '.</p></div>';
     }).join("") + '</div>';
     var gridHtml = synHtml + (cards.length === 0

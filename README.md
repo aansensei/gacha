@@ -90,9 +90,9 @@ The cards you catch can be trained. Every epoch leaves an enamel star on the car
 
 A hand-tuned epoch costs diamonds, and some epochs also take a copy of the same card. A UR takes a copy every time. At epoch 5, **Overfit** makes her earn 30% more in the tank, and **Generalise** makes the whole tank earn 4% more. Changing your mind costs 2,000 diamonds.
 
-<p><img src="images/readme/tune-stand.svg" width="900" alt="Synthetic Data counts as a copy of a UR fish or object, Lady Dummelia the Zeroth as a UR character, Bootstrap Sample as an SSR or SR character."></p>
+<p><img src="images/readme/tune-stand.svg" width="900" alt="Synthetic Data counts as a copy of a UR fish or object, Lady Dummelia the Zeroth as a UR or SR character, Bootstrap Sample as an SSR."></p>
 
-Three cards outside the 1,000 can stand in for a missing copy. Half of the lost 50/50s are **Synthetic Data** or **Lady Dummelia the Zeroth**, two UR worth nothing on their own. A quarter of all SSR are **Bootstrap Sample**. Every player starts with one Synthetic Data and one Lady Dummelia.
+Three cards outside the 1,000 can stand in for a missing copy. Half of the lost 50/50s are **Synthetic Data** or **Lady Dummelia the Zeroth**, two UR worth nothing on their own, and Lady Dummelia also serves SR characters. A quarter of all SSR are **Bootstrap Sample**, which stands in for an SSR only. Every player starts with one Synthetic Data and one Lady Dummelia.
 
 <h3><img src="images/readme/depth-90.svg" width="900" alt="90 meters. Always UR"></h3>
 
