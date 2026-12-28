@@ -1598,7 +1598,7 @@
       var ep = AnTune.epoch(c.id, G.state), tMode = AnTune.mode(c);
       if (tMode === "hand") {
         var np = AnTune.nextPrice(c, G.state);
-        lookTune.innerHTML = '<button type="button" class="look-tune-btn" id="lookTuneOpen">' + (np ? "Fine-tune: " + G.num(np.diamonds) + " + " + np.data + " data" : "Epoch 5 | " + AnTune.choiceName(AnTune.choice(c.id, G.state))) + "</button>";
+        lookTune.innerHTML = '<button type="button" class="look-tune-btn" id="lookTuneOpen">' + (np ? "Fine-tune: " + G.num(np.diamonds) + (np.copies ? " + 1 copy" : "") : "Epoch 5 | " + AnTune.choiceName(AnTune.choice(c.id, G.state))) + "</button>";
         lookTune.hidden = false;
       } else {
         lookTune.innerHTML = '<p class="look-tune-note">' + (ep ? AnTune.starSvg(ep, 13) + " " : "") + "Epoch " + ep + ' / 3. <button type="button" id="lookTuneAuto">Auto-tune settings</button></p>';

@@ -34,10 +34,10 @@ BUST_OVERRIDES = dict(cut_art.BUST)
 # The bust is a crop of the wide painting: left, top and width as fractions of it. The height is 1.25 times the width.
 # A character that is not listed gets a bust from the cut out figure.
 SCENE_BUST = {
-    "attention": (0.511, 0.068, 0.279),
+    "attention": (0.525, 0.155, 0.225),
     "black-box": (0.42, 0.08, 0.22),
     "cold-start": (0.567, 0.108, 0.237),
-    "confounder": (0.587, 0.072, 0.186),
+    "confounder": (0.4, 0.03, 0.235),
     "data-leakage": (0.525, 0.135, 0.235),
     "dropout": (0.54, 0.081, 0.251),
     "early-stopping": (0.541, 0.097, 0.221),
@@ -45,16 +45,16 @@ SCENE_BUST = {
     "gradient-descent": (0.508, 0.18, 0.231),
     "ground-truth": (0.409, 0.116, 0.185),
     "hallucination": (0.527, 0.112, 0.21),
-    "legacy-code": (0.529, 0.149, 0.224),
+    "legacy-code": (0.468, 0.055, 0.185),
     "local-minimum": (0.515, 0.107, 0.231),
-    "monte-carlo": (0.5, 0.093, 0.237),
-    "null-knight": (0.561, 0.067, 0.201),
+    "monte-carlo": (0.452, 0.17, 0.2),
+    "null-knight": (0.448, 0.235, 0.19),
     "outlier": (0.352, 0.05, 0.235),
     "overfit": (0.584, 0.131, 0.178),
     "p-value": (0.492, 0.2, 0.22),
     "random-forest": (0.505, 0.145, 0.235),
     "recursion": (0.505, 0.012, 0.34),
-    "rubber-duck": (0.538, 0.157, 0.202),
+    "rubber-duck": (0.455, 0.065, 0.19),
     "sea-monster": (0.535, 0.17, 0.262),
 }
 
