@@ -263,7 +263,7 @@ dialog { color: var(--ink); }
 .void { position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; pointer-events: none; opacity: 0; color: #8fb4d6; font: italic 700 54px/1 var(--num); letter-spacing: .5em; }
 .void.go { animation: void 1.15s linear both; }
 
-.cutin { position: absolute; inset: 0; z-index: 6; display: none; place-items: center; overflow: hidden; }
+.cutin { position: absolute; inset: 0; z-index: 6; display: none; grid-template: 100% / 100%; place-items: center; overflow: hidden; }
 .cutin.go { display: grid; background: rgba(10, 28, 66, .6); }
 .cutin > * { grid-area: 1 / 1; }
 .cutin-band { position: relative; width: 130vw; height: 40vh; overflow: hidden; border-block: 7px solid #fff; background: var(--tri), linear-gradient(100deg, var(--bg1), var(--bg2) 45%, var(--c)); transform: rotate(-7deg); animation: band 1.2s cubic-bezier(.2, .9, .3, 1) both; }
@@ -467,7 +467,7 @@ table { width: 100%; border-collapse: collapse; } th, td { padding: 10px 0; text
   .kana { right: auto; left: 4vw; top: 36%; font-size: 31vw; }
   .plate { left: 14px; right: 14px; bottom: calc(26px + env(safe-area-inset-bottom)); width: auto; } .plate-tier { font-size: 38vw; } .plate h2 { padding: 18px 34px 0 26px; font-size: 31px; } .plate h2.long { font-size: 25px; } .plate-q { padding: 8px 30px 18px 21px; }
   .paint img { object-position: 50% 0; } .dark .paint-full { opacity: 1; filter: brightness(.34) saturate(.5); } .dark .paint-shade { opacity: .26; } .lit .paint-full { animation-name: wake; } .paint-jp { top: 12.5vh; right: 16px; font-size: 20px; }
-  .cutin-band { height: 28vh; } .cutin-band.thin { height: 8px; margin-top: 40vh; } .cutin-art { height: 92%; width: auto; } .eyes .cutin-art { width: 160%; height: auto; }
+  .cutin-band { height: 28vh; } .cutin-band.thin { height: 8px; margin-top: 40vh; } .cutin-art { height: 92%; width: auto; } .eyes .cutin-art { width: 128%; height: auto; }
   #haul { grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 0 6px; row-gap: 10px; column-gap: 3px; max-width: 640px; } .strip { --cut: 7px; height: min(33vh, 274px); margin: 0; } .one .strip { --cut: 16px; height: 48vh; } .strip-art { flex-basis: 52%; } .strip-in { background: linear-gradient(transparent 52%, #fff 52.2%), var(--tri) 0 0 / 50px 44px, linear-gradient(150deg, var(--bg1), var(--bg2)); } .strip.r6 .strip-in { background: linear-gradient(transparent 52%, #fff 52.2%), var(--tri) 0 0 / 50px 44px, linear-gradient(150deg, #7fe5ff, #b79cff 40%, #ff9bd0 75%, #ffe07a); } .strip-tier { font-size: 28px; margin: -.44em 0 0 6px; -webkit-text-stroke-width: 4px; } .strip.r6 .strip-tier { font-size: 32px; } .strip-name { padding: 1px 6px 0 5px; font-family: "Barlow Condensed", "M PLUS 1p", sans-serif; font-style: normal; font-weight: 700; font-size: 13px; line-height: 1.08; letter-spacing: -.01em; -webkit-line-clamp: 4; } .strip-meta { padding: 4px 8px 5px 4px; gap: 2px; } .strip-stars svg { width: 9px; height: 9px; } .strip-no { font-size: 12px; } .one .strip-name { font-family: "M PLUS 1p", sans-serif; font-size: 18px; padding: 2px 16px 0; } .one .strip-meta { padding: 6px 18px 8px 10px; } .strip em { font-size: 12px; padding: 1px 6px; top: 4px; right: 2px; }
   .results { gap: 18px; } .results-actions { gap: 20px; } .results-actions .tank { min-width: 190px; padding-left: 66px; } .results-actions .key { min-height: 80px; min-width: 104px; }
   .reel { bottom: calc(15vh + env(safe-area-inset-bottom)); }
@@ -614,3 +614,28 @@ table { width: 100%; border-collapse: collapse; } th, td { padding: 10px 0; text
 @media (max-width: 760px), (max-aspect-ratio: 1/1) { #haul:not(.one) .strip:is(.r5, .r6) { --band: 5px; --line: 2px; } #haul:not(.one) .fr-c { width: 20px; height: 20px; } #haul:not(.one) .fr-c:first-child { top: -9px; } #haul:not(.one) .fr-c:nth-child(2) { bottom: -9px; } #haul:not(.one) .fr-top { width: 52px; height: 26px; margin-left: -23px; top: -20px; } }
 @media (max-width: 520px) { #haul:not(.one) { row-gap: 13px; column-gap: 13px; padding: 0 12px; } #haul:not(.one) .strip:is(.r5, .r6) { --band: 4px; --line: 1.5px; } #haul:not(.one) .fr-top { width: 44px; height: 22px; margin-left: 0; left: auto; right: 14px; top: -14px; } #haul:not(.one) .fr-c { display: none; } }
 @media (max-height: 560px) and (min-aspect-ratio: 1/1) { #haul:not(.one) .fr-top { width: 56px; height: 28px; margin-left: -25px; top: -22px; } }
+
+/* The close-up of a UR shows the whole face in the picture, framed in rainbow, with a glint of light across it. */
+.cutin.r6.eyes .cutin-band.thin { margin-top: min(54vw, 93vh); }
+.cutin.r6.eyes .cutin-band:not(.thin) { height: min(48vw, 84vh); border-block: 8px solid; border-image: linear-gradient(90deg, #59dcff, #a98bff, #ff8ec8, #ffd76a, #7fe7b0) 1; animation-duration: 1.75s; }
+.cutin.r6.eyes:not(.eyes-swap) .cutin-art { width: 112vw; animation: urface 1.75s cubic-bezier(.15, .82, .25, 1) both; }
+.cutin.r6.eyes .cutin-band:not(.thin)::after { content: ""; position: absolute; inset: -20% 0; background: linear-gradient(105deg, transparent 42%, rgba(255, 255, 255, .5) 50%, transparent 58%); transform: translateX(-70%); animation: urglint 1.1s .35s ease-out both; pointer-events: none; }
+@keyframes urface { 0% { transform: translate(-58%, -50%) scale(1.22); } 30% { transform: translate(-50.5%, -50%) scale(1.07); } 100% { transform: translate(-49.5%, -50%) scale(1); } }
+@keyframes urglint { to { transform: translateX(70%); } }
+.cutin-motes, .ur-air { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.cutin-motes { z-index: 2; }
+.ur-air { z-index: 8; box-shadow: inset 0 0 14vmin -4vmin var(--air); animation: urbreathe 1.6s ease-in-out infinite alternate; }
+.ur-motes { position: absolute; inset: 0; }
+.cutin-motes i, .ur-motes i { position: absolute; left: var(--x); top: 100%; width: var(--s); height: var(--s); border-radius: 50%; background: radial-gradient(circle, #fff 0 28%, var(--air) 45%, transparent 72%); opacity: 0; animation: urrise var(--t) var(--d) linear infinite; }
+.cutin-motes.fall i, .ur-motes.fall i { top: -3%; animation-name: urfall; }
+@keyframes urrise { 15% { opacity: 1; } 80% { opacity: .8; } 100% { transform: translate3d(3vw, -74vh, 0) scale(.6); opacity: 0; } }
+@keyframes urfall { 15% { opacity: 1; } 80% { opacity: .8; } 100% { transform: translate3d(-4vw, 74vh, 0) scale(.8); opacity: 0; } }
+@keyframes urbreathe { from { opacity: .75; } to { opacity: 1; } }
+.ur-sweep { position: absolute; inset: -20% 0; background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, .38) 49%, var(--air) 52%, transparent 60%); transform: translateX(-75%); opacity: 0; animation: ursweep .8s var(--end) ease-in-out both; }
+@keyframes ursweep { 10% { opacity: .85; } 90% { opacity: .85; } 100% { transform: translateX(75%); opacity: 0; } }
+@media (max-width: 760px), (max-aspect-ratio: 1/1) {
+  .cutin.r6.eyes .cutin-band:not(.thin) { height: 58vw; }
+  .cutin.r6.eyes .cutin-band.thin { margin-top: 68vw; }
+  .cutin.r6.eyes:not(.eyes-swap) .cutin-art { width: 136vw; }
+}
+@media (prefers-reduced-motion: reduce) { .cutin-motes, .ur-air { display: none; } }

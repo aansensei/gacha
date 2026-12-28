@@ -392,6 +392,8 @@
 
   // One pull, from the dive to the haul.
   var show = $("show"), stage = $("stage"), run = 0, skip = false, wake = null, busy = false, lastHaul = null, activeReveal = null, haulPending = false;
+  // A card that always plays is locked: a skip asked for while it plays waits for it to finish. Sounds of the dive are kept so a skip can cut them off.
+  var locked = false, later = false, diving = null;
   function wait(ms) { return new Promise(function (ok) { if (skip) return ok(); var id = setTimeout(done, ms); function done() { clearTimeout(id); wake = null; ok(); } wake = done; }); }
   function tween(ms, ease, step) {
     return new Promise(function (ok) { var t0 = performance.now(); (function f() { var k = skip ? 1 : Math.min(1, (performance.now() - t0) / ms); step(ease(k)); if (k < 1) requestAnimationFrame(f); else ok(); })(); });
@@ -491,7 +493,7 @@
       // Some SSR arrive dressed as SR and some UR as SSR, and turn over on screen. The result is already decided, so the odds stay as written.
       if ((c.r === 5 && x < 0.35) || (c.r === 6 && x < 0.4)) one.as = c.r - 1; got.push(one);
     }
-    got.forEach(function (o) { ready(o.c); if (entranceMs(o.c) && window.AnSound && AnSound.warm) AnSound.warm("star-" + o.c.id); }); save(); paint(); skip = false; F.woke = false; F.baitOn = 0; sheet = ""; stage.style.background = "";
+    got.forEach(function (o) { ready(o.c); if (entranceMs(o.c) && window.AnSound && AnSound.warm) AnSound.warm("star-" + o.c.id); }); save(); paint(); skip = false; locked = later = false; F.woke = false; F.baitOn = 0; sheet = ""; stage.style.background = "";
     stage.innerHTML = ""; stage.className = "stage"; $("results").hidden = true; $("skip").hidden = false; $("revealSave").hidden = true; activeReveal = null; $("count").textContent = ""; $("say").textContent = "";
     document.body.classList.add("diving"); if (!show.open) show.showModal(); stage.focus({ preventScroll: true });
     if (!skip && window.AnBait) await AnBait.open({ count: count, alive: function () { return me === run; } });
@@ -502,20 +504,25 @@
     for (i = 0; i < count; i++) {
       // Skip jumps over everything except a new card of SSR or UR, and a character of SSR or UR even when it is a spare: those always get their scene.
       var must = got[i].c.r > 4 && (got[i].fresh || person(got[i].c)), was = skip; if (skip && !must) continue;
-      skip = false; $("skip").hidden = must; await reveal(got[i], i, count, me); if (me !== run) return; skip = skip || was; $("skip").hidden = false;
+      skip = false; locked = must; $("skip").hidden = must; await reveal(got[i], i, count, me, must, was); if (me !== run) return; locked = false; skip = skip || was || later; later = false; $("skip").hidden = false;
     }
     finish(got, count);
   }
 
   function ease(o, k, to, ms, f) { var a = o[k]; return tween(ms, f || IO, function (q) { o[k] = a + (to - a) * q; }); }
 
+  // Puts the sea back to rest and hushes the dive, for a skip that lands in the middle of it.
+  function surface() {
+    if (diving) { diving.stop(0.12); diving = null; }
+    F.lines = 0; F.near = 0; F.hook = 0; F.eye = 0; F.baitOn = 0; F.hold = 0; W.dark = 0; W.iris = 0; W.glow = 0; W.cam = -0.5; W.shake = 0; $("reel").hidden = true; $("void").className = "void"; word();
+  }
   async function cast(best, me) {
     var i, from = W.cam; F.on = true; F.hook = 0; F.near = 0; F.eye = 0; F.bite = 0; F.hold = 0; F.lines = 0; F.baitOn = window.AnBait && AnBait.current ? 1 : 0; F.bits = []; F.rings = []; F.catchR = Math.min(5, best); F.side = Math.random() < 0.5 ? 1 : -1; W.col = TINT[3].slice(); W.glow = 0; W.iris = 0; W.dark = 0;
-    fillSea(); play("dive", 0.8); tween(1500, OUT, function (k) { if (me === run) F.hook = k; });
+    fillSea(); diving = play("dive", 0.8); tween(1500, OUT, function (k) { if (me === run) F.hook = k; });
     await tween(230, OUT, function (k) { W.cam = from - 0.05 * k; }); from = W.cam; // the camera looks up first, then falls
-    await tween(1300, IO, function (k) { W.cam = from + (1 - from) * k; }); if (me !== run) return;
+    await tween(1300, IO, function (k) { W.cam = from + (1 - from) * k; }); if (me !== run) return; if (skip) return surface();
     play("approach", 0.7);
-    await tween(best > 4 ? 1900 : best === 4 ? 1350 : 1000, OUT, function (k) { F.near = k; W.glow = 0.22 * k; if (best > 4 && !skip) W.shake = Math.max(W.shake, k * 6); }); if (me !== run) return;
+    await tween(best > 4 ? 1900 : best === 4 ? 1350 : 1000, OUT, function (k) { F.near = k; W.glow = 0.22 * k; if (best > 4 && !skip) W.shake = Math.max(W.shake, k * 6); }); if (me !== run) return; if (skip) return surface();
     if (!skip) {
       if (F.baitOn && window.AnBait && AnBait.current) {
         var bx = vw / 2 - 8, by = vh * 0.44 + 22, bc = AnBait.current.hex;
@@ -524,9 +531,9 @@
       }
       play("bite", 1); F.bite = 1; F.lines = 1; W.shake = 24; W.zoom = 0.2; word("HIT!", "ヒット"); hold(130); await wait(520); word(); tween(300, OUT, function (k) { F.lines = 1 - k; });
     }
-    if (!skip) await reel(best, me); if (me !== run) return;
+    if (!skip) await reel(best, me); if (me !== run) return; if (skip) return surface();
     $("reel").hidden = true; word();
-    if (best === 6 && !skip) { await awaken(me); if (me !== run) return; F.woke = true; }
+    if (best === 6) { await awaken(me); if (me !== run) return; if (skip) return surface(); F.woke = true; }
     await breach(best, me);
   }
   function fillSea() {
@@ -536,18 +543,20 @@
   function word(en, jp) { var w = $("word"); w.className = "word"; w.innerHTML = ""; if (!en) return; void w.offsetWidth; w.innerHTML = "<b>" + en + "</b><i>" + jp + "</i>"; w.className = "word go"; }
 
   async function breach(r, me) {
-    play("breach", 1); F.hold = 1; F.lines = skip ? 0 : 1;
+    if (skip) return surface();
+    play("breach", 1); F.hold = 1; F.lines = 1;
     await tween(r === 6 ? 1500 : 640, r === 6 ? IO : IN, function (k) { W.cam = 1 - 1.5 * k; F.hook = Math.max(0, F.hook - 0.06); F.near = Math.max(0, F.near - 0.05); if (r === 6 && !skip) W.shake = Math.max(W.shake, 12 * (1 - k)); }); if (me !== run) return;
+    if (skip) return surface();
     F.lines = 0; F.near = 0; F.hook = 0; F.eye = 0; W.dark = 0; W.iris = 0; W.glow = 0; if (!skip) { flash("f" + r); W.shake = 30; spray(r > 4 ? 230 : 130, vh * 1.5); F.rings.push({ t: 0, c: "#fff", y: 0.6 }); }
   }
 
   // The line breaks and the sea goes black. Then something enormous opens one eye.
   async function awaken(me) {
     play("snap", 1); W.shake = 40; F.hook = 0; F.baitOn = 0; F.near = 0; F.bubbles = []; F.school = []; W.dark = 1; W.glow = 0; flash("snap");
-    await wait(260); if (me !== run) return; var v = $("void"); v.className = "void go"; await wait(1150); if (me !== run) return;
+    await wait(260); if (me !== run || skip) return; var v = $("void"); v.className = "void go"; await wait(1150); if (me !== run || skip) return;
     play("awake", 1); F.catchR = 6; F.near = 1; F.side = 1; W.col = TINT[6].slice(); v.className = "void";
-    ease(F, "eye", 1, 420, OUT); await wait(620); if (me !== run) return;
-    ease(W, "dark", 0, 1100, IO); ease(W, "iris", 1, 700, IO); fillSea(); await ease(W, "glow", 1.15, 1150, IO); if (me !== run) return; W.shake = 26; F.lines = 1; await wait(260);
+    ease(F, "eye", 1, 420, OUT); await wait(620); if (me !== run || skip) return;
+    ease(W, "dark", 0, 1100, IO); ease(W, "iris", 1, 700, IO); fillSea(); await ease(W, "glow", 1.15, 1150, IO); if (me !== run || skip) return; W.shake = 26; F.lines = 1; await wait(260);
   }
 
   // The bar fills by itself, and faster with every tap. The colour of the water gives the catch away on the way up.
@@ -693,30 +702,45 @@
     };
     return stopStarFx;
   }
+  // Drifting light in the colour of a UR card, over its close-up and its entrance. Snow falls, everything else rises.
+  var AIR = { "fish-ascended": "#ffe08a", "ground-truth": "#ffe9a8", "cold-start": "#dff4ff", "gradient-descent": "#ffc27a", "hallucination": "#ffb3dc", "early-stopping": "#c9dcff", "dummy-variable": "#e8f1ff", "job-application": "#ffffff", "sea-monster": "#b6ffcf" };
+  function motes(c, cls, n) {
+    var h = '<div class="' + cls + (c.id === "cold-start" ? " fall" : "") + '" aria-hidden="true" style="--air:' + (AIR[c.id] || "#fff") + '">';
+    for (var k = 0; k < n; k++) h += '<i style="--x:' + ((k * 61.8 + 7) % 100).toFixed(1) + "%;--s:" + (4 + (k * 7) % 9) + "px;--d:" + ((k * 0.37) % 1.6).toFixed(2) + "s;--t:" + (1.9 + (k % 5) * 0.28).toFixed(2) + 's"></i>';
+    return h + "</div>";
+  }
+  function mountAir(c, ms) {
+    var el = document.createElement("div"); el.className = "ur-air"; el.setAttribute("aria-hidden", "true"); el.style.setProperty("--air", AIR[c.id] || "#fff"); el.style.setProperty("--end", Math.max(0, ms - 800) + "ms");
+    el.innerHTML = motes(c, "ur-motes", 18) + '<b class="ur-sweep"></b>'; stage.appendChild(el);
+    return function () { el.remove(); };
+  }
   function entranceMs(c) { return c.scene ? STAR[c.id] || AnEntrance.ms(c.id) : 0; }
   async function dark(o, r, ms, me) {
     var star = r === o.c.r && !skip && entranceMs(o.c), v = star ? play(STAR[o.c.id] ? "star-" + o.c.id : AnEntrance.sound(o.c.id), 0.9) : null;
-    var clearFx = star ? mountStarFx(o.c) : null;
+    var clearFx = star ? mountStarFx(o.c) : null, clearAir = star && o.c.r === 6 ? mountAir(o.c, star) : null;
     if (r === 6 && !v) play("stamp", 0.5);
     await wait(star ? star : newScene(o.c) && r === o.c.r ? 1250 : ms);
     if (clearFx) clearFx();
+    if (clearAir) clearAir();
     if (v && (me !== run || skip)) v.stop(0.08);
   }
   var sheet = ""; // the colour of the card before, seen under the next one while it wipes in
-  async function reveal(o, i, count, me) {
-    var c = o.c, r = o.as, quiet = calm.matches, z = $("cutin"); $("count").textContent = count > 1 ? i + 1 + " / " + count : ""; $("revealSave").hidden = true; activeReveal = null; stage.innerHTML = ""; stage.className = "stage"; F.bits = F.bits.filter(function (b) { return !b.k; });
-    if (!quiet && r === 6 && !F.woke) { await ease(W, "cam", 1, 700, IN); if (me !== run) return; await awaken(me); if (me !== run) return; await breach(6, me); if (me !== run) return; }
+  async function reveal(o, i, count, me, must, rushed) {
+    // After a skip a card goes straight to its own scene: no disguise and no second trip through the dark water.
+    var c = o.c, r = rushed ? c.r : o.as, quiet = calm.matches, z = $("cutin"); $("count").textContent = count > 1 ? i + 1 + " / " + count : ""; $("revealSave").hidden = true; activeReveal = null; stage.innerHTML = ""; stage.className = "stage"; F.bits = F.bits.filter(function (b) { return !b.k; });
+    var out = function () { if (me !== run) return true; if (skip && !must) { surface(); return true; } return false; };
+    if (!quiet && !rushed && r === 6 && !F.woke) { await ease(W, "cam", 1, 700, IN); if (out()) return; await awaken(me); if (out()) return; await breach(6, me); if (out()) return; }
     if (r === 6) F.woke = false;
-    await ready(c); if (me !== run) return;
+    await ready(c); if (out()) return;
     if (r > 4) sheet = ""; stage.style.background = "";
-    if (!quiet && r > 4) { await cutin(c, r, me); if (me !== run) return; }
-    W.col = TINT[r].slice(); stage.style.background = sheet; sheet = HEX[r]; stage.innerHTML = scene(o, r); stage.className = "stage r" + r + " dark"; if (!quiet) { await dark(o, r, r === 6 ? 900 : r === 5 ? 620 : r === 4 ? 380 : 90, me); if (me !== run) return; }
+    if (!quiet && r > 4 && r === c.r) { await cutin(c, r, me); if (out()) return; }
+    W.col = TINT[r].slice(); stage.style.background = sheet; sheet = HEX[r]; stage.innerHTML = scene(o, r); stage.className = "stage r" + r + " dark"; if (!quiet) { await dark(o, r, r === 6 ? 900 : r === 5 ? 620 : r === 4 ? 380 : 90, me); if (out()) return; }
     if (r !== c.r) { // the card turns out to be worth one tier more
-      if (!quiet) { await wait(520); if (me !== run) return; play("flip", 1); stage.classList.add("cracking"); W.shake = 14; await wait(780); if (me !== run) return; W.shake = 46; hold(90); }
+      if (!quiet) { await wait(520); if (out()) return; play("flip", 1); stage.classList.add("cracking"); W.shake = 14; await wait(780); if (out()) return; W.shake = 46; hold(90); }
       r = c.r;
-      if (!quiet && r === 5 && newScene(c)) { await cutin(c, r, me); if (me !== run) return; }
-      if (!quiet && r === 6) { stage.innerHTML = ""; stage.className = "stage"; await ease(W, "cam", 1, 620, IN); if (me !== run) return; await awaken(me); if (me !== run) return; await breach(6, me); if (me !== run) return; await cutin(c, 6, me); if (me !== run) return; }
-      if (!quiet) flash("f" + r); W.col = TINT[r].slice(); stage.innerHTML = scene(o, r); stage.className = "stage r" + r + " dark risen"; if (!quiet) { await dark(o, r, 560, me); if (me !== run) return; }
+      if (!quiet && r === 5) { await cutin(c, r, me); if (out()) return; }
+      if (!quiet && r === 6) { stage.innerHTML = ""; stage.className = "stage"; await ease(W, "cam", 1, 620, IN); if (out()) return; await awaken(me); if (out()) return; await breach(6, me); if (out()) return; await cutin(c, 6, me); if (out()) return; }
+      if (!quiet) flash("f" + r); W.col = TINT[r].slice(); stage.innerHTML = scene(o, r); stage.className = "stage r" + r + " dark risen"; if (!quiet) { await dark(o, r, 560, me); if (out()) return; }
     }
     stage.classList.remove("dark"); stage.classList.add("lit"); activeReveal = o; $("revealSave").hidden = r <= 4; play(r < 4 ? "reveal-low" : "reveal-" + TIER[r].toLowerCase(), 0.9); if (o.fresh) setTimeout(function () { if (me === run && stage.classList.contains("lit")) play("new", 0.65); }, 180); $("say").textContent = c.t + ", " + TIER[r] + ".";
     if (!quiet) { if (r > 3) { confetti(r, r === 6 ? 230 : r === 5 ? 140 : 60); if (r > 4) flash("f" + r + " soft"); W.shake = r > 4 ? 26 : 10; } F.rings.push({ t: 0, c: HEX[r], y: 0.47 }); }
@@ -726,7 +750,8 @@
   function cutin(c, r, me) {
     var z = $("cutin"); F.lines = 0.7; play("cutin", 1);
     z.innerHTML = '<div class="cutin-band"><div class="cutin-art">' + (c.art && c.eyes ? '<img src="' + artUrl(c.id, "-eyes") + '" alt="" draggable="false">' : scopeSvg(art(c), "ci")) + '</div></div><div class="cutin-band thin"></div>'; z.className = "cutin go r" + r + (c.art && c.eyes ? " eyes" : c.k ? " small" : "") + (newScene(c) ? " eyes-swap" : "");
-    return wait(1200).then(async function () {
+    if (r === 6) z.insertAdjacentHTML("beforeend", motes(c, "cutin-motes", 14));
+    return wait(r === 6 ? 1750 : 1200).then(async function () {
       z.className = "cutin"; z.innerHTML = ""; F.lines = 0; if (r !== 6 || me !== run || skip) return;
       z.innerHTML = '<div class="stamps"><b>大</b><b>漁</b><i>The big one</i></div>'; z.className = "cutin go stamped"; play("stamp", 1); W.shake = 30; W.zoom = 0.1; await wait(350); play("stamp", 1); W.shake = 46; W.zoom = 0.2; hold(80); await wait(950); z.className = "cutin"; z.innerHTML = "";
     });
@@ -864,7 +889,10 @@
     if (!activeReveal || !window.AnShare) return;
     AnShare.open({ mode: "card", card: activeReveal.c, copies: activeReveal.n, urPull: activeReveal.urPull });
   });
-  function doSkip() { if (!skip) play("skip", 0.7); skip = true; if (window.AnBait && AnBait.isOpen && AnBait.isOpen()) AnBait.stop(); if (wake) wake(); }
+  function doSkip() {
+    if (locked && !stage.classList.contains("lit")) { if (!later) play("skip", 0.7); later = true; return; }
+    if (!skip) play("skip", 0.7); skip = true; if (window.AnBait && AnBait.isOpen && AnBait.isOpen()) AnBait.stop(); if (wake) wake();
+  }
   $("skip").addEventListener("click", function (e) { e.stopPropagation(); doSkip(); });
   show.addEventListener("cancel", function (e) { e.preventDefault(); if (busy) doSkip(); else { play("close", 0.6); home(); } });
   // Mouse hover and generic press sounds on main buttons.
