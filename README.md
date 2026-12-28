@@ -127,4 +127,6 @@ It is a plain static site. `python tools/live.py` serves it and prints the addre
 
 </details>
 
+This is a personal hobby project, made for fun and to learn how user accounts and logins work, and how to deploy with Cloudflare Workers, Supabase and GitHub Pages.
+
 No real money, no fish and no statistical significance were harmed. [MIT](LICENSE) The two songs, `audio/theme.*` and `audio/market-loop.*`, are not covered by it.
