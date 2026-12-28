@@ -51,8 +51,53 @@
     ["ur-coelacanth","Rare premium","SR cards sell for 25% more.",.25]
   ];
   var table = Object.fromEntries(rows.map(function(r){return [r[0],{id:r[0],name:r[1],line:r[2],n:r.slice(3)}];}));
+  var TUNE_GROW = {
+    "fish-ascended":0,"cold-start":0,"gradient-descent":0,"hallucination":0,"job-application":0,
+    "ur-carp":0,"ur-salmon":0,"ur-tuna":0,"ur-cod":0,"ur-pufferfish":0,"ur-shark":0,"ur-hammerhead":0,
+    "ur-stingray":0,"ur-betta":0,"ur-sardine":0,"ur-mackerel":0,"ur-trout":0,"ur-bass":1,"ur-halibut":0,
+    "ur-seahorse":0,"ur-koi":0,"ur-piranha":0,"ur-perch":0,"ur-sturgeon":0,"ur-herring":0,"ur-snapper":0,
+    "ur-blobfish":0,"ur-flying-fish":0,"ur-coelacanth":0
+  };
+  var TUNE_ROUND = {"job-application":1,"ur-betta":1,"ur-sardine":1,"ur-mackerel":1,"ur-snapper":1};
+  var TUNE_FLAT = Object.fromEntries(rows.filter(function(r){return !Object.prototype.hasOwnProperty.call(TUNE_GROW,r[0]);}).map(function(r){return [r[0],1];}));
+  var TUNE_LINES = {
+    "fish-ascended":"Fish sell for 31.25% more.",
+    "cold-start":"First sale today pays 62.5% more.",
+    "gradient-descent":"Prices below 1 move 62.5% of the way to 1.",
+    "hallucination":"One sale in 16 pays double.",
+    "job-application":"A daily rejection pays 188 Poseidonia.",
+    "ur-carp":"Falling groups sell for 6.25% more.",
+    "ur-salmon":"Add 2.5% of the previous sale.",
+    "ur-tuna":"Your most sold group pays 10% more.",
+    "ur-cod":"N cards sell for 25% more.",
+    "ur-pufferfish":"Groups above 1.30 pay 10% more.",
+    "ur-shark":"Payments remove 6.25% more debt.",
+    "ur-hammerhead":"At most 3 copies per card pays 7.5% more.",
+    "ur-stingray":"50 or more cards pay 6.25% more.",
+    "ur-betta":"New cards pay 25 Poseidonia.",
+    "ur-sardine":"Every 32 cards add 75 Poseidonia.",
+    "ur-mackerel":"Every fifth finished order pays 500 more.",
+    "ur-trout":"HN cards sell for 18.75% more.",
+    "ur-bass":"Half of sales pay 10% more.",
+    "ur-halibut":"Groups moving less than 5% pay 10% more.",
+    "ur-seahorse":"Three or more copies of a card pay 12.5% more.",
+    "ur-koi":"Eight different fish of a species add 25%.",
+    "ur-piranha":"First buyer pays 12.5% more.",
+    "ur-perch":"Sales earn a daily secret 1.25% to 11.25%.",
+    "ur-sturgeon":"Crates with all four groups earn 7.5% more.",
+    "ur-herring":"Jokes sell for 18.75% more.",
+    "ur-snapper":"Finish three daily orders for 375 more.",
+    "ur-blobfish":"Single group crates pay 10% more.",
+    "ur-flying-fish":"Rate moves over 5% add 6.25% to exchanges.",
+    "ur-coelacanth":"SR cards sell for 31.25% more."
+  };
   var group = function(c){return !c.k?"CHAR":c.k==="meme"?"JOKE":/^(broken|mossy|limited|haunted)$/.test(c.k)?"JUNK":"FISH";};
   var groups=["JOKE","JUNK","FISH","CHAR"], G=function(){return window.AnGacha;};
+  function isGrow(id){return Object.prototype.hasOwnProperty.call(TUNE_GROW,id);}
+  function isDeskUp(id,s){return !!(window.AnTune&&AnTune.epoch(id,s)>=3);}
+  function val(id,i,s){var idx=i||0,v=table[id].n[idx];if(isGrow(id)&&TUNE_GROW[id]===idx&&isDeskUp(id,s)){return TUNE_ROUND[id]?Math.round(v*1.25):v*1.25;}return v;}
+  function line(id,s){var r=table[id];if(!r)return "";if(!isDeskUp(id,s))return r.line;if(isGrow(id))return TUNE_LINES[id]||r.line;return r.line+" Plus 2% on every sale.";}
+  function bonusName(id){if(id==="tune-desk")return "Own desk";if(id==="tune-base")return "Base model";return table[id]?table[id].name:id;}
   function day(){var d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000);}
   function int(v,max){return Number.isFinite(v)?Math.max(0,Math.min(max||Number.MAX_SAFE_INTEGER,Math.floor(v))):0;}
   function clean(raw,own,by){
@@ -68,9 +113,9 @@
   }
   function state(s){s=s||G().state;if(!s.earn)s.earn=clean(null,s.own,G()&&G().by);return s.earn;}
   function has(id,s){return !!((s||G().state).own||{})[id];}
-  function n(id,i,s){return has(id,s)?table[id].n[i||0]:0;}
+  function n(id,i,s){return has(id,s)?val(id,i,s):0;}
   function random(seed,tag){var x=(seed|0)^0x9e3779b9;for(var i=0;i<tag.length;i++)x=Math.imul(x^tag.charCodeAt(i),16777619);x=Math.imul(x^x>>>16,0x45d9f3b);return ((x^x>>>16)>>>0)/4294967296;}
-  function attribute(id,amount,s){var e=state(s);if(amount>0)e.earned[id]=(e.earned[id]||0)+Math.round(amount);}
+  function attribute(id,amount,s){if(!table[id])return;var e=state(s);if(amount>0)e.earned[id]=(e.earned[id]||0)+Math.round(amount);}
   function income(amount,id,s,d){s=s||G().state;var e=state(s);amount=Math.max(0,Math.floor(amount));s.pos=(s.pos||0)+amount;d=d||day();e.income[d]=(e.income[d]||0)+amount;Object.keys(e.income).forEach(function(k){if(+k<d-6)delete e.income[k];});if(id)attribute(id,amount,s);return amount;}
   function daily(s){s=s||G().state;var e=state(s),d=day(),changed=false;
     if(has("job-application",s)&&e.giftDay<d){e.giftDay=d;income(n("job-application",0,s),"job-application",s);changed=true;}
@@ -79,10 +124,11 @@
   }
   function price(items,snap,noise,base,s,mode,mult){
     s=s||G().state;var e=state(s),d=snap.day,owned=Object.keys(s.own),ur=rows.filter(function(r){return has(r[0],s);}),species={},count=0,seen={},raw=0;
+    var deskB=window.AnTune?AnTune.deskBonus(s):0,baseB=window.AnTune?AnTune.baseBonus(s):0;
     owned.forEach(function(id){var c=G().by[id];if(c&&group(c)==="FISH")species[c.s]=(species[c.s]||0)+1;});
     items.forEach(function(it){count+=it.qty;seen[group(it.c||G().by[it.id])]=1;raw+=it.qty*base(it.c||G().by[it.id]);});
-    function calc(enabled,detail){
-      function v(id,i){return enabled.has(id)?table[id].n[i||0]:0;}
+    function calc(enabled,detail,extra){
+      function v(id,i){return enabled.has(id)?val(id,i,s):0;}
       var total=0, top=Math.max.apply(null,e.groups), groupCount=Object.keys(seen).length;
       items.forEach(function(it){var c=it.c||G().by[it.id],g=group(c),f=snap.factors[g],m=snap.moves[g],b=0;
         if(g==="JUNK"&&v("ur-pike"))f=Math.max(f,snap.prevFactors[g]);
@@ -103,6 +149,9 @@
         total+=it.qty*Math.max(1,Math.round(detail[c.r]*f*z))*(1+b);
       });
       var b=Math.min(.3,enabled.size*.02);
+      enabled.forEach(function(id){if(TUNE_FLAT[id]&&isDeskUp(id,s))b+=.02;});
+      if(extra&&extra.desk)b+=deskB;
+      if(extra&&extra.base)b+=baseB;
       if(e.saleDay!==d)b+=v("cold-start");
       if(random(e.seed,"hall"+e.sales)<v("hallucination"))b+=v("hallucination",1);
       if(random(e.seed,"bass"+e.sales)<v("ur-bass"))b+=v("ur-bass",1);
@@ -116,12 +165,14 @@
       var baseline=raw*(mode==="quick"?.9:(mult||1)),fixed=Math.floor(count/32)*v("ur-sardine")+Math.round(e.last*v("ur-salmon"));
       return Math.round(Math.min(baseline*2,total*(1+b)*scale)+fixed);
     }
-    var detail=window.AnMarket.math.BASE_PRICE, enabled=new Set(), prev=calc(enabled,detail), baseline=prev, lines=[];
-    ur.forEach(function(r){enabled.add(r[0]);var value=calc(enabled,detail);if(value!==prev)lines.push({id:r[0],amount:value-prev});prev=value;});
+    var detail=window.AnMarket.math.BASE_PRICE, enabled=new Set(), extra={desk:false,base:false}, prev=calc(enabled,detail,extra), baseline=prev, lines=[];
+    ur.forEach(function(r){enabled.add(r[0]);var value=calc(enabled,detail,extra);if(value!==prev)lines.push({id:r[0],amount:value-prev});prev=value;});
+    if(deskB>0){extra.desk=true;var vd=calc(enabled,detail,extra);if(vd!==prev)lines.push({id:"tune-desk",amount:vd-prev});prev=vd;}
+    if(baseB>0){extra.base=true;var vb=calc(enabled,detail,extra);if(vb!==prev)lines.push({id:"tune-base",amount:vb-prev});prev=vb;}
     return {value:prev,baseline:baseline,lines:lines,count:count,hits:["hallucination","ur-bass"].filter(function(id){return has(id,s)&&random(e.seed,(id==="hallucination"?"hall":"bass")+e.sales)<n(id,0,s);})};
   }
   function sale(items,result,s,d){s=s||G().state;var e=state(s);income(result.value,null,s,d);e.last=result.value;e.sales++;e.saleDay=d;items.forEach(function(it){e.groups[groups.indexOf(group(it.c||G().by[it.id]))]+=it.qty;});result.lines.forEach(function(l){attribute(l.id,l.amount,s);});}
   function rate(d,fn,s){var r=fn(d),p=fn(d-1);if(has("ur-eel",s))r=Math.max(r,p);if(Math.abs(fn(d)/p-1)>n("ur-flying-fish",1,s))r*=1+n("ur-flying-fish",0,s);return r;}
   function pace(s,r){var e=state(s),owed=Math.max(0,s.taken-s.paid),sum=Object.entries(e.income).reduce(function(a,p){return a+(+p[0]>=day()-6&&+p[0]<=day()?p[1]:0);},0),days=Math.min(7,Math.max(1,day()-e.start+1));return !owed?"":!sum?"At this pace: never. The bank likes you.":"At this pace: free of debt in about "+Math.max(1,Math.round(owed/(sum/days*r)))+" days.";}
-  window.AnPowers={table:table,rows:rows,group:group,groups:groups,clean:clean,state:state,has:has,n:n,day:day,random:random,income:income,attribute:attribute,daily:daily,price:price,sale:sale,rate:rate,pace:pace};
+  window.AnPowers={table:table,rows:rows,TUNE_GROW:TUNE_GROW,TUNE_FLAT:TUNE_FLAT,TUNE_ROUND:TUNE_ROUND,isGrow:isGrow,line:line,bonusName:bonusName,group:group,groups:groups,clean:clean,state:state,has:has,n:n,day:day,random:random,income:income,attribute:attribute,daily:daily,price:price,sale:sale,rate:rate,pace:pace};
 })();

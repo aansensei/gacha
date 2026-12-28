@@ -397,7 +397,7 @@
   }
 
   var returnCache={};
-  function poweredReturn(snap) { var key=snap.day+":"+P.state().sales+":"+Object.keys(G.state.own).length+":"+P.rows.filter(function(r){return P.has(r[0]);}).map(function(r){return r[0];}).join(",");if(returnCache.key===key)return returnCache.value; var totals=[0,0,0,0,0,0,0],counts=totals.slice(); G.pool.forEach(function(c){counts[c.r]++; totals[c.r]+=powerQuote([{id:c.id,c:c,qty:1}],snap).value;}); returnCache={key:key,value:totals.reduce(function(a,v,i){return a+(counts[i]?v/counts[i]*TIER_SHARE[i]:0);},0)*(window.AnExchange?AnExchange.rate():poseidoniaRate(snap.day))};return returnCache.value; }
+  function poweredReturn(snap) { var tn=window.AnTune?AnTune.autoEpochsTotal(G.state)+":"+Math.round(AnTune.deskBonus(G.state)*100)+":"+Object.keys(G.state.tune||{}).sort().map(function(id){return id+":"+(G.state.tune[id][0]||0);}).join(","):""; var key=snap.day+":"+P.state().sales+":"+Object.keys(G.state.own).length+":"+P.rows.filter(function(r){return P.has(r[0]);}).map(function(r){return r[0];}).join(",")+":"+tn;if(returnCache.key===key)return returnCache.value; var totals=[0,0,0,0,0,0,0],counts=totals.slice(); G.pool.forEach(function(c){counts[c.r]++; totals[c.r]+=powerQuote([{id:c.id,c:c,qty:1}],snap).value;}); returnCache={key:key,value:totals.reduce(function(a,v,i){return a+(counts[i]?v/counts[i]*TIER_SHARE[i]:0);},0)*(window.AnExchange?AnExchange.rate():poseidoniaRate(snap.day))};return returnCache.value; }
   function ensureMarket() {
     var S = G.state;
     if (!S.market || typeof S.market !== "object") {
@@ -572,7 +572,6 @@
   var invQuery = "";
   var invLimit = 60;
   var crate = {};
-  var urConfirmArmed = false;
   var lastRoundResult = null;
   var midnightTimer = 0;
   var opener = null;
@@ -664,20 +663,24 @@
 
   function powerQuote(items, snap, mode, mult) { return P.price(items,snap,noiseOf,function(c){return unitPrice(c,snap.day,snap.factors,snap.wanted.idx);},G.state,mode,mult); }
   function crateTotals() {
-    var count = 0, value = 0, hasUR = false, items = [];
+    var count = 0, value = 0, items = [];
     for (var id in crate) {
       var qty = Math.min(crate[id], availableSpares(id));
-      if (qty <= 0) { delete crate[id]; continue; }
       var c = G.by[id];
-      if (!c) continue;
+      if (qty <= 0 || !c || G.locked(id)) { delete crate[id]; continue; }
       var unit = unitPrice(c, curDay, curSnap.factors, curSnap.wanted.idx);
       count += qty;
       value += qty * unit;
-      if (c.r === 6) hasUR = true;
       items.push({ id: id, qty: qty, unit: unit, c: c });
     }
     var quote = count ? powerQuote(items,curSnap) : {value:0,baseline:0,lines:[]}; var quick = count ? powerQuote(items,curSnap,"quick") : quote;
-    return { count: count, value: quote.value, quick: quick.value, quote:quote, quickQuote:quick, hasUR: hasUR, items: items };
+    return { count: count, value: quote.value, quick: quick.value, quote:quote, quickQuote:quick, items: items };
+  }
+
+  // A UR has a padlock in front of its plus and minus. They only show while it is open.
+  function lockButton(c) {
+    var shut = G.locked(c.id), name = c.t.replace(/"/g, "&quot;");
+    return '<button type="button" class="mk-lock' + (shut ? "" : " is-open") + '" data-lock="' + c.id + '" aria-label="' + (shut ? "Unlock " : "Lock ") + name + '" title="' + (shut ? "Unlock to sell" : "Lock again") + '">' + G.padlock(!shut) + (shut ? "<span>Unlock</span>" : "") + "</button>";
   }
 
   function renderStall() {
@@ -711,12 +714,12 @@
             return (
               '<li class="mk-inv-row' + (it.packed > 0 ? " is-packed" : "") + '">' +
                 '<span class="mk-inv-tier" data-r="' + it.c.r + '">' + G.tier[it.c.r] + "</span>" +
-                '<div class="mk-inv-info"><strong>' + it.c.n + '</strong><small>' + it.av + framed + " spare" + (it.av === 1 ? "" : "s") + ", noise " + fmtPct(noiseOf(it.c) - 1) + "</small></div>" +
+                '<div class="mk-inv-info"><strong>' + it.c.n + '</strong><small>' + it.av + framed + " spare" + (it.av === 1 ? "" : "s") + ", noise " + fmtPct(noiseOf(it.c) - 1) + (window.AnTune && AnTune.epoch(it.c.id, G.state) ? " " + AnTune.starSvg(AnTune.epoch(it.c.id, G.state), 11) : "") + "</small></div>" +
                 '<span class="mk-inv-price">' + COIN + G.num(it.unit) + "</span>" +
-                '<span class="mk-stepper">' +
+                '<span class="mk-stepper">' + (it.c.r === 6 ? lockButton(it.c) : "") + (G.locked(it.c.id) ? "" :
                   '<button type="button" class="mk-step-btn" data-step="-1" data-id="' + it.c.id + '" aria-label="Remove one ' + it.c.t.replace(/"/g, "&quot;") + '"' + (it.packed <= 0 ? " disabled" : "") + '>-</button>' +
                   '<span class="mk-step-qty" aria-live="polite">' + it.packed + "</span>" +
-                  '<button type="button" class="mk-step-btn" data-step="1" data-id="' + it.c.id + '" aria-label="Add one ' + it.c.t.replace(/"/g, "&quot;") + '"' + (it.packed >= it.av ? " disabled" : "") + '>+</button>' +
+                  '<button type="button" class="mk-step-btn" data-step="1" data-id="' + it.c.id + '" aria-label="Add one ' + it.c.t.replace(/"/g, "&quot;") + '"' + (it.packed >= it.av ? " disabled" : "") + '>+</button>') +
                 "</span>" +
               "</li>"
             );
@@ -746,12 +749,11 @@
         '<aside class="mk-crate-box" aria-label="Crate on ice">' +
           '<div class="mk-crate-head"><h3>Crate on ice</h3><span>' + tot.count + " card" + (tot.count === 1 ? "" : "s") + "</span></div>" +
           '<p class="mk-marker-price">' + COIN + G.num(tot.value) + ' <small style="font-size:20px">Poseidonia</small></p>' +
-          '<details class="earn-powers"><summary>Powers +' + (tot.quote.baseline?Math.round((tot.value/tot.quote.baseline-1)*100):0) + '%</summary><p>Without powers: ' + G.num(tot.quote.baseline) + '</p>' + tot.quote.lines.map(function(l){return '<p>'+P.table[l.id].name+': +'+G.num(l.amount)+'</p>';}).join('') + '</details>' +
+          '<details class="earn-powers"><summary>Powers +' + (tot.quote.baseline?Math.round((tot.value/tot.quote.baseline-1)*100):0) + '%</summary><p>Without powers: ' + G.num(tot.quote.baseline) + '</p>' + tot.quote.lines.map(function(l){return '<p>'+P.bonusName(l.id)+': +'+G.num(l.amount)+'</p>';}).join('') + '</details>' +
           '<dl class="mk-crate-meta">' +
             '<div><dt>Quick sale (' + Math.round((P.n("ur-swordfish")||.9)*100) + '%)</dt><dd>' + G.num(tot.quick) + "</dd></div>" +
             '<div><dt>Ten buyers avg</dt><dd>up to 1.21x</dd></div>' +
           "</dl>" +
-          (tot.hasUR ? '<p class="mk-ur-warn">UR spare card in crate. Press your sale button once more to confirm.</p>' : "") +
           '<div class="mk-crate-actions">' +
             '<button type="button" class="mk-btn mk-btn-gold" id="mkStartAuction"' + (tot.count === 0 || m.round ? " disabled" : "") + ">" + (m.round ? "Finish current auction first" : "Put on ice (10 buyers)") + "</button>" +
             '<button type="button" class="mk-btn mk-btn-ink" id="mkQuickSell"' + (tot.count === 0 || m.round ? " disabled" : "") + ">Quick sale (" + G.num(tot.quick) + ")</button>" +
@@ -814,7 +816,7 @@
       m.earned = (m.earned || 0) + amount;
       if (extraMarketFn) extraMarketFn(m);
       crate = {};
-      urConfirmArmed = false;
+      items.forEach(function (it) { delete G.open[it.id]; });
       G.save();
       G.paint();
       if (window.AnExchange) AnExchange.refresh();
@@ -834,11 +836,6 @@
     if (m.round) { switchTab("auction"); return; }
     var tot = crateTotals();
     if (tot.count === 0) return;
-    if (tot.hasUR && !urConfirmArmed) {
-      urConfirmArmed = true;
-      say("UR card in crate. Click Put on ice once more to confirm.");
-      return;
-    }
     var offers = [], shares = [], buyerOrder = [], quotes=[], asks=[];
     for (var i = 0; i < 10; i++) {
       var n = stdNormal(Math.random);
@@ -863,7 +860,6 @@
       askChance: P.n("ur-anglerfish") || 0.5, askWin: Math.random() < (P.n("ur-anglerfish") || 0.5),
       decisions: []
     };
-    urConfirmArmed = false;
     lastRoundResult = null;
     G.save();
     mkRoundBadge.hidden = false;
@@ -1024,7 +1020,7 @@
   function renderOffice() {
     var m = ensureMarket();
     var sheetHtml = "";
-    if (officeSheet === "team") { sheetHtml='<div class="mk-sheet"><h3>Your team</h3><div class="earn-team">'+P.rows.slice().sort(function(a,b){return Number(P.has(b[0]))-Number(P.has(a[0]));}).map(function(r){return '<article class="'+(P.has(r[0])?"":"earn-dim")+'"><strong>'+G.by[r[0]].n+'</strong><p>'+r[2]+'</p><small>'+(P.has(r[0])?G.num(P.state().earned[r[0]]||0)+" earned":"Not on your team yet")+'</small></article>';}).join("")+'</div></div>'; } else if (officeSheet === "economy") {
+    if (officeSheet === "team") { sheetHtml='<div class="mk-sheet"><h3>Your team</h3><div class="earn-team">'+P.rows.slice().sort(function(a,b){return Number(P.has(b[0]))-Number(P.has(a[0]));}).map(function(r){return '<article class="'+(P.has(r[0])?"":"earn-dim")+'"><strong>'+G.by[r[0]].n+'</strong><p>'+P.line(r[0],G.state)+'</p><small>'+(P.has(r[0])?G.num(P.state().earned[r[0]]||0)+" earned":"Not on your team yet")+'</small></article>';}).join("")+'</div></div>'; } else if (officeSheet === "economy") {
       sheetHtml = window.AnExchange ? AnExchange.economy(curSnap) : "";
     } else if (officeSheet === "tomorrow") {
       var st = backOfficeStats(selTicker, curDay);
@@ -1151,6 +1147,16 @@
     if (sheetBtn) { officeSheet = sheetBtn.getAttribute("data-sheet"); renderOffice(); return; }
     var fBtn = e.target.closest(".mk-chip[data-f]");
     if (fBtn) { invFilter = fBtn.getAttribute("data-f"); invLimit = 60; renderStall(); return; }
+    var lockBtn = e.target.closest("[data-lock]");
+    if (lockBtn) {
+      var lockId = lockBtn.getAttribute("data-lock");
+      if (G.open[lockId]) { delete G.open[lockId]; delete crate[lockId]; say(G.by[lockId].t + " is locked again."); }
+      else { G.open[lockId] = 1; say(G.by[lockId].t + " is unlocked. It locks itself again after the sale."); }
+      emitCue("pack");
+      renderStall();
+      var again = panels.stall.querySelector('[data-lock="' + lockId + '"]'); if (again) again.focus({ preventScroll: true });
+      return;
+    }
     var stepBtn = e.target.closest(".mk-step-btn[data-id]");
     if (stepBtn) {
       var id = stepBtn.getAttribute("data-id");
@@ -1158,7 +1164,6 @@
       var av = availableSpares(id);
       var next = clamp((crate[id] || 0) + d, 0, av);
       if (next > 0) crate[id] = next; else delete crate[id];
-      urConfirmArmed = false;
       emitCue("pack");
       renderStall();
       return;
@@ -1178,18 +1183,13 @@
       renderStall();
       return;
     }
-    if (e.target.id === "mkClearCrate") { crate = {}; urConfirmArmed = false; renderStall(); return; }
+    if (e.target.id === "mkClearCrate") { crate = {}; renderStall(); return; }
     if (e.target.id === "mkGoPull" || e.target.id === "mkClose") { close(); return; }
     if (e.target.id === "mkBackStall") { switchTab("stall"); return; }
     if (e.target.id === "mkOpenOffice") { officeSheet = "decisions"; switchTab("office"); return; }
     if (e.target.id === "mkQuickSell") {
       var tot = crateTotals();
       if (tot.count === 0 || ensureMarket().round) return;
-      if (tot.hasUR && !urConfirmArmed) {
-        urConfirmArmed = true;
-        say("UR card in crate. Click Quick sale once more to confirm.");
-        return;
-      }
       if (commitSale(tot.items, tot.quick, null, tot.quickQuote)) {
         say("Sold " + tot.count + " cards for " + G.num(tot.quick) + " Poseidonia.");
         renderStall();
@@ -1270,7 +1270,6 @@
       curSnap = daySnapshot(curDay);
       selTicker = curSnap.biggest;
     }
-    urConfirmArmed = false;
     lastRoundResult = null;
     if (window.AnExchange) { AnExchange.refresh(); AnExchange.clearWords(); }
     if (!dialog.open) dialog.showModal();
@@ -1294,7 +1293,7 @@
     open: open,
     close: close,
     updateBadges: updateMainBadges,
-    reset: function () { crate = {}; urConfirmArmed = false; lastRoundResult = null; updateMainBadges(); },
+    reset: function () { crate = {}; Object.keys(G.open).forEach(function (id) { delete G.open[id]; }); lastRoundResult = null; updateMainBadges(); },
     math: {
       BASE_PRICE: BASE_PRICE,
       NOISE: NOISE,

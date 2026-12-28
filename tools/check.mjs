@@ -8,7 +8,7 @@ const read = name => readFileSync(resolve(root, "js", name), "utf8");
 const box = { matchMedia: () => ({ matches: false }), localStorage: { getItem: () => null } };
 box.window = box;
 const context = createContext(box);
-for (const file of ["powers.js", "fish.js", "junk.js", "tips.js"]) runInContext(read(file), context, { filename: file });
+for (const file of ["powers.js", "fish.js", "junk.js", "tips.js", "tune.js"]) runInContext(read(file), context, { filename: file });
 const source = read("gacha.js");
 const end = source.indexOf("  function stars(");
 if (end < 0) throw new Error("Could not locate the boundary before browser UI code.");
@@ -191,7 +191,7 @@ check("Every pick up is painted and offered", Object.keys(PICKS).every(id => ava
   };
   savedBox.window = savedBox;
   const sc = createContext(savedBox);
-  for (const file of ["powers.js", "fish.js", "junk.js", "tips.js"]) runInContext(read(file), sc, { filename: file });
+  for (const file of ["powers.js", "fish.js", "junk.js", "tips.js", "tune.js"]) runInContext(read(file), sc, { filename: file });
   runInContext(source.slice(0, end) + "\nwindow.savedCheck = { S, POOL, artUrl };\n})();", sc, { filename: "gacha.js" });
   const { S: ld, artUrl: au } = savedBox.savedCheck;
   const ok = !("n-60" in ld.own) && !("n-54" in ld.own) && ld.own["fish-ascended"] === 1 && !("n-60" in ld.noise) && au("fish-ascended", "-wide").includes("?v=");
@@ -447,13 +447,280 @@ check("Power: ur-goldfish",JSON.stringify(J.make(d0,0,0))!==JSON.stringify(J.mak
 
 function loadState(raw){
   const b={matchMedia:()=>({matches:false}),localStorage:{getItem:()=>raw}};b.window=b;
-  const ctx=createContext(b);for(const file of ["powers.js","fish.js","junk.js","tips.js"])runInContext(read(file),ctx);
+  const ctx=createContext(b);for(const file of ["powers.js","fish.js","junk.js","tips.js","tune.js"])runInContext(read(file),ctx);
   runInContext(source.slice(0,end)+"\nwindow.state=S;})();",ctx);
   return b.state;
 }
 const corrupt=loadState("{oops"),oldState=loadState(JSON.stringify({g:888,pos:123,taken:74000,paid:222,own:{[U[0].id]:2}})),huge=loadState(JSON.stringify({g:1e50,paid:-14,pos:-100,own:{[U[0].id]:1e50,[U[1].id]:-1},earn:{tank:["missing"],steps:-5,seed:-10}}));
 check("Old save keeps cards, Poseidonia, diamonds and debt",oldState.g===888&&oldState.pos===123&&oldState.taken-oldState.paid===73778&&oldState.own[U[0].id]===2,"Old save migrated");
 check("Broken and extreme save loads",corrupt.g===1600&&huge.g===Number.MAX_SAFE_INTEGER&&huge.pos===0&&huge.paid===0&&huge.own[U[0].id]===Number.MAX_SAFE_INTEGER&&!huge.own[U[1].id]&&!huge.earn.tank.length&&huge.earn.steps===0,"Numeric and ID bounds");
+
+// Fine-tuning checks: modes, prices, learning rate odds, caps, 29 grow vs 19 flat powers, saves, legacy code, bankruptcy, 200k odds.
+const TN = box.AnTune;
+const autoCards = POOL.filter(c => TN.mode(c) === "auto");
+const handCards = POOL.filter(c => TN.mode(c) === "hand");
+const srChars = POOL.filter(c => c.r === 4 && !c.k);
+const srFish = POOL.filter(c => c.r === 4 && c.k);
+const ssrCards = POOL.filter(c => c.r === 5);
+const chars23 = POOL.filter(c => !c.k);
+check("Tune modes split 817 auto / 183 hand", autoCards.length === 817 && handCards.length === 183 && srChars.length === 6 && chars23.length === 23, `${autoCards.length} / ${handCards.length} (${chars23.length} chars)`);
+
+const priceOK =
+  JSON.stringify(TN.AUTO_COST[1]) === "[10,20,40]" &&
+  JSON.stringify(TN.AUTO_COST[2]) === "[20,40,80]" &&
+  JSON.stringify(TN.AUTO_COST[3]) === "[40,80,160]" &&
+  JSON.stringify(TN.AUTO_COST[4]) === "[100,200,400]" &&
+  JSON.stringify(TN.AUTO_SPARES) === "[1,1,2]" &&
+  JSON.stringify(TN.HAND_COST[4].d) === "[100,200,400,800,1600]" &&
+  JSON.stringify(TN.HAND_COST[4].data) === "[10,20,40,80,160]" &&
+  JSON.stringify(TN.HAND_COST[5].d) === "[500,1000,2000,4000,8000]" &&
+  JSON.stringify(TN.HAND_COST[5].data) === "[20,40,80,160,320]" &&
+  JSON.stringify(TN.HAND_COST[6].d) === "[1000,2000,4000,8000,16000]" &&
+  JSON.stringify(TN.HAND_COST[6].data) === "[40,80,160,320,640]" &&
+  JSON.stringify(TN.DATA_VAL) === '{"1":1,"2":2,"3":4,"4":12,"5":60,"6":250}' &&
+  TN.dataValue(single, "other") === 1 &&
+  TN.dataValue(U[0], U[0].id) === 1250 &&
+  TN.dataValue(ssrCards[0], ssrCards[0].id) === 300 &&
+  TN.dataValue(srChars[0], srChars[0].id) === 60;
+check("Tune prices and data values (x5 self)", priceOK, "All tiers & epochs verified");
+
+// 20,000 tries per learning rate.
+const lrResults = {};
+let lrOK = true;
+for (const lr of TN.LEARNING_RATES) {
+  let wins = 0, spent = 0;
+  for (let i = 0; i < 20000; i++) {
+    const st = makeState({ [U[0].id]: 1, [single.id]: 100 });
+    st.g = 10000;
+    const out = TN.executeHandTune(U[0].id, { [single.id]: 40 }, lr.key, rnd, st);
+    if (!out.ok) { lrOK = false; break; }
+    spent += out.cost;
+    if (out.win) wins++;
+    else if (st.own[single.id] !== 100 || TN.epoch(U[0].id, st) !== 0) lrOK = false;
+  }
+  const winRate = wins / 20000;
+  lrOK &&= Math.abs(winRate - lr.chance) < 0.015;
+  lrResults[lr.key] = `${(winRate * 100).toFixed(2)}% (avg ${Math.round(spent / Math.max(1, wins))})`;
+}
+check("Learning rates (20,000 tries each)", lrOK, Object.entries(lrResults).map(([k, v]) => `${k}: ${v}`).join(", "));
+
+// Words check: 8+ success, 8+ fail, 23 unique char lines, no em/en dashes or emoji.
+const emojiRe = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
+const allLines = [...TN.SUCCESS_LINES, ...TN.FAIL_LINES, ...TN.AUTO_DENTAL_LINES, ...Object.values(TN.CHAR_LINES)];
+check("Tune voice lines clean and complete",
+  TN.SUCCESS_LINES.length >= 8 && TN.FAIL_LINES.length >= 8 &&
+  chars23.every(c => typeof TN.CHAR_LINES[c.id] === "string" && TN.CHAR_LINES[c.id].trim().length > 10) &&
+  new Set(chars23.map(c => TN.CHAR_LINES[c.id])).size === 23 &&
+  allLines.every(l => !forbidden.test(l) && !emojiRe.test(l)),
+  `${TN.SUCCESS_LINES.length} win, ${TN.FAIL_LINES.length} fail, ${Object.keys(TN.CHAR_LINES).length} chars`
+);
+
+// Auto-tune limits: off by default, never above ep 3, never below 1 copy + leave, never below keep, excludes running crate spares.
+{
+  const autoDef = TN.clean(null, {}, box.AnGacha.by);
+  const st = makeState({ [single.id]: 6, [hnCard.id]: 4 });
+  st.g = 1650;
+  st.tune = {};
+  st.auto = { on: true, top: 4, leave: 2, keep: 1600 };
+  st.market.round = { crate: [{ id: single.id, qty: 2 }] }; // Leaves 6-1-2-2 = 1 usable spare of single
+  box.AnGacha.state = st;
+  const plan = TN.planAuto(st);
+  const before = { g: st.g };
+  const applied = TN.applyAutoPlan(st, plan);
+  const crateOK = applied.epochs === 2 && st.g >= 1600 && st.own[single.id] >= 5 && st.own[hnCard.id] >= 3;
+  // Verify never above ep 3 and never uses last copy with leave=0.
+  const st2 = makeState({ [single.id]: 10 });
+  st2.g = 10000;
+  st2.auto = { on: true, top: 4, leave: 0, keep: 0 };
+  box.AnGacha.state = st2;
+  TN.applyAutoPlan(st2, TN.planAuto(st2));
+  const st3 = makeState({ [single.id]: 1 });
+  st3.g = 10000;
+  st3.auto = { on: true, top: 4, leave: 0, keep: 0 };
+  box.AnGacha.state = st3;
+  TN.applyAutoPlan(st3, TN.planAuto(st3));
+  check("Auto-tune defaults and limits",
+    autoDef.auto.on === false && autoDef.auto.leave === 2 && autoDef.auto.keep === 1600 &&
+    crateOK && TN.epoch(single.id, st2) === 3 && st2.own[single.id] === 6 && TN.epoch(single.id, st3) === 0 && st3.own[single.id] === 1,
+    `crate ep=${applied.epochs}, g=${st.g}, ep3 left=${st2.own[single.id]}`
+  );
+  // Hand-tune also blocks spares inside a running market crate.
+  const stLock = makeState({ [U[0].id]: 1, [single.id]: 41 });
+  stLock.g = 5000;
+  stLock.market.round = { crate: [{ id: single.id, qty: 2 }] };
+  box.AnGacha.state = stLock;
+  const blocked = TN.executeHandTune(U[0].id, { [single.id]: 40 }, "small", rnd, stLock);
+  check("Market crate spares locked from hand-tune", blocked.ok === false, blocked.reason);
+}
+
+// A locked UR is never spent as data. Unlocked, it is spent once and locks again. Hours already worked are paid at the old rate.
+{
+  const open = {}, target = U[0].id, spare = U.find(c => c.id !== target).id, now = Date.now();
+  Object.assign(box.AnGacha, { open, locked: id => box.AnGacha.by[id].r === 6 && !open[id] });
+  const st = makeState({ [target]: 1, [spare]: 3 });
+  st.g = 5000;
+  box.AnGacha.state = st;
+  const shut = TN.executeHandTune(target, { [spare]: 1 }, "small", rnd, st), kept = st.own[spare] === 3 && st.g === 5000;
+  T.change([target], st, now);
+  st.earn.tankAt = now - 5 * 3600000;
+  const earned = T.accrual(st, now).amount;
+  open[spare] = 1;
+  const done = TN.executeHandTune(target, { [spare]: 1 }, "small", rnd, st);
+  const paid = st.earn.tankBank;
+  check("UR data needs an unlock and locks again", !shut.ok && kept && done.win && st.own[spare] === 2 && !open[spare], shut.reason);
+  check("Training pays past tank hours at the old rate", earned > 0 && Math.abs(paid - earned) <= 1 && T.accrual(st, now).amount === 0, `${earned} earned, ${paid} paid`);
+  delete box.AnGacha.open;
+  delete box.AnGacha.locked;
+}
+
+// Benefits & caps: Paid leave (3h), SR/SSR own desk (10%), Base model (10%), Salary once daily with tank, Overfit/Generalise, 2x plain price cap.
+{
+  const srOwn = Object.fromEntries(POOL.filter(c => c.r === 5).slice(0, 14).map(c => [c.id, 1]));
+  const autoOwn = Object.fromEntries(autoCards.slice(0, 400).map(c => [c.id, 1]));
+  const st = makeState({ ...srOwn, ...autoOwn, "fish-ascended": 1, "sea-monster": 1 });
+  st.tune = {};
+  Object.keys(srOwn).forEach(id => { st.tune[id] = [3, 0]; }); // 14 SSR at ep3 -> cap 10%
+  Object.keys(autoOwn).forEach(id => { st.tune[id] = [3, 0]; }); // 1200 auto epochs -> cap 10%
+  st.tune["fish-ascended"] = [5, 1]; // Overfit
+  st.tune["sea-monster"] = [2, 0]; // Paid leave
+  st.tune[Object.keys(srOwn)[0]] = [4, 0]; // Salary 30 + Paid leave + Own desk
+  st.tune[Object.keys(srOwn)[1]] = [5, 2]; // Generalise + Paid leave + Own desk + Salary 30
+  st.tune[Object.keys(srOwn)[2]] = [2, 0]; // 4th Paid leave card -> capped at 3h!
+  st.earn = P.clean({ tankAt: now, tank: ["fish-ascended", "sea-monster", Object.keys(srOwn)[0], Object.keys(srOwn)[1], Object.keys(srOwn)[2]] }, st.own, box.AnGacha.by);
+  box.AnGacha.state = st;
+  const hrs = T.hours(st);
+  const deskB = TN.deskBonus(st);
+  const baseB = TN.baseBonus(st);
+  const qPlain = P.price([{ id: single.id, c: single, qty: 20 }], basicSnap, () => 1, c => baseAt(c, basicSnap, 1), makeState({}), "");
+  const qMax = P.price([{ id: single.id, c: single, qty: 20 }], basicSnap, () => 1, c => baseAt(c, basicSnap, 1), st, "");
+  // Salary check: fish-ascended (80) + 2 SSR ep4+ (30 + 30) = 140 once daily with tank.
+  const sal1 = T.collect(st, now + 3600000);
+  const sal2 = T.collect(st, now + 3600000);
+  // Check Overfit vs Generalise isolated.
+  const sOv = makeState({ "fish-ascended": 1, "ground-truth": 1 });
+  sOv.tune = { "fish-ascended": [5, 1] };
+  sOv.earn = P.clean({ tankAt: now, tank: ["fish-ascended", "ground-truth"] }, sOv.own, box.AnGacha.by);
+  const sGe = makeState({ "fish-ascended": 1, "ground-truth": 1 });
+  sGe.tune = { "fish-ascended": [5, 2] };
+  sGe.earn = P.clean({ tankAt: now, tank: ["fish-ascended", "ground-truth"] }, sGe.own, box.AnGacha.by);
+  const rOv = T.rate(sOv.earn.tank, sOv), rGe = T.rate(sGe.earn.tank, sGe);
+  // Check base breakdown invariant with tune bonuses.
+  const brkOK = qMax.lines.reduce((a, b) => a + b.amount, qMax.baseline) === qMax.value;
+  check("Benefits, caps (3h/10%/10%/2x) and salary",
+    hrs === 21 && Math.abs(deskB - 0.10) < 1e-9 && Math.abs(baseB - 0.10) < 1e-9 &&
+    qMax.value <= qPlain.value * 2 && brkOK &&
+    Math.abs(rOv - (60 * 1.8 + 60)) < 1e-9 && Math.abs(rGe - ((60 * 1.5 + 60) * 1.04)) < 1e-9 &&
+    sal1 === Math.floor(rOv ? T.rate(st.earn.tank, st) : 0) + 140 && sal2 === 0 &&
+    st.earn.income[d0] === sal1,
+    `hrs=${hrs}, desk=${deskB}, base=${baseB}, q=${qMax.value}/${qPlain.value * 2}, ov=${rOv}, ge=${rGe.toFixed(1)}, sal1=${sal1}, sal2=${sal2}`
+  );
+  // Respec cost 2000, first choice free.
+  const sCh = makeState({ [U[0].id]: 1 });
+  sCh.g = 2500;
+  sCh.tune = { [U[0].id]: [5, 0] };
+  const c1 = TN.setChoice(U[0].id, 1, sCh);
+  const g1 = sCh.g;
+  const c2 = TN.setChoice(U[0].id, 2, sCh);
+  const g2 = sCh.g;
+  const c3 = TN.setChoice(U[0].id, 1, sCh);
+  check("Epoch 5 choice free first, 2,000 to change", c1.cost === 0 && g1 === 2500 && c2.cost === 2000 && g2 === 500 && !c3.ok, `after1=${g1}, after2=${g2}`);
+}
+
+// 29 grow powers (x1.25, rounded payments) vs 19 flat (+2% sale).
+{
+  const growIds = ["fish-ascended","cold-start","gradient-descent","hallucination","job-application","ur-carp","ur-salmon","ur-tuna","ur-cod","ur-pufferfish","ur-shark","ur-hammerhead","ur-stingray","ur-betta","ur-sardine","ur-mackerel","ur-trout","ur-bass","ur-halibut","ur-seahorse","ur-koi","ur-piranha","ur-perch","ur-sturgeon","ur-herring","ur-snapper","ur-blobfish","ur-flying-fish","ur-coelacanth"];
+  const flatIds = U.map(c => c.id).filter(id => !growIds.includes(id));
+  let growOK = growIds.length === 29 && flatIds.length === 19;
+  for (const id of growIds) {
+    const idx = id === "ur-bass" ? 1 : 0;
+    const baseS = makeState({ [id]: 1 });
+    const tuneS = makeState({ [id]: 1 });
+    tuneS.tune = { [id]: [3, 0] };
+    const b = P.n(id, idx, baseS);
+    const t = P.n(id, idx, tuneS);
+    const exp = P.TUNE_ROUND[id] ? Math.round(b * 1.25) : b * 1.25;
+    growOK &&= P.isGrow(id) && Math.abs(t - exp) < 1e-9 && P.line(id, baseS) !== P.line(id, tuneS);
+    if (idx === 1) growOK &&= P.n(id, 0, tuneS) === P.n(id, 0, baseS);
+  }
+  let flatOK = true;
+  for (const id of flatIds) {
+    const baseS = makeState({ [id]: 1 });
+    const tuneS = makeState({ [id]: 1 });
+    tuneS.tune = { [id]: [3, 0] };
+    const qB = P.price([{ id: single.id, c: single, qty: 10 }], basicSnap, () => 1, c => baseAt(c, basicSnap, 1), baseS, "");
+    const qT = P.price([{ id: single.id, c: single, qty: 10 }], basicSnap, () => 1, c => baseAt(c, basicSnap, 1), tuneS, "");
+    // Compare power numbers unchanged, and sale value increased by 2% (except cap / fixed).
+    const sameN = P.table[id].n.every((_, i) => P.n(id, i, baseS) === P.n(id, i, tuneS));
+    flatOK &&= !P.isGrow(id) && sameN && qT.value > qB.value && P.line(id, tuneS).includes("2%");
+  }
+  check("29 UR grow powers and 19 flat +2% powers", growOK && flatOK, `${growIds.length} grow / ${flatIds.length} flat`);
+}
+
+// Save round-trip with tuning data, genuine pre-tuning legacy code, broken tune save, and bankruptcy wipe.
+{
+  const sT = makeState({ "fish-ascended": 3, "overfit": 2, [single.id]: 5 });
+  sT.tune = { "fish-ascended": [5, 2], "overfit": [3, 0], [single.id]: [2, 0] };
+  sT.auto = { on: true, top: 4, leave: 1, keep: 2400 };
+  sT.tuneDay = d0;
+  sT.earn = P.clean({ seed: 77, tankAt: now, tank: ["fish-ascended"] }, sT.own, box.AnGacha.by);
+  const codeT = await Save.encode(sT, "Tuner");
+  const gotT = await Save.decode(codeT);
+  const rtOK = JSON.stringify(gotT.state.tune) === JSON.stringify(sT.tune) &&
+    JSON.stringify(gotT.state.auto) === JSON.stringify(sT.auto) &&
+    gotT.state.tuneDay === d0;
+
+  // Legacy code created with no tuning block (version 1, zero extra bytes, no 0xD7 marker).
+  const sLeg = makeState({ "fish-ascended": 2 });
+  sLeg.earn = P.clean({ seed: 55, tankAt: now }, sLeg.own, box.AnGacha.by);
+  const rawLeg = Save.pack(sLeg, "Legacy");
+  const codeLeg = await Save.encode(sLeg, "Legacy");
+  const gotLeg = await Save.decode(codeLeg);
+  const legOK = rawLeg[rawLeg.length - 1] !== 0xD7 && Object.keys(gotLeg.state.tune || {}).length === 0 && gotLeg.state.auto.on === false && gotLeg.state.auto.leave === 2 && gotLeg.state.auto.keep === 1600;
+
+  // Broken tune save sanitized by safeState.
+  const brokenTune = loadState(JSON.stringify({
+    g: 5000,
+    own: { "fish-ascended": 1, [single.id]: 1 },
+    tune: {
+      "fish-ascended": [99, 9],
+      [single.id]: [5, 1],
+      "missing-card": [3, 0],
+      "ground-truth": [3, 0]
+    },
+    auto: { on: "yes", top: 9, leave: -3, keep: -10 },
+    tuneDay: d0 + 999
+  }));
+  const bkOK =
+    JSON.stringify(brokenTune.tune["fish-ascended"]) === "[5,0]" &&
+    JSON.stringify(brokenTune.tune[single.id]) === "[3,0]" &&
+    !("missing-card" in brokenTune.tune) &&
+    !("ground-truth" in brokenTune.tune) &&
+    brokenTune.auto.on === false && brokenTune.auto.top === 3 && brokenTune.auto.leave === 2 && brokenTune.auto.keep === 1600 &&
+    brokenTune.tuneDay === 0;
+  // Also reject non-integer epoch.
+  const fracTune = loadState(JSON.stringify({ g: 5000, own: { "fish-ascended": 1 }, tune: { "fish-ascended": [2.5, 1] } }));
+  const fracOK = !("fish-ascended" in fracTune.tune);
+
+  // Bankruptcy reset object in js/bank.js clears tune, auto, and tuneDay.
+  const bankSrc = read("bank.js");
+  const bustOK = /tune:\s*\{\}/.test(bankSrc) && /tuneDay:\s*0/.test(bankSrc) && /cleanAuto\(null\)/.test(bankSrc);
+  check("Tune save round-trip, legacy v1 code, broken save, bankruptcy", rtOK && legOK && bkOK && fracOK && bustOK, `rt=${rtOK} leg=${legOK} bk=${bkOK} frac=${fracOK} bust=${bustOK}`);
+}
+
+// 200,000-pull odds check with tuning present (matches 1M-pull baseline with 10-pull/90-pull pity).
+{
+  const sOdds = makeState({ "fish-ascended": 5, "ground-truth": 5 });
+  sOdds.tune = { "fish-ascended": [5, 1], "ground-truth": [5, 2] };
+  const c200 = Array(7).fill(0);
+  for (let i = 0; i < 200000; i++) c200[by.get(roll(sOdds, rnd)).r]++;
+  const urPct = c200[6] / 200000;
+  const ssrPct = c200[5] / 200000;
+  const srPct = c200[4] / 200000;
+  check("200,000 pulls odds unchanged with tuning",
+    Math.abs(urPct - counts[6] / 1e6) < 0.003 && Math.abs(ssrPct - counts[5] / 1e6) < 0.003 && Math.abs(srPct - counts[4] / 1e6) < 0.005,
+    `UR=${(urPct * 100).toFixed(2)}% SSR=${(ssrPct * 100).toFixed(2)}% SR=${(srPct * 100).toFixed(2)}%`
+  );
+}
 console.table(checks);
 console.table(counts.slice(1).map((count, i) => ({ tier: i + 1, count, percent: (count / 10000).toFixed(3) + "%" })));
 if (checks.some(c => c.result === "FAIL")) process.exitCode = 1;

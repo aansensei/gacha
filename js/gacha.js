@@ -79,7 +79,7 @@
   function cleanQuotes(raw) {
     if(!Array.isArray(raw)||raw.length!==10)return null;
     if(!raw.every(function(q){return q&&Number.isFinite(q.value)&&q.value>=0&&Number.isFinite(q.baseline)&&Array.isArray(q.lines);}))return null;
-    return raw.map(function(q){return {value:Math.floor(q.value),baseline:Math.floor(q.baseline),hits:Array.isArray(q.hits)?q.hits.filter(function(id){return id==="hallucination"||id==="ur-bass";}):[],lines:q.lines.slice(0,48).filter(function(l){return l&&typeof l.id==="string"&&Object.prototype.hasOwnProperty.call(AnPowers.table,l.id)&&Number.isFinite(l.amount)&&l.amount>=0;}).map(function(l){return {id:l.id,amount:Math.floor(l.amount)};})};});
+    return raw.map(function(q){return {value:Math.floor(q.value),baseline:Math.floor(q.baseline),hits:Array.isArray(q.hits)?q.hits.filter(function(id){return id==="hallucination"||id==="ur-bass";}):[],lines:q.lines.slice(0,50).filter(function(l){return l&&typeof l.id==="string"&&(Object.prototype.hasOwnProperty.call(AnPowers.table,l.id)||l.id==="tune-desk"||l.id==="tune-base")&&Number.isFinite(l.amount)&&l.amount>=0;}).map(function(l){return {id:l.id,amount:Math.floor(l.amount)};})};});
   }
   function sanitizeMarket(raw) {
     var m = blankMarket();
@@ -147,7 +147,10 @@
       var seen=new Set();
       if(state.market.round.crate.some(function(it){if(seen.has(it.id)||it.qty>= (state.own[it.id]||0))return true;seen.add(it.id);return false;}))state.market.round=null;
     }
-    state.earn=AnPowers.clean(old.earn,state.own,BY);return state;
+    state.earn=AnPowers.clean(old.earn,state.own,BY);
+    var tn=AnTune.clean(old,state.own,BY);
+    state.tune=tn.tune;state.auto=tn.auto;state.tuneDay=tn.tuneDay;
+    return state;
   }
   var S=safeState(null);
   try {
@@ -374,7 +377,7 @@
   function clearLandTimers() { while (landTimers.length) clearTimeout(landTimers.pop()); }
 
   // One pull, from the dive to the haul.
-  var show = $("show"), stage = $("stage"), run = 0, skip = false, wake = null, busy = false, lastHaul = null, activeReveal = null;
+  var show = $("show"), stage = $("stage"), run = 0, skip = false, wake = null, busy = false, lastHaul = null, activeReveal = null, haulPending = false;
   function wait(ms) { return new Promise(function (ok) { if (skip) return ok(); var id = setTimeout(done, ms); function done() { clearTimeout(id); wake = null; ok(); } wake = done; }); }
   function tween(ms, ease, step) {
     return new Promise(function (ok) { var t0 = performance.now(); (function f() { var k = skip ? 1 : Math.min(1, (performance.now() - t0) / ms); step(ease(k)); if (k < 1) requestAnimationFrame(f); else ok(); })(); });
@@ -734,8 +737,9 @@
     var top = got.reduce(function (a, o) { return Math.max(a, o.c.r); }, 0);
     var lastUr = got.filter(function (o) { return o.c.r === 6; }).pop();
     var verdictText = top === 6 ? (lastUr.missed ? "You lost the 50/50. The next UR is the pick up." : "The sea will talk about this.") : top === 5 ? "Statistically, this should not have happened." : count === 1 ? (top < 4 ? "It came out of the sea, and it wants to go back." : got[0].c.k ? "A fish. An actual fish." : "Someone was living down there.") : "A normal amount of garbage.";
-    $("verdict").textContent = verdictText + got.filter(function(o){return o.fresh && o.c.r===6;}).map(function(o){return " " + AnPowers.table[o.c.id].line;}).join("");
+    $("verdict").textContent = verdictText + got.filter(function(o){return o.fresh && o.c.r===6;}).map(function(o){return " " + AnPowers.line(o.c.id, S);}).join("");
     lastHaul = { got: got, count: count, verdict: verdictText };
+    haulPending = true;
     // Order landing animation so the best card lands last with weight.
     var order = got.map(function (o, i) { return { i: i, score: o.c.r * 10 + (o.fresh ? 1 : 0) }; });
     order.sort(function (a, b) { return a.score - b.score || a.i - b.i; });
@@ -763,11 +767,14 @@
     $("haul").className = count === 1 ? "one" : ""; $("again").className = "tank" + (count > 1 ? " tank-ten" : ""); $("again").innerHTML = tank(count, "Again x" + count); $("again").dataset.n = count; $("results").hidden = false; busy = false; $("again").focus({ preventScroll: true });
     if (window.AnSound && AnSound.duck) AnSound.duck(false);
   }
-  function home() { if (stopStarFx) stopStarFx(); if (window.AnBait && AnBait.isOpen && AnBait.isOpen()) AnBait.stop(); clearLandTimers(); run++; busy = false; F.baitOn = 0; activeReveal = null; $("revealSave").hidden = true; if (show.open) show.close(); $("haul").innerHTML = ""; document.body.classList.remove("diving"); var a = W.cam, me = run; skip = false; tween(calm.matches ? 1 : 900, IO, function (k) { if (me === run) W.cam = a * (1 - k); }).then(function () { if (me === run) { F.on = false; g2.clearRect(0, 0, fx.width, fx.height); } }); }
+  function home() { if (stopStarFx) stopStarFx(); if (window.AnBait && AnBait.isOpen && AnBait.isOpen()) AnBait.stop(); clearLandTimers(); run++; busy = false; F.baitOn = 0; activeReveal = null; $("revealSave").hidden = true; if (show.open) show.close(); $("haul").innerHTML = ""; document.body.classList.remove("diving"); var ranHaul = haulPending; haulPending = false; if (ranHaul && window.AnTune) AnTune.afterHaul(); var a = W.cam, me = run; skip = false; tween(calm.matches ? 1 : 900, IO, function (k) { if (me === run) W.cam = a * (1 - k); }).then(function () { if (me === run) { F.on = false; g2.clearRect(0, 0, fx.width, fx.height); } }); }
 
   // What bank.js builds on.
   window.AnGacha = {
     get state() { return S; }, set state(v) { S = v; }, pool: POOL, by: BY, tier: TIER, save: save, paint: paint, num: num, art: art, artUrl: artUrl, bust: bust, painting: painting, tip: tip, fish: fishArt, card: card, tilt: tilt, play: play, calm: calm,
+    // UR cards whose spares may be sold or used as data. Every UR is locked until the player unlocks it, and locks again after the sale or a reload.
+    open: {}, locked: function (id) { return BY[id].r === 6 && !this.open[id]; },
+    padlock: function (free) { return '<svg class="padlock" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 11V7.5a4.5 4.5 0 0 1 ' + (free ? "8.6-1.8" : "9 0V11") + '"/><rect x="4.5" y="11" width="15" height="10" rx="2.5" fill="currentColor" fill-opacity=".18"/><path d="M12 15v2.5"/></svg>'; },
     openBank: function () { /* bank.js puts the real one here */ }
   };
 

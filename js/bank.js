@@ -504,7 +504,10 @@
       bankSmallIdx: G.state.bankSmallIdx || 0,
       bankLargeIdx: G.state.bankLargeIdx || 0,
       bankClerkIdx: G.state.bankClerkIdx || 0,
-      market: { cur: "pos", sold: 0, earned: 0, rounds: 0, regret: 0, best: 0, calls: [0, 0, 0, 0], got: 0, got2: 0, round: null }
+      market: { cur: "pos", sold: 0, earned: 0, rounds: 0, regret: 0, best: 0, calls: [0, 0, 0, 0], got: 0, got2: 0, round: null },
+      tune: {},
+      auto: window.AnTune ? AnTune.cleanAuto(null) : { on: false, top: 3, leave: 2, keep: 1600 },
+      tuneDay: 0
     };
     if (window.AnMarket && AnMarket.reset) AnMarket.reset();
     loanAnswers = [null, null, null];
@@ -958,13 +961,16 @@
     var fCnt = document.createElement("em");
     fCnt.className = "alb-flag-cnt";
     fCnt.hidden = true;
+    var fTune = document.createElement("span");
+    fTune.className = "alb-slot-tune";
+    fTune.hidden = true;
     var plate = document.createElement("span");
     plate.className = "alb-plate";
     var name = document.createElement("span");
     name.className = "alb-name";
     plate.appendChild(name);
-    b.append(top, artBox, flags, fCnt, plate);
-    b._r = { no: no, tbadge: tbadge, artBox: artBox, fNew: fNew, fCnt: fCnt, name: name, artKey: null, idx: -1, cardId: null };
+    b.append(top, artBox, flags, fCnt, fTune, plate);
+    b._r = { no: no, tbadge: tbadge, artBox: artBox, fNew: fNew, fCnt: fCnt, fTune: fTune, name: name, artKey: null, idx: -1, cardId: null };
     return b;
   }
 
@@ -1014,6 +1020,8 @@
       r.name.textContent = "Undiscovered";
       r.fNew.hidden = true;
       r.fCnt.hidden = true;
+      r.fTune.hidden = true;
+      r.fTune.innerHTML = "";
       slot.setAttribute("aria-label", "Card " + m.no + ", " + G.tier[c.r] + ", not yet owned");
     } else {
       r.name.textContent = c.t;
@@ -1024,7 +1032,15 @@
       } else {
         r.fCnt.hidden = true;
       }
-      slot.setAttribute("aria-label", c.t + ", " + G.tier[c.r] + ", card " + m.no + ", " + cnt + " owned");
+      var tEp = window.AnTune ? AnTune.epoch(c.id, G.state) : 0;
+      if (tEp > 0) {
+        r.fTune.innerHTML = AnTune.starSvg(tEp, 10);
+        r.fTune.hidden = false;
+      } else {
+        r.fTune.hidden = true;
+        r.fTune.innerHTML = "";
+      }
+      slot.setAttribute("aria-label", c.t + ", " + G.tier[c.r] + ", card " + m.no + ", " + cnt + " owned" + (tEp ? ", epoch " + tEp : ""));
     }
 
     var artKey = c.id + (missing ? ":m" : ":o");
@@ -1345,6 +1361,14 @@
   if (albSellSpares) albSellSpares.addEventListener("click", function () {
     if (window.AnMarket) AnMarket.open({ tab: "stall" });
   });
+  var albLabBtn = $("openLab");
+  if (albLabBtn) albLabBtn.addEventListener("click", function () {
+    if (window.AnTune) AnTune.openLab();
+  });
+  window._tnRefreshAlbum = function () {
+    if (alb.open) { updateProgress(false); renderWindow(true); }
+    if (look.open && ownedList[lookPos]) renderLookCard(0);
+  };
 
   /* ---------- card view (cv-*) ---------- */
   function cvStars(n) {
@@ -1365,7 +1389,9 @@
     var jpText = c.jp || "";
     var isUR = c.r === 6;
     var noteHtml = note ? '<span class="cv-note">' + String(note) + "</span>" : "";
-    var head = '<div class="cv-head"><span class="cv-no">No. ' + m.no + '</span><span class="cv-tier">' + G.tier[c.r] + "</span></div>";
+    var tEp = window.AnTune && owned > 0 ? AnTune.epoch(c.id, G.state) : 0;
+    var tStars = tEp > 0 ? '<span class="cv-tune-stars">' + AnTune.starSvg(tEp, 14) + "</span>" : "";
+    var head = '<div class="cv-head"><span class="cv-no">No. ' + m.no + "</span>" + tStars + '<span class="cv-tier">' + G.tier[c.r] + "</span></div>";
     var plate = '<div class="cv-plate">' + cvStars(c.r) + '<h3 class="cv-name">' + c.n + '</h3><p class="cv-quote">' + c.q + "</p></div>";
     var extra = "";
     var outerArt = "";
@@ -1564,7 +1590,23 @@
     lookNext.disabled = lookPos >= ownedList.length - 1;
     var isUR = c.r === 6;
     $("lookRing").innerHTML = isUR ? AnRings.svg(c) : "";
-    $("lookPower").hidden = !isUR; $("lookPower").textContent = isUR ? AnPowers.table[c.id].line : "";
+    $("lookPower").hidden = !isUR; $("lookPower").textContent = isUR ? AnPowers.line(c.id, G.state) : "";
+    var lookTune = $("lookTune");
+    if (lookTune && window.AnTune) {
+      var ep = AnTune.epoch(c.id, G.state), tMode = AnTune.mode(c);
+      if (tMode === "hand") {
+        var np = AnTune.nextPrice(c, G.state);
+        lookTune.innerHTML = '<button type="button" class="look-tune-btn" id="lookTuneOpen">' + (np ? "Fine-tune: " + G.num(np.diamonds) + " + " + np.data + " data" : "Epoch 5 | " + AnTune.choiceName(AnTune.choice(c.id, G.state))) + "</button>";
+        lookTune.hidden = false;
+      } else {
+        lookTune.innerHTML = '<p class="look-tune-note">' + (ep ? AnTune.starSvg(ep, 13) + " " : "") + "Epoch " + ep + ' / 3. <button type="button" id="lookTuneAuto">Auto-tune settings</button></p>';
+        lookTune.hidden = false;
+      }
+      var bOpen = lookTune.querySelector("#lookTuneOpen");
+      if (bOpen) bOpen.onclick = function () { AnTune.openCard(c.id); };
+      var bAuto = lookTune.querySelector("#lookTuneAuto");
+      if (bAuto) bAuto.onclick = function () { AnTune.openLab(true); };
+    }
     lookFlipBtn.hidden = !isUR;
     lookFlipBtn.textContent = "Flip card";
     if (isUR) {

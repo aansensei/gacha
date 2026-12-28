@@ -70,6 +70,7 @@ While you wait, this is what the sea is made of:
 - **Fishnance**, a fish market for your spare cards. Prices change every day, ten buyers make one offer each, and the office shows an honest forecast next to an overfitted one.
 - **A team of 48 UR.** Each has one permanent power, and every new teammate helps your sales. No equipment, no meetings.
 - **The tank.** Six cards earn Poseidonia for up to twelve hours, even if you close the sea.
+- **Fine-tuning Lab.** Spend diamonds and spare cards to auto-tune small cards for the base model or train characters, SSR and UR by hand through five epochs of benefits.
 - **Jobs.** Three daily orders for spare cards, plus a forecast for tomorrow. Guess honestly; the score pays for good probabilities. Every hundred different cards in the album also pays once.
 - **Poseidonia**, the money of the market. It pays your debt at the bank or becomes diamonds, at a rate that is new every day. The counter tells you the probability that waiting is a mistake.
 - **Your economy**, in the office of the market: a balance sheet of diamonds, fish money and debt, and the Gini coefficient of your duplicates. Pulling to sell loses money on most days. About one day in five it does not, so the day you sell matters.

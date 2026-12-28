@@ -31,9 +31,10 @@
 <link rel="stylesheet" href="css/bait.css?v=1">
 <link rel="stylesheet" href="css/bank.css?v=14">
 <link rel="stylesheet" href="css/share.css?v=3">
-<link rel="stylesheet" href="css/market.css?v=9">
+<link rel="stylesheet" href="css/market.css?v=10">
 <link rel="stylesheet" href="css/exchange.css?v=1">
 <link rel="stylesheet" href="css/earn.css?v=2">
+<link rel="stylesheet" href="css/tune.css?v=3">
 <link rel="stylesheet" href="css/account.css?v=2">
 </head>
 <body>
@@ -218,12 +219,12 @@
 <div class="bk-danger-row" id="bankResetRow">
 <div>
 <strong>Fresh start</strong>
-<span>Wipes diamonds and cards, keeps the bankruptcy count.</span>
+<span>Wipes diamonds, cards, fine-tuning and auto-tune settings, keeps the bankruptcy count.</span>
 </div>
 <button type="button" class="bk-bust-btn" id="reset">Declare bankruptcy</button>
 </div>
 <div class="bk-confirm" id="bankConfirm" hidden>
-<p><strong>Confirm bankruptcy?</strong> Your balance resets to 1,600 pretend diamonds, every card is cleared, and your pity counters start over.</p>
+<p><strong>Confirm bankruptcy?</strong> Your balance resets to 1,600 pretend diamonds, every card is cleared, all fine-tuning, base model progress and auto-tune settings are wiped, and your pity counters start over.</p>
 <div class="bk-confirm-actions">
 <button type="button" class="bk-cancel" id="bankCancelBust">Cancel</button>
 <button type="button" class="bk-confirm-yes" id="bankConfirmBust">Yes, wipe everything</button>
@@ -295,7 +296,7 @@
 <section class="alb-prog" id="albProg" aria-label="Collection progress">
 <div class="alb-overall">
 <div class="alb-overall-top"><span>Overall progress</span><strong id="albPct">0%</strong></div>
-<div class="alb-track" aria-hidden="true"><i id="albFill"></i></div><button type="button" class="alb-sell-btn" id="albSellSpares" hidden>Sell spares</button>
+<div class="alb-track" aria-hidden="true"><i id="albFill"></i></div><div class="alb-act-row"><button type="button" class="alb-sell-btn" id="albSellSpares" hidden>Sell spares</button><button type="button" class="alb-lab-btn" id="openLab">Lab</button></div>
 </div>
 <div class="alb-tiers" id="albTiers"></div>
 </section>
@@ -320,7 +321,7 @@
 <div class="look-main">
 <div class="look-ring" id="lookRing" aria-hidden="true"></div><div class="look-card-host" id="lookCard"></div>
 <div class="look-bottom">
-<p class="look-tip" id="lookTip"></p><p class="earn-card-power" id="lookPower" hidden></p>
+<p class="look-tip" id="lookTip"></p><p class="earn-card-power" id="lookPower" hidden></p><div id="lookTune" hidden></div>
 <button type="button" class="look-flip-btn" id="lookFlipBtn" hidden>Flip card</button>
 <p class="look-hint" id="lookHint"></p>
 </div>
@@ -431,20 +432,21 @@
 <script src="js/tips.js?v=5" defer></script>
 <script src="js/bait.js?v=4" defer></script>
 <script src="js/load.js?v=1" defer></script>
-<script src="js/powers.js?v=2" defer></script>
+<script src="js/powers.js?v=3" defer></script>
+<script src="js/tune.js?v=3" defer></script>
 <script src="js/rings.js?v=1" defer></script>
 <script src="js/account-config.js?v=3" defer></script>
 <script src="js/account-storage.js?v=4" defer></script>
-<script src="js/gacha.js?v=51" defer></script>
-<script src="js/share.js?v=11" defer></script>
-<script src="js/market.js?v=14" defer></script>
+<script src="js/gacha.js?v=52" defer></script>
+<script src="js/share.js?v=12" defer></script>
+<script src="js/market.js?v=15" defer></script>
 <script src="js/exchange.js?v=4" defer></script>
-<script src="js/tank.js?v=2" defer></script>
+<script src="js/tank.js?v=3" defer></script>
 <script src="js/jobs.js?v=3" defer></script>
-<script src="js/bank.js?v=17" defer></script>
+<script src="js/bank.js?v=18" defer></script>
 <script src="js/qr.js?v=1" defer></script>
 <script src="js/account.js?v=5" defer></script>
-<script src="js/save.js?v=4" defer></script>
+<script src="js/save.js?v=5" defer></script>
 <script src="js/install.js?v=1" defer></script>
 </body>
 </html>

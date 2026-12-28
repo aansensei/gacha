@@ -489,6 +489,53 @@
       ctx.stroke();
     }
   }
+  function drawEnamelFlower(ctx, cx, cy, r, fill, center) {
+    ctx.save();
+    for (var pass = 0; pass < 2; pass++) {
+      for (var i = 0; i < 5; i++) {
+        var a = -Math.PI / 2 + i * (Math.PI * 2 / 5);
+        ctx.beginPath();
+        ctx.arc(cx + Math.cos(a) * r * 0.45, cy + Math.sin(a) * r * 0.45, r * 0.42, 0, Math.PI * 2);
+        if (pass === 0) {
+          ctx.lineWidth = Math.max(2, r * 0.3);
+          ctx.strokeStyle = INK;
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = fill;
+          ctx.fill();
+        }
+      }
+    }
+    ctx.beginPath();
+    ctx.arc(cx, cy, r * 0.31, 0, Math.PI * 2);
+    ctx.fillStyle = center;
+    ctx.fill();
+    ctx.lineWidth = Math.max(1.2, r * 0.14);
+    ctx.strokeStyle = INK;
+    ctx.stroke();
+    ctx.restore();
+  }
+  function drawEnamelRow(ctx, rightX, midY, count, r, pill) {
+    if (!count) return;
+    var gap = r * 2.25, totalW = count * r * 2 + (count - 1) * (gap - r * 2);
+    if (pill) {
+      var px = rightX - totalW - 26, pw = totalW + 26, ph = r * 2 + 18;
+      ctx.save();
+      roundPath(ctx, px, midY - ph / 2, pw, ph, ph / 2);
+      ctx.fillStyle = "rgba(255,255,255,0.94)";
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = INK;
+      ctx.stroke();
+      ctx.restore();
+    }
+    var startX = rightX - (pill ? 13 : 0) - totalW + r;
+    for (var i = 0; i < count; i++) {
+      var fill = i === 4 ? "#ff6f96" : i >= 2 ? "#ffd83d" : "#59cdff";
+      var center = i === 4 ? "#fff6c2" : WHITE;
+      drawEnamelFlower(ctx, startX + i * gap, midY, r, fill, center);
+    }
+  }
   function drawStars(ctx, x, y, count, size, gap) {
     for (var i = 0; i < count; i++) {
       drawStar(ctx, x + size + i * (size * 2 + gap), y + size, size, "#ffc21f", Math.max(2, size * 0.16));
@@ -745,6 +792,8 @@
     ctx.textBaseline = "middle";
     ctx.fillText(cardNo, w - noW - 78, 69);
     ctx.restore();
+    var epCard = window.AnTune ? AnTune.epoch(c.id, G.state) : 0;
+    if (epCard > 0) drawEnamelRow(ctx, w - noW - 124, 68, epCard, 15, true);
 
     if (fmt === "wide") {
       // Wide poster plate occupying the left column.
@@ -967,6 +1016,7 @@
         ctx.font = numFont(26, 800);
         ctx.textBaseline = "bottom";
         ctx.fillText(cardNo, tx, y + h - 16);
+        if (window.AnTune && AnTune.epoch(c.id, G.state) > 0) drawEnamelRow(ctx, x + w - 20, y + h - 28, AnTune.epoch(c.id, G.state), 10, false);
       } else {
         drawTierSticker(ctx, st.code, tx, y + 52, 46, r);
         drawStars(ctx, tx, y + 64, r, 8, 2);
@@ -983,6 +1033,7 @@
         ctx.font = numFont(22, 800);
         ctx.textBaseline = "bottom";
         ctx.fillText(cardNo, tx, y + h - 14);
+        if (window.AnTune && AnTune.epoch(c.id, G.state) > 0) drawEnamelRow(ctx, x + w - 12, y + h - 22, AnTune.epoch(c.id, G.state), 7.5, false);
       }
     } else {
       var artH = Math.round(h * (isHero ? 0.64 : 0.50));
@@ -1031,6 +1082,7 @@
       ctx.font = numFont(isHero ? 26 : 19, 800);
       ctx.textBaseline = "bottom";
       ctx.fillText(cardNo, x + pad, y + h - (isHero ? 18 : 10));
+      if (window.AnTune && AnTune.epoch(c.id, G.state) > 0) drawEnamelRow(ctx, x + w - pad, y + h - (isHero ? 28 : 18), AnTune.epoch(c.id, G.state), isHero ? 10 : 7, false);
     }
 
     if (item.fresh) {
