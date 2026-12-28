@@ -292,7 +292,7 @@
 
     var L = $("log");
     L.textContent = "";
-    var lines = G.state.log.length ? G.state.log.slice(0, 20) : [["Welcome gift. Do not spend it all on a fish.", 1600]];
+    var lines = G.state.log.length ? G.state.log.slice(0, 20) : [["Welcome gift. Do not spend it all on a fish.", 1600], G.gift];
     $("bankStmtCount").textContent = lines.length + (lines.length === 1 ? " line" : " lines") + " (max 20)";
     lines.forEach(function (l) {
       var li = document.createElement("li");
@@ -300,7 +300,7 @@
       var b = document.createElement("b");
       var amt = Number(l[1]) || 0;
       a.textContent = String(l[0]).slice(0, 100);
-      b.textContent = (amt < 0 ? "" : "+") + G.num(amt);
+      b.textContent = amt ? (amt < 0 ? "" : "+") + G.num(amt) : "Free";
       if (amt < 0) b.className = "is-neg";
       li.append(a, b);
       L.appendChild(li);
@@ -493,7 +493,7 @@
       sure: false,
       own: {},
       noise: {},
-      log: [["Fresh start. We learned nothing.", 1600]],
+      log: [["Fresh start. We learned nothing.", 1600], G.gift],
       bust: nextBust,
       albumView: keepView,
       albumSeen: {},
@@ -508,8 +508,9 @@
       tune: {},
       auto: window.AnTune ? AnTune.cleanAuto(null) : { on: false, top: 3, leave: 2, keep: 1600 },
       tuneDay: 0,
-      syn: 0,
-      dum: 0
+      syn: 1,
+      dum: 1,
+      gift: 1
     };
     if (window.AnMarket && AnMarket.reset) AnMarket.reset();
     loanAnswers = [null, null, null];

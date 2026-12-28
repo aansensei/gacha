@@ -123,8 +123,10 @@
 
   // Save data is untrusted, including saves from another browser or old codes.
   // Rebuild accepted fields instead of copying arbitrary nested objects into UI state.
+  // Every player starts with 1,600 diamonds and one of each stand in. A save without the gift mark receives the two cards once.
+  var GIFT=["Welcome gift. 1 Synthetic Data and 1 Lady Dummelia the Zeroth.",0];
   function safeState(old) {
-    var state={g:1600,taken:0,paid:0,pos:0,p5:0,p4:0,pick:"fish-ascended",sure:false,own:{},noise:{},log:[],bust:0,market:blankMarket()};
+    var state={syn:1,dum:1,gift:1,g:1600,taken:0,paid:0,pos:0,p5:0,p4:0,pick:"fish-ascended",sure:false,own:{},noise:{},log:[],bust:0,market:blankMarket()};
     if(!old||typeof old!=="object"||Array.isArray(old))return state;
     function int(v){return Number.isFinite(v)&&v>=0?Math.min(Number.MAX_SAFE_INTEGER,Math.floor(v)):0;}
     ["g","taken","paid","pos","p5","p4","bust","bankLoans","bankSmallIdx","bankLargeIdx","bankClerkIdx","albumNext","albumLastMax"].forEach(function(k){
@@ -155,6 +157,7 @@
     state.earn=AnPowers.clean(old.earn,state.own,BY);
     var tn=AnTune.clean(old,state.own,BY);
     state.tune=tn.tune;state.auto=tn.auto;state.tuneDay=tn.tuneDay;state.syn=int(old.syn);state.dum=int(old.dum);
+    if(!old.gift){state.syn=int(state.syn+1);state.dum=int(state.dum+1);if(state.log.length)state.log=[GIFT].concat(state.log).slice(0,20);}
     return state;
   }
   var S=safeState(null);
@@ -783,7 +786,7 @@
     get state() { return S; }, set state(v) { S = v; }, pool: POOL, by: BY, tier: TIER, save: save, paint: paint, num: num, art: art, artUrl: artUrl, bust: bust, painting: painting, tip: tip, fish: fishArt, card: card, tilt: tilt, play: play, calm: calm,
     // UR cards whose spares may be sold or used as data. Every UR is locked until the player unlocks it, and locks again after the sale or a reload.
     open: {}, locked: function (id) { return BY[id].r === 6 && !this.open[id]; },
-    padlock: function (free) { return '<svg class="padlock" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 11V7.5a4.5 4.5 0 0 1 ' + (free ? "8.6-1.8" : "9 0V11") + '"/><rect x="4.5" y="11" width="15" height="10" rx="2.5" fill="currentColor" fill-opacity=".18"/><path d="M12 15v2.5"/></svg>'; },
+    gift: GIFT, padlock: function (free) { return '<svg class="padlock" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 11V7.5a4.5 4.5 0 0 1 ' + (free ? "8.6-1.8" : "9 0V11") + '"/><rect x="4.5" y="11" width="15" height="10" rx="2.5" fill="currentColor" fill-opacity=".18"/><path d="M12 15v2.5"/></svg>'; },
     openBank: function () { /* bank.js puts the real one here */ }
   };
 

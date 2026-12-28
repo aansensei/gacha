@@ -455,6 +455,14 @@ const corrupt=loadState("{oops"),oldState=loadState(JSON.stringify({g:888,pos:12
 check("Old save keeps cards, Poseidonia, diamonds and debt",oldState.g===888&&oldState.pos===123&&oldState.taken-oldState.paid===73778&&oldState.own[U[0].id]===2,"Old save migrated");
 check("Broken and extreme save loads",corrupt.g===1600&&huge.g===Number.MAX_SAFE_INTEGER&&huge.pos===0&&huge.paid===0&&huge.own[U[0].id]===Number.MAX_SAFE_INTEGER&&!huge.own[U[1].id]&&!huge.earn.tank.length&&huge.earn.steps===0,"Numeric and ID bounds");
 
+// The welcome gift: 1,600 diamonds and one of each stand in, once for every save, old or new.
+{
+  const fresh = loadState("null"), given = loadState(JSON.stringify({ g: 888, syn: 2, own: { [U[0].id]: 2 }, log: [["Loan", 1600]] })), again = loadState(JSON.stringify(given));
+  const used = loadState(JSON.stringify(Object.assign({}, given, { syn: 0, dum: 0 })));
+  check("Welcome gift is given once", fresh.g === 1600 && fresh.syn === 1 && fresh.dum === 1 && given.g === 888 && given.syn === 3 && given.dum === 1 && given.log.length === 2 &&
+    again.syn === 3 && again.dum === 1 && again.log.length === 2 && used.syn === 0 && used.dum === 0, [fresh.syn, given.syn, again.syn, used.syn].join(", "));
+}
+
 // Fine-tuning checks: modes, prices, learning rate odds, caps, 29 grow vs 19 flat powers, saves, legacy code, bankruptcy, 200k odds.
 const TN = box.AnTune;
 const autoCards = POOL.filter(c => TN.mode(c) === "auto");
