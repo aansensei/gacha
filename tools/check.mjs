@@ -453,7 +453,12 @@ function loadState(raw){
 }
 const corrupt=loadState("{oops"),oldState=loadState(JSON.stringify({g:888,pos:123,taken:74000,paid:222,own:{[U[0].id]:2}})),huge=loadState(JSON.stringify({g:1e50,paid:-14,pos:-100,own:{[U[0].id]:1e50,[U[1].id]:-1},earn:{tank:["missing"],steps:-5,seed:-10}}));
 check("Old save keeps cards, Poseidonia, diamonds and debt",oldState.g===888&&oldState.pos===123&&oldState.taken-oldState.paid===73778&&oldState.own[U[0].id]===2,"Old save migrated");
-check("Broken and extreme save loads",corrupt.g===1600&&huge.g===Number.MAX_SAFE_INTEGER&&huge.pos===0&&huge.paid===0&&huge.own[U[0].id]===Number.MAX_SAFE_INTEGER&&!huge.own[U[1].id]&&!huge.earn.tank.length&&huge.earn.steps===0,"Numeric and ID bounds");
+const quoteRound={basePrice:1,crate:[{id:U[0].id,qty:1}],offers:Array(10).fill(1),shares:Array(10).fill(1),buyers:Array(10).fill(1)};
+const hostileQuotes=Array(10).fill({value:1e300,baseline:1e300,lines:[{id:"tune-desk",amount:1e300}]});
+const quoteBounds=sanitizeMarket({cur:"pos",round:{...quoteRound,quotes:hostileQuotes}}).round.quotes;
+const negativeQuote=sanitizeMarket({cur:"pos",round:{...quoteRound,quotes:Array(10).fill({value:1,baseline:-3,lines:[]})}}).round.quotes;
+const malformedPick=loadState(JSON.stringify({g:888,own:{[U[0].id]:2},pick:{toString:null}}));
+check("Broken and extreme save loads",quoteBounds[0].value===Number.MAX_SAFE_INTEGER&&quoteBounds[0].baseline===Number.MAX_SAFE_INTEGER&&quoteBounds[0].lines[0].amount===Number.MAX_SAFE_INTEGER&&negativeQuote===null&&malformedPick.g===888&&malformedPick.pick==="fish-ascended"&&malformedPick.own[U[0].id]===2&&corrupt.g===1600&&huge.g===Number.MAX_SAFE_INTEGER&&huge.pos===0&&huge.paid===0&&huge.own[U[0].id]===Number.MAX_SAFE_INTEGER&&!huge.own[U[1].id]&&!huge.earn.tank.length&&huge.earn.steps===0,"Numeric and ID bounds");
 
 // The welcome gift: 1,600 diamonds and one of each stand in, once for every save, old or new.
 {

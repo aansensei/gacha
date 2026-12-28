@@ -1,0 +1,13 @@
+# Only game assets and public pages belong in the Pages build.
+exclude:
+  - docs
+  - worker
+  - supabase
+  - tools
+  - .github
+  - .git
+  - .wrangler
+  - .env
+  - .env.*
+  - .dev.vars
+  - .dev.vars.*

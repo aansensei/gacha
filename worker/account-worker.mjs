@@ -68,11 +68,17 @@ async function body(req) {
   if (!/^application\/json(?:\s*;|$)/i.test(req.headers.get("content-type")||"")) fault("BAD_REQUEST");
   const length=Number(req.headers.get("content-length")||0);
   if (!Number.isSafeInteger(length)||length<0||length>MAX_BODY||!req.body) fault("BAD_REQUEST");
-  const reader=req.body.getReader(), parts=[];let size=0;
+  const reader=req.body.getReader(), parts=[];let size=0,timer,complete=false;
+  // Bound the total time spent collecting a request even if the sender stalls.
+  const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Fault("BAD_REQUEST")),5000);});
   try {
-    while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;
-      if(size>MAX_BODY){await reader.cancel();fault("BAD_REQUEST");}parts.push(value);}
-  } finally{reader.releaseLock();}
+    while(true){const {done,value}=await Promise.race([reader.read(),deadline]);if(done){complete=true;break;}size+=value.length;
+      if(size>MAX_BODY)fault("BAD_REQUEST");parts.push(value);}
+  } finally{
+    clearTimeout(timer);
+    if(!complete)reader.cancel().catch(()=>{});
+    reader.releaseLock();
+  }
   const bytes=new Uint8Array(size);let n=0;for(const v of parts){bytes.set(v,n);n+=v.length;}
   let data;try{data=JSON.parse(D.decode(bytes));}catch(_){fault("BAD_REQUEST");}
   if(!isObject(data)||typeof data.action!=="string")fault("BAD_REQUEST");
@@ -175,7 +181,7 @@ async function openCookie(req,env){
     return s;
   }catch(_){return null;}
 }
-async function session(req,env,owner,checkUser=false){
+async function session(req,env,owner,checkUser=true){
   let s=await openCookie(req,env);
   if(!s)fault("LOGIN_REQUIRED");
   if(owner!==undefined&&owner!==s.uid)fault("SESSION_CHANGED");
@@ -235,10 +241,10 @@ async function legacyDigest(code) {
   }catch(_){fault("BAD_CODE");}
   return sha(code);
 }
-async function signature(digest,id,uid,env){
+async function signature(digest,id,uid,payload,v,env){
   if(!SECRET.test(env.LEGACY_HMAC_KEY||""))fault("LEGACY_DISABLED");
   const key=await crypto.subtle.importKey("raw",unhex(env.LEGACY_HMAC_KEY),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
-  return hex(await crypto.subtle.sign("HMAC",key,T.encode(digest+":"+id+":"+(uid||"guest"))));
+  return hex(await crypto.subtle.sign("HMAC",key,T.encode("tc1-v2:"+digest+":"+id+":"+(uid||"guest")+":"+(v===null?"guest":v)+":"+await sha(payload||""))));
 }
 async function rpc(env,name,args,token){return upstream(env,"/rest/v1/rpc/"+name,args,token);}
 async function handle(req,env){
@@ -250,13 +256,14 @@ async function handle(req,env){
   let cookie=null;
   try{
     envOK(env);
-    const ip=req.headers.get("CF-Connecting-IP")||"unknown";
+    const ip=req.headers.get("CF-Connecting-IP");
+    if(!ip)fault("BAD_REQUEST");
     await limit(env.API_RATE,"ip:"+ip);
     const b=await body(req);
     let out;
     if(b.action==="signup"||b.action==="login"){
       await limit(env.AUTH_RATE,"auth-ip:"+ip);
-      if(typeof b.username==="string"&&USER.test(b.username))await limit(env.AUTH_RATE,"auth-user:"+await sha(b.username));
+      if(typeof b.username==="string"&&USER.test(b.username))await limit(env.AUTH_RATE,"auth-pair:"+ip+":"+await sha(b.username));
       const creds=newCredentials(b,b.action==="signup",env);
       const data=await upstream(env,b.action==="signup"?"/auth/v1/signup":"/auth/v1/token?grant_type=password",creds);
       const s=freshSession(data);
@@ -265,8 +272,9 @@ async function handle(req,env){
       const s=await openCookie(req,env);
       if(s&&b.owner!==s.uid)fault("SESSION_CHANGED");
       if(s){
-        // Best effort revoke. The browser cookie is always erased on this route.
-        try{const active=await session(req,env,b.owner);await upstream(env,"/auth/v1/logout?scope=local",{},active.s.access);}catch(_){}
+        // Revoke the provider session before confirming logout.
+        try{const active=await session(req,env,b.owner);cookie=active.cookie;await upstream(env,"/auth/v1/logout?scope=local",{},active.s.access);}
+        catch(e){if(e.code!=="LOGIN_REQUIRED")throw e;}
       }
       cookie=clearCookie();out=null;
     }else if(b.action==="session"){
@@ -290,14 +298,16 @@ async function handle(req,env){
         out=await rpc(env,"tc_claim_transfer",{p_code:b.code,p_attempt:attempt(b.attempt),p_version:v},a?.s.access);
       }else{
         const id=attempt(b.attempt),digest=await legacyDigest(b.code);
-        out=await rpc(env,"tc_claim_legacy",{p_digest:digest,p_attempt:id,p_signature:await signature(digest,id,a?.s.uid,env),
-          p_payload:a?validSave(b.payload):null,p_version:v},a?.s.access);
+        const payload=a?JSON.stringify(validSave(b.payload)):null;
+        out=await rpc(env,"tc_claim_legacy_bound",{p_digest:digest,p_attempt:id,p_signature:await signature(digest,id,a?.s.uid,payload,v,env),
+          p_payload_text:payload,p_version:v},a?.s.access);
       }
     }else if(["getSave","putSave","issue"].includes(b.action)){
       if(typeof b.owner!=="string"||!UUID.test(b.owner))fault("BAD_REQUEST");
+      const put=b.action==="putSave"?{p_payload:validSave(b.payload),p_version:version(b.version)}:null;
       const a=await session(req,env,b.owner);cookie=a.cookie;
       if(b.action==="getSave")out=await rpc(env,"tc_get_save",{},a.s.access);
-      else if(b.action==="putSave")out=await rpc(env,"tc_put_save",{p_payload:validSave(b.payload),p_version:version(b.version)},a.s.access);
+      else if(b.action==="putSave")out=await rpc(env,"tc_put_save",put,a.s.access);
       else {await limit(env.TRANSFER_RATE,"issue:"+a.s.uid);out=await rpc(env,"tc_issue_transfer",{},a.s.access);}
     }else fault("BAD_REQUEST");
     return reply(out,null,origin,env,cookie);

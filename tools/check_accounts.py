@@ -37,6 +37,7 @@ class Mock:
         self.sessions = {}
         self.drop_claim = False
         self.drop_save = False
+        self.drop_logout = False
 
     def route(self, route):
         body = route.request.post_data_json
@@ -68,6 +69,10 @@ class Mock:
         elif action == "session":
             result = {"user": user} if user else None
         elif action == "logout":
+            if self.drop_logout:
+                self.drop_logout = False
+                route.abort()
+                return
             self.sessions.pop(cookie, None)
             headers["Set-Cookie"] = "__Host-tc_session=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0"
         elif action == "getSave":
@@ -90,7 +95,9 @@ class Mock:
             elif code not in self.tokens:
                 error = "BAD_CODE"
             else:
-                result = self.tokens[code]
+                state = self.tokens[code]["state"]
+                result = {"name": "", "state": {k: state.get(k, 0) for k in ("g", "pos", "taken", "paid")}}
+                result["state"]["own"] = {k: 1 for k, v in state.get("own", {}).items() if isinstance(v, (int, float)) and v > 0}
         elif action in ("claim", "legacyClaim"):
             code, attempt = body["code"], body["attempt"]
             payload = self.tokens.get(code) if action == "claim" else body.get("payload")
@@ -176,6 +183,14 @@ def run():
                 assert page.evaluate("!localStorage.getItem('trycatch-auth-v1') && !document.cookie.includes('__Host-tc_session')")
 
             ctx1,first=device()
+            open_save(first)
+            first.locator("#accountUser").fill("test_angler")
+            first.locator("#accountPassword").fill("p"*80)
+            first.locator("#accountSubmit").click(force=True)
+            assert first.locator("#accountPassword").input_value()=="", "invalid submitted password stayed in DOM"
+            first.locator("#accountPassword").fill("not submitted")
+            first.evaluate("document.querySelector('#saveClose').click()")
+            wait(first,"document.querySelector('#accountPassword').value===''")
             first.evaluate("AnGacha.state.g=4321;AnGacha.state.own['ground-truth']=2;AnGacha.save()")
             authenticate(first,create=True)
             assert any(c["httpOnly"] and c["secure"] for c in ctx1.cookies() if c["name"]=="__Host-tc_session")
@@ -187,6 +202,8 @@ def run():
             wait(first,"document.querySelector('#saveOut').value.startsWith('TC2-')")
             code=first.locator("#saveOut").input_value()
             assert len(code)==68
+            first.evaluate("document.querySelector('#saveClose').click()")
+            wait(first,"document.querySelector('#saveQR').innerHTML===''")
             ctx2,second=device()
             def version(): return next(iter(mock.saves.values()))["version"]
             before=version()
@@ -202,9 +219,11 @@ def run():
             wait(first,"document.querySelector('#accountBadge').dataset.phase==='conflict'")
             assert next(iter(mock.saves.values()))["payload"]["state"]["g"]==5678
             ctx3,guest=device()
-            open_save(guest,True)
-            guest.locator("#saveIn").fill(code)
-            guest.locator("#savePreview").click(force=True)
+            guest.evaluate("(c)=>{location.hash='#s='+c}",code)
+            wait(guest,"location.hash===''",timeout=15000)
+            wait(guest,"!AnLoad.isOpen() || AnLoad.phase()==='ready'")
+            guest.evaluate("document.querySelector('#load')?.click()")
+            wait(guest,"document.querySelector('#saveBox').open")
             wait(guest,"!document.querySelector('#saveFound').hidden")
             guest.locator("#saveLoad").click(force=True)
             wait(guest,"window.AnGacha?.state.g===4321 && !document.querySelector('#saveBox')?.open")
@@ -232,6 +251,9 @@ def run():
             # prototype properties to flow into the game's UI.
             other.evaluate("""() => {
               const s=AnGacha.state;
+              s.pick={toString:null};
+              s.log=[['<img id="tc-xss-probe" src=x>',42]];
+              localStorage.setItem("an_gacha_name",'<img id="tc-xss-name" src=x>');
               s.albumSeen=JSON.parse('{"__proto__":{"polluted":true},"constructor":777}');
               s.albumView={q:"x".repeat(5000),tiers:[1,"<img src=x>"],kinds:["fish","bad"]};
               s.market.round={basePrice:1,offers:Array(10).fill(1),shares:Array(10).fill(1),buyers:Array(10).fill(1),crate:[{id:"constructor",qty:5},{id:"<img src=x onerror=alert(1)>",qty:1}]};
@@ -239,11 +261,23 @@ def run():
             }""")
             wait(other,"window.AnGacha && AnGacha.state.albumView?.q.length===200")
             assert other.evaluate("AnGacha.state.market.round===null && !Object.prototype.polluted && !Object.hasOwn(AnGacha.state.albumSeen,'constructor')")
+            other.evaluate("document.querySelector('#openBank').click()")
+            assert other.locator("#log").text_content().find('<img id="tc-xss-probe" src=x>')>=0
+            assert other.locator("#tc-xss-probe, #tc-xss-name").count()==0
+            other.evaluate("document.querySelector('#bankBox')?.close()")
+            # A failed logout leaves the member visible and may be retried.
+            open_save(second)
+            mock.drop_logout=True
+            second.locator("#accountLogout").click(force=True)
+            wait(second,"document.querySelector('#accountStatus').textContent.includes('Cannot reach')")
+            assert second.evaluate("!!AnStorage.id")
+            owner=second.evaluate("AnStorage.id")
             # A real logout removes the cookie, preserves the original guest slot.
             open_save(second)
             second.locator("#accountLogout").click(force=True)
             wait(second,"window.AnStorage && !AnStorage.id && AnGacha.state.g===1600")
             assert not any(c["name"]=="__Host-tc_session" for c in ctx2.cookies())
+            assert second.evaluate("(uid)=>localStorage.getItem('an_gacha:'+uid)===null",owner)
             other.evaluate("document.querySelector('#openInstall').click();document.querySelector('[data-install-platform=ios]').click()")
             assert other.locator("#installIOS").is_visible()
             assert other.locator("#installBox").evaluate("e=>e.scrollWidth<=e.clientWidth+1")
@@ -320,6 +354,21 @@ def run():
             twin.locator("#saveLoad").click(force=True)
             wait(busy,"window.AnGacha?.state.g===8642")
             assert busy.evaluate("JSON.parse(localStorage.getItem('an_gacha')).g")==8642
+            # Two tabs of one account: play in the second tab survives a pull that is still on screen in the first.
+            keeper.evaluate("document.querySelector('.tank[data-pull]').click()")
+            wait(keeper,"document.querySelector('#show').open")
+            wait(keeper,"AnStorage.meta().dirty===false")
+            second_tab=ctx6.new_page()
+            second_tab.goto(origin+"/",wait_until="domcontentloaded")
+            wait(second_tab,"window.AnStorage?.id && document.querySelector('#accountBadge').dataset.phase==='saved'")
+            second_tab.evaluate("AnGacha.state.g=7000;AnGacha.save()")
+            keeper.evaluate("AnGacha.save();window.dispatchEvent(new Event('focus'))")
+            keeper.wait_for_timeout(2500)
+            assert second_tab.evaluate("JSON.parse(localStorage.getItem(AnStorage.key)).g")==7000, "a busy tab overwrote newer local progress"
+            wait(second_tab,"AnStorage.meta().dirty===false")
+            assert cloud_g()==7000, "a busy tab uploaded its old game"
+            keeper.evaluate("document.querySelector('#done').click()")
+            wait(keeper,"AnGacha.state.g===7000")
             # A long pasted password is kept whole and refused, never silently cut.
             ctx8,paster=device()
             open_save(paster)

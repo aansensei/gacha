@@ -123,13 +123,14 @@
   async function auth(e){
     e.preventDefault();if(busy||S.id||!configured)return;
     var user=$("accountUser").value.trim().toLowerCase(),password=$("accountPassword").value,creating=mode==="signup";
+    $("accountPassword").value="";
     // Count the form of the password that the server stores.
     var typed=password.normalize("NFC"),n=new TextEncoder().encode(typed).length;
     if(!/^[a-z0-9_]{3,24}$/.test(user)){status("Use 3-24 letters, numbers or underscores.",true);return;}
     if(n<1||n>72||(creating&&Array.from(typed).length<6)){status(creating?messages.BAD_PASSWORD:messages.AUTH_FAILED,true);return;}
     if(cfg.turnstileSiteKey&&!captchaToken){status(messages.CAPTCHA_REQUIRED,true);return;}
     busy=true;render();status(creating?"Creating your account.":"Logging in.");
-    var token=captchaToken;$("accountPassword").value="";
+    var token=captchaToken;typed="";
     try{
       session=await call(creating?"signup":"login",{username:user,password:password,captcha:token||undefined});
       password="";
@@ -153,6 +154,7 @@
     }finally{busy=false;resetCaptcha();render();}
   }
   $("accountForm").addEventListener("submit",auth);
+  $("saveBox").addEventListener("close",function(){$("accountPassword").value="";});
   // Both saves exist. Nothing changes until the player picks one, and the guest slot is never written.
   async function choose(pick){
     if(busy||!choosing)return;
@@ -218,6 +220,8 @@
     if(!verified){await boot();if(!verified)return false;}
     if(phase==="conflict")return false;
     var m=S.meta();if(!m.dirty)return true;
+    // The tab that saved the newer progress uploads it.
+    if(G.behind){queue(1000);return false;}
     var sent=payload(); // Clone at request time so later mutations cannot hide dirtiness.
     pending=(async function(){
       setPhase("syncing","Saving your catch.");

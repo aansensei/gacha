@@ -59,7 +59,7 @@
       say: ["Eleven chimes were plenty.", "You are still pulling? Your validation curve says stop.", "I left before the chandelier fell. Good manners.", "One more epoch never fixed a party.", "Check the held out set before you ask me to stay.", "Midnight is overrated. I prefer eleven fifty nine."] }
   };
   function availablePicks() { return Object.keys(PICKS).filter(function (id) { return BY[id] && BY[id].art; }); }
-  function pickOf(id) { return Object.prototype.hasOwnProperty.call(PICKS, id) && BY[id] && BY[id].art ? id : "fish-ascended"; }
+  function pickOf(id) { return typeof id === "string" && Object.prototype.hasOwnProperty.call(PICKS, id) && BY[id] && BY[id].art ? id : "fish-ascended"; }
   var TIER = { 1: "N", 2: "HN", 3: "R", 4: "SR", 5: "SSR", 6: "UR" };
   var TINT = { 1: [0.60, 0.74, 0.84], 2: [0.36, 0.86, 0.72], 3: [0.35, 0.80, 1], 4: [0.78, 0.45, 1], 5: [1, 0.76, 0.22], 6: [1, 0.62, 0.86] };
   var HEX = { 1: "#a9c1d1", 2: "#5fdcb8", 3: "#59cdff", 4: "#b98aff", 5: "#ffcb3d", 6: "#ff8fd0" };
@@ -83,8 +83,8 @@
   function blankMarket() { return { cur: "pos", sold: 0, earned: 0, rounds: 0, regret: 0, best: 0, calls: [0, 0, 0, 0], got: 0, got2: 0, round: null }; }
   function cleanQuotes(raw) {
     if(!Array.isArray(raw)||raw.length!==10)return null;
-    if(!raw.every(function(q){return q&&Number.isFinite(q.value)&&q.value>=0&&Number.isFinite(q.baseline)&&Array.isArray(q.lines);}))return null;
-    return raw.map(function(q){return {value:Math.floor(q.value),baseline:Math.floor(q.baseline),hits:Array.isArray(q.hits)?q.hits.filter(function(id){return id==="hallucination"||id==="ur-bass";}):[],lines:q.lines.slice(0,50).filter(function(l){return l&&typeof l.id==="string"&&(Object.prototype.hasOwnProperty.call(AnPowers.table,l.id)||l.id==="tune-desk"||l.id==="tune-base")&&Number.isFinite(l.amount)&&l.amount>=0;}).map(function(l){return {id:l.id,amount:Math.floor(l.amount)};})};});
+    if(!raw.every(function(q){return q&&Number.isFinite(q.value)&&q.value>=0&&Number.isFinite(q.baseline)&&q.baseline>=0&&Array.isArray(q.lines);}))return null;
+    return raw.map(function(q){return {value:Math.min(Number.MAX_SAFE_INTEGER,Math.floor(q.value)),baseline:Math.min(Number.MAX_SAFE_INTEGER,Math.floor(q.baseline)),hits:Array.isArray(q.hits)?q.hits.filter(function(id){return id==="hallucination"||id==="ur-bass";}):[],lines:q.lines.slice(0,50).filter(function(l){return l&&typeof l.id==="string"&&(Object.prototype.hasOwnProperty.call(AnPowers.table,l.id)||l.id==="tune-desk"||l.id==="tune-base")&&Number.isFinite(l.amount)&&l.amount>=0;}).map(function(l){return {id:l.id,amount:Math.min(Number.MAX_SAFE_INTEGER,Math.floor(l.amount))};})};});
   }
   function sanitizeMarket(raw) {
     var m = blankMarket();
@@ -165,7 +165,9 @@
     var old=JSON.parse(localStorage.getItem(KEY)||"null");
     if(old&&typeof old==="object")S=safeState(old);
   } catch(e){ /* A private window keeps this visit only. */ }
-  function save() { try { if (window.AnStorage) AnStorage.saveState(S); else localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* same as above */ } }
+  // True while a pull is on screen and another tab has saved newer progress. This tab writes nothing until it has taken that over.
+  var behind = false;
+  function save() { if (behind) return; try { if (window.AnStorage) AnStorage.saveState(S); else localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* same as above */ } }
   function num(n) { return Math.round(n).toLocaleString("en-US"); }
 
   // Drawings.
@@ -778,14 +780,14 @@
       bb.textContent = ""; bb.style.setProperty("--bc", AnBait.current.hex); bb.appendChild(AnBait.current.mini);
       btx.textContent = "Bait: " + AnBait.current.name; bt.hidden = false;
     } else { bt.hidden = true; }
-    $("haul").className = count === 1 ? "one" : ""; $("again").className = "tank" + (count > 1 ? " tank-ten" : ""); $("again").innerHTML = tank(count, "Again x" + count); $("again").dataset.n = count; $("results").hidden = false; busy = false; $("again").focus({ preventScroll: true });
+    $("haul").className = count === 1 ? "one" : ""; $("again").className = "tank" + (count > 1 ? " tank-ten" : ""); $("again").innerHTML = tank(count, "Again x" + count); $("again").dataset.n = count; $("results").hidden = false; busy = false; takeNewer(); $("again").focus({ preventScroll: true });
     if (window.AnSound && AnSound.duck) AnSound.duck(false);
   }
-  function home() { if (stopStarFx) stopStarFx(); if (window.AnBait && AnBait.isOpen && AnBait.isOpen()) AnBait.stop(); clearLandTimers(); run++; busy = false; F.baitOn = 0; activeReveal = null; $("revealSave").hidden = true; if (show.open) show.close(); $("haul").innerHTML = ""; document.body.classList.remove("diving"); var ranHaul = haulPending; haulPending = false; if (ranHaul && window.AnTune) AnTune.afterHaul(); var a = W.cam, me = run; skip = false; tween(calm.matches ? 1 : 900, IO, function (k) { if (me === run) W.cam = a * (1 - k); }).then(function () { if (me === run) { F.on = false; g2.clearRect(0, 0, fx.width, fx.height); } }); }
+  function home() { if (stopStarFx) stopStarFx(); if (window.AnBait && AnBait.isOpen && AnBait.isOpen()) AnBait.stop(); clearLandTimers(); run++; busy = false; takeNewer(); F.baitOn = 0; activeReveal = null; $("revealSave").hidden = true; if (show.open) show.close(); $("haul").innerHTML = ""; document.body.classList.remove("diving"); var ranHaul = haulPending; haulPending = false; if (ranHaul && window.AnTune) AnTune.afterHaul(); var a = W.cam, me = run; skip = false; tween(calm.matches ? 1 : 900, IO, function (k) { if (me === run) W.cam = a * (1 - k); }).then(function () { if (me === run) { F.on = false; g2.clearRect(0, 0, fx.width, fx.height); } }); }
 
   // What bank.js builds on.
   window.AnGacha = {
-    get state() { return S; }, set state(v) { S = v; }, pool: POOL, by: BY, tier: TIER, save: save, paint: paint, num: num, art: art, artUrl: artUrl, bust: bust, painting: painting, tip: tip, fish: fishArt, card: card, tilt: tilt, play: play, calm: calm,
+    get state() { return S; }, set state(v) { S = v; }, get behind() { return behind; }, pool: POOL, by: BY, tier: TIER, save: save, paint: paint, num: num, art: art, artUrl: artUrl, bust: bust, painting: painting, tip: tip, fish: fishArt, card: card, tilt: tilt, play: play, calm: calm,
     // UR cards whose spares may be sold or used as data. Every UR is locked until the player unlocks it, and locks again after the sale or a reload.
     open: {}, locked: function (id) { return BY[id].r === 6 && !this.open[id]; },
     gift: GIFT, padlock: function (free) { return '<svg class="padlock" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 11V7.5a4.5 4.5 0 0 1 ' + (free ? "8.6-1.8" : "9 0V11") + '"/><rect x="4.5" y="11" width="15" height="10" rx="2.5" fill="currentColor" fill-opacity=".18"/><path d="M12 15v2.5"/></svg>'; },
@@ -941,12 +943,18 @@
   wireSoundMenu();
 
   // Keep state synced when another tab updates localStorage.
-  addEventListener("storage", function (e) {
-    if (e.key !== KEY || busy) return;
+  function takeNewer() {
+    if (!behind) return;
+    behind = false;
     try {
-      var next = JSON.parse(e.newValue || "null");
+      var next = JSON.parse(localStorage.getItem(KEY) || "null");
       if (next && typeof next === "object") { S=safeState(next); paint(); }
     } catch (err) { /* ignore malformed cross-tab write */ }
+  }
+  addEventListener("storage", function (e) {
+    if (e.key !== KEY) return;
+    behind = true;
+    if (!busy) takeNewer();
   });
 
   // Back goes to the page the visitor came from, and names it.

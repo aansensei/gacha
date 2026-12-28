@@ -56,7 +56,7 @@
     for(var r=1;r<=6;r++){var tier=counts.filter(function(_,i){return pool[i].r===r;}),best=0,least=Infinity;for(var k=0;k<=30;k++){var size=tier.reduce(function(a,v){return a+Math.floor(v/Math.pow(2,k))+1+k;},0);if(size<least){least=size;best=k;}}b.bits(best,5);for(var v of tier){var q=Math.floor(v/Math.pow(2,best));while(q--)b.bits(1,1);b.bits(0,1);b.bits(v%Math.pow(2,best),best);}}
     b.bits(+!!e,1);
     if(e){for(var k of EARN)b.opt(e[k]);for(var i=0;i<4;i++)b.opt((e.groups||[])[i]);var tank=e.tank||[];b.bits(tank.length,3);for(var id of tank)b.uint(pool.findIndex(function(c){return c.id===id;}));var income=Object.entries(e.income||{});b.uint(income.length);for(var pair of income){b.uint(+pair[0]);b.uint(pair[1]);}var earned=Object.entries(e.earned||{}).filter(function(it){return it[1]>0;});b.uint(earned.length);for(var pair of earned){b.bits(AnPowers.rows.findIndex(function(r){return r[0]===pair[0];}),6);b.uint(pair[1]);}var guesses=(e.guesses||[]).slice(-100);b.uint(guesses.length);for(var g of guesses)guess(g);b.bits(+!!e.pending,1);if(e.pending)guess(e.pending);}
-    if(window.AnTune&&AnTune.hasDataToSave(s)){var a=AnTune.cleanAuto(s.auto),tEntries=Object.entries(s.tune||{}).filter(function(it){return G.by[it[0]]&&Array.isArray(it[1])&&it[1][0]>0;});b.bits(TUNE_MARKER,8);b.bits(+!!a.on,1);b.bits(a.top-1,2);b.uint(a.leave);b.uint(a.keep);b.opt(s.tuneDay||0);b.uint(tEntries.length);for(var tp of tEntries){b.bits(pool.findIndex(function(c){return c.id===tp[0];}),10);b.bits(tp[1][0],3);b.bits(tp[1][1]||0,2);}if((s.syn||0)+(s.dum||0)>0){b.bits(STAND_MARKER,8);b.uint(s.syn||0);b.uint(s.dum||0);}}
+    if(window.AnTune&&(AnTune.hasDataToSave(s)||s.gift===1)){var a=AnTune.cleanAuto(s.auto),tEntries=Object.entries(s.tune||{}).filter(function(it){return G.by[it[0]]&&Array.isArray(it[1])&&it[1][0]>0;});b.bits(TUNE_MARKER,8);b.bits(+!!a.on,1);b.bits(a.top-1,2);b.uint(a.leave);b.uint(a.keep);b.opt(s.tuneDay||0);b.uint(tEntries.length);for(var tp of tEntries){b.bits(pool.findIndex(function(c){return c.id===tp[0];}),10);b.bits(tp[1][0],3);b.bits(tp[1][1]||0,2);}if(s.gift===1||(s.syn||0)+(s.dum||0)>0){b.bits(STAND_MARKER,8);b.uint(s.syn||0);b.uint(s.dum||0);}}
     function guess(g){b.uint(g.d);b.bits(g.p,7);b.bits(AnPowers.groups.indexOf(g.g),2);b.bits(+!!g.o,1);}
     return new Uint8Array(b.data);
   }
@@ -68,7 +68,7 @@
     for(var r=1;r<=6;r++){var k=b.bits(0,5);for(var c of pool.slice(0,count)){if(c.r!==r)continue;var q=0;while(b.bits(0,1)){if(++q>1000000)throw Error("count");}var v=q*Math.pow(2,k)+b.bits(0,k);if(v>1000000000)throw Error("copies");if(v)s.own[c.id]=v;}}
     if(b.bits(0,1)){var e={};for(var k of EARN)e[k]=b.opt();e.groups=Array.from({length:4},function(){return b.opt();});e.tank=[];var n=b.bits(0,3);while(n--){var idx=b.uint();if(!pool[idx])throw Error("tank");e.tank.push(pool[idx].id);}e.income={};n=b.uint();if(n>7)throw Error("income");while(n--)e.income[b.uint()]=b.uint();e.earned={};n=b.uint();if(n>48)throw Error("power");while(n--){var row=AnPowers.rows[b.bits(0,6)];if(!row)throw Error("power");e.earned[row[0]]=b.uint();}e.guesses=[];n=b.uint();if(n>100)throw Error("guesses");while(n--)e.guesses.push(guess());e.pending=b.bits(0,1)?guess():null;s.earn=AnPowers.clean(e,s.own,G.by);}
     if(data.length*8-b.at>=8){if(b.bits(0,8)!==TUNE_MARKER)throw Error("extra");var auto={on:!!b.bits(0,1),top:b.bits(0,2)+1,leave:b.uint(),keep:b.uint()},tuneDay=b.opt(),tn=b.uint(),tune={};if(tn>pool.length)throw Error("tune");while(tn--){var ti=b.bits(0,10),te=b.bits(0,3),tc=b.bits(0,2);if(!pool[ti])throw Error("tune");tune[pool[ti].id]=[te,tc];}if(window.AnTune){var ct=AnTune.clean({tune:tune,auto:auto,tuneDay:tuneDay},s.own,G.by);s.tune=ct.tune;s.auto=ct.auto;s.tuneDay=ct.tuneDay;}}else if(window.AnTune){var dt=AnTune.clean(null,s.own,G.by);s.tune=dt.tune;s.auto=dt.auto;s.tuneDay=dt.tuneDay;}
-    if(data.length*8-b.at>=8){if(b.bits(0,8)!==STAND_MARKER)throw Error("extra");s.syn=b.uint();s.dum=b.uint();}
+    if(data.length*8-b.at>=8){if(b.bits(0,8)!==STAND_MARKER)throw Error("extra");s.syn=b.uint();s.dum=b.uint();s.gift=1;}
     function guess(){return {d:b.uint(),p:b.bits(0,7),g:AnPowers.groups[b.bits(0,2)],o:b.bits(0,1)};}
     if(data.length*8-b.at>=8)throw Error("extra");
     return {state:s,name:name};
@@ -111,6 +111,7 @@
 
   function clearExport() {
     generation++; $("saveExport").hidden = true; $("saveOut").value = "";
+    $("saveQR").textContent = ""; $("saveQRWrap").classList.remove("show-qr");
     $("saveCopy").disabled = true; $("saveLink").disabled = true; $("saveQRWrap").hidden = true;
     $("saveCopy").textContent = "Copy code"; $("saveMake").disabled = false;
   }
