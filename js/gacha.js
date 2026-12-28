@@ -38,7 +38,7 @@
   function esc(t) { return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
   // Two cards numbered 0000: not among the 1,000, never sold, never in the tank. They are counted in S.syn and S.dum, and spent as a copy when a card is trained.
   var STANDS = [
-    { id: "synthetic-data", r: 6, thing: 1, key: "syn", jp: "合成データ", n: "Synthetic Data", q: "Not real. Nobody checked." },
+    { id: "synthetic-data", r: 6, art: 1, scene: 1, thing: 1, key: "syn", jp: "合成データ", n: "Synthetic Data", q: "Not real. Nobody checked." },
     { id: "dummy-variable", r: 6, thing: 1, key: "dum", jp: "ダメリア零世", n: "Lady Dummelia the Zeroth", q: "Heiress to one of two values. She forgot which." }
   ];
   var BY = Object.create(null); POOL.concat(STANDS).forEach(function (c) { BY[c.id] = c; c.t = c.n; c.n = esc(c.n); c.q = esc(c.q); });
@@ -211,7 +211,7 @@
   };
   fishArt.n = 0;
   // One version string for every character painting so browsers refresh cleanly after swaps.
-  var ART_VER = "28";
+  var ART_VER = "29";
   function artUrl(id, part) { return "art/" + id + (part || "") + ".webp?v=" + ART_VER; }
   function art(c) {
     if (c.art) return '<img src="' + artUrl(c.id, "") + '" alt="" draggable="false">';

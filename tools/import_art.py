@@ -56,6 +56,7 @@ SCENE_BUST = {
     "recursion": (0.505, 0.012, 0.34),
     "rubber-duck": (0.455, 0.065, 0.19),
     "sea-monster": (0.535, 0.17, 0.262),
+    "synthetic-data": (0.37, 0.2, 0.27),
 }
 
 PART_RATIOS = {
@@ -82,7 +83,7 @@ def parse_pool(gacha_js: Path):
         chars[cid] = {
             "r": tier,
             "art": bool(re.search(r"\bart\s*:\s*1\b", rest)),
-            "eyes": tier >= 5,
+            "eyes": tier >= 5 and cid != "synthetic-data",
             "scene": True,
         }
     return chars
