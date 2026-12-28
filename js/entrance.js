@@ -1,9 +1,14 @@
 // Entrances told by a camera: it visits a few corners of the painting while the card's line stands in the middle of the screen, then it settles on the subject.
-// Four UR cards add a scene of their own after the tour: a letter, an eye, a stage and a row of doors. Painted characters, SSR and four of the UR, finish with the whole painting.
+// Four UR cards add a scene of their own after the tour: a letter, an eye, a stage and a row of doors. SSR characters finish with the whole painting.
 window.AnEntrance = (function () {
   "use strict";
   // Shots are [x, y, zoom], with x and y as parts of the picture. w is for wide screens and t for upright ones. A UR tours the empty place, which is a wide picture on every screen.
   var UR = {
+    // For these four the tour shows the place with nobody in it, and then she arrives. her is where she stands on a wide and on an upright screen.
+    "fish-ascended": { ms: 4400, her: [[0.64, 0.5], [0.5, 0.42]], w: [[0.12, 0.8, 1.9], [0.46, 0.1, 2], [0.64, 0.45, 1.6]] },
+    "ground-truth": { ms: 4400, her: [[0.49, 0.45], [0.48, 0.45]], w: [[0.65, 0.15, 2], [0.5, 0.8, 1.9], [0.47, 0.42, 1.7]] },
+    "cold-start": { ms: 4400, her: [[0.69, 0.5], [0.58, 0.52]], w: [[0.41, 0.45, 2.2], [0.48, 0.66, 1.9], [0.69, 0.45, 1.7]] },
+    "gradient-descent": { ms: 4400, her: [[0.62, 0.42], [0.48, 0.4]], w: [[0.8, 0.82, 1.9], [0.45, 0.72, 2], [0.62, 0.38, 1.6]] },
     "job-application": { ms: 6000, w: [[0.4, 0.86, 1.9], [0.62, 0.27, 2.1], [0.66, 0.6, 1.25]] },
     "sea-monster": { ms: 6100, w: [[0.14, 0.4, 1.9], [0.5, 0.84, 2], [0.66, 0.4, 1.2]] },
     "synthetic-data": { ms: 5900, w: [[0.1, 0.12, 2], [0.82, 0.62, 2.1], [0.66, 0.5, 1.15]] },
@@ -11,10 +16,6 @@ window.AnEntrance = (function () {
   };
   var SSR = {
     "overfit": { w: [[0.24, 0.6, 1.9], [0.47, 0.57, 2.2], [0.57, 0.36, 2]], t: [[0.12, 0.54, 2.4], [0.85, 0.5, 2.1], [0.5, 0.42, 1.8]] },
-    "fish-ascended": { w: [[0.15, 0.72, 1.9], [0.46, 0.1, 2], [0.64, 0.28, 2]], t: [[0.2, 0.14, 2], [0.12, 0.52, 1.9], [0.5, 0.26, 1.9]] },
-    "ground-truth": { w: [[0.65, 0.15, 2], [0.5, 0.8, 1.9], [0.5, 0.33, 2.2]], t: [[0.75, 0.17, 2], [0.5, 0.7, 1.8], [0.47, 0.33, 2]] },
-    "cold-start": { w: [[0.41, 0.45, 2.2], [0.48, 0.66, 1.9], [0.69, 0.28, 2.1]], t: [[0.15, 0.45, 2], [0.35, 0.68, 1.9], [0.58, 0.39, 2]] },
-    "gradient-descent": { w: [[0.8, 0.82, 1.9], [0.57, 0.56, 2.1], [0.64, 0.32, 2.1]], t: [[0.2, 0.1, 2], [0.38, 0.45, 2], [0.48, 0.29, 2.1]] },
     "bootstrap-sample": { w: [[0.8, 0.52, 1.9], [0.4, 0.82, 2], [0.49, 0.24, 2]], t: [[0.9, 0.46, 2], [0.45, 0.85, 1.9], [0.52, 0.34, 1.8]] },
     "monte-carlo": { w: [[0.74, 0.1, 2.1], [0.86, 0.82, 2], [0.56, 0.33, 2]], t: [[0.65, 0.13, 1.9], [0.8, 0.57, 2], [0.38, 0.29, 1.8]] },
     "attention": { w: [[0.13, 0.7, 2], [0.92, 0.8, 2], [0.63, 0.42, 1.7]], t: [[0.12, 0.55, 2], [0.85, 0.62, 2], [0.47, 0.38, 1.6]] },
@@ -69,6 +70,7 @@ window.AnEntrance = (function () {
       (c.id === "sea-monster" ? '<div class="en-glow"></div>' : "") +
       (c.id === "synthetic-data" ? '<div class="en-fake"><i></i><i></i><div class="en-cut">' + pic(o.url("")) + '</div></div><div class="en-pool"><div class="en-real">' + pic(o.url("")) + "</div></div>" : "") +
       (own ? '<div class="en-full"><div class="en-fit">' + pic(o.painting) + "</div></div>" : "") +
+      (own && own.her ? '<i class="en-dawn"></i>' : "") +
       (c.id === "dummy-variable" ? doors(3, 0, false) + doors(2, 1, true) + doors(1, 0, false) : "") +
       (c.id === "synthetic-data" ? '<i class="en-scan"></i>' : "") +
       (c.id === "sea-monster" ? '<div class="en-fizz">' + new Array(27).join("<i></i>") + '</div><i class="en-ring"></i>' : "") + words(c.q);
@@ -85,6 +87,18 @@ window.AnEntrance = (function () {
     function jolt(t, from, px) { var a = (t - from) / 320; return a < 0 || a > 1 ? 0 : Math.sin(a * 34) * px * (1 - a); }
 
     var act = null;
+    if (own && own.her) act = (function () {
+      // Light gathers where she belongs and opens into the finished painting.
+      var p = own.her[up ? 1 : 0], spot = at(p[0], p[1]), dawn = $(".en-dawn"), size = Math.min(W, H), far = Math.hypot(Math.max(spot[0], W - spot[0]), Math.max(spot[1], H - spot[1])) * 1.05;
+      dawn.style.cssText = "left:" + spot[0] + "px;top:" + spot[1] + "px;width:" + size + "px;height:" + size + "px";
+      return function (t) {
+        var gather = out(clamp((t - 40) / 360, 0, 1)), open = io(clamp((t - 340) / 720, 0, 1));
+        dawn.style.opacity = (gather * (1 - open)).toFixed(3);
+        dawn.style.transform = "translate(-50%,-50%) scale(" + (mix(0.12, 0.8, gather) + open * 1.5).toFixed(4) + ")";
+        fullEl.style.opacity = open > 0 ? "1" : "0";
+        fullEl.style.clipPath = "circle(" + (far * open).toFixed(1) + "px at " + spot[0].toFixed(1) + "px " + spot[1].toFixed(1) + "px)";
+      };
+    })();
     if (c.id === "job-application") act = (function () {
       var letter = $(".en-letter"), patch = $(".en-patch"), stamp = $(".en-stamp"), big = Math.min(W * (up ? 0.94 : 0.56), H * 0.92), home = up ? [0.3481, 0.1396, 0.3187] : [0.6771, 0.5611, 0.1989], high = 1287 / 1399;
       var hw = home[2] * full.w, end = at(home[0], home[1]), door = [pan.x + 0.655 * pan.w, pan.y + 0.27 * pan.h];

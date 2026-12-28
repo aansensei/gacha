@@ -39,3 +39,4 @@
 .en-doors.flat .en-door b { top: auto; bottom: -10px; left: 50%; right: auto; transform: translate(-50%, 50%); color: #fff; -webkit-text-stroke: 10px #2c4f9a; paint-order: stroke fill; }
 .en-doors.flat .en-door + .en-door b { bottom: auto; top: -10px; transform: translate(-50%, -50%); }
 @media (max-width: 700px) { .en-line { -webkit-text-stroke-width: 7px; } .en-door, .en-doors.flat .en-door { border-width: 9px; } }
+.en-dawn { position: absolute; border-radius: 50%; opacity: 0; pointer-events: none; background: radial-gradient(circle closest-side, #fff 0 22%, rgba(255, 255, 255, .7) 40%, transparent 100%); }
