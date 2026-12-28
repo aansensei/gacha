@@ -1606,7 +1606,7 @@
     lookNext.disabled = lookPos >= ownedList.length - 1;
     var isUR = c.r === 6;
     $("lookRing").innerHTML = isUR ? AnRings.svg(c) : "";
-    $("lookPower").hidden = !isUR; $("lookPower").textContent = c.key ? "Worth nothing. Stands in for one copy of a " + (c.thing ? "fish" : "character") + " in the Lab." : isUR ? AnPowers.line(c.id, G.state) : "";
+    $("lookPower").hidden = !isUR; $("lookPower").textContent = c.key ? "Worth nothing. Stands in for one copy of a " + (c.thing ? "fish or an object" : "character") + " in the Lab." : isUR ? AnPowers.line(c.id, G.state) : "";
     var lookTune = $("lookTune");
     if (lookTune && window.AnTune) {
       var ep = AnTune.epoch(c.id, G.state), tMode = AnTune.mode(c);

@@ -567,6 +567,7 @@ check("Tune voice lines clean and complete",
   st.dum = 2;
   const syn = TN.executeHandTune(target, "", "small", rnd, st), paid = st.earn.tankBank, one = st.dum === 1 && st.own[target] === 1;
   st.own[target] = 3;
+  check("Objects take Synthetic Data, characters take Lady Dummelia", ["job-application", "sea-monster"].every((id) => TN.standFor(id).key === "syn") && ["cold-start", "rubber-duck"].every((id) => TN.standFor(id).key === "dum"), "syn, dum");
   const own = TN.executeHandTune(target, "", "small", rnd, st), two = st.dum === 1 && st.own[target] === 2;
   const wish = TN.executeHandTune(target, "stand", "small", rnd, st), three = st.dum === 0 && st.syn === 5 && st.own[target] === 2;
   check("Only her own copy or a stand in trains her", !none.ok && kept && syn.use === "stand" && one && own.use === "own" && two && wish.use === "stand" && three, none.reason);
