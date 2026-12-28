@@ -231,7 +231,7 @@
   var READY = {};
   function ready(c) {
     if (!c.art) return Promise.resolve();
-    return READY[c.id] || (READY[c.id] = Promise.race([new Promise(function (ok) { setTimeout(ok, c.scene ? 5000 : 2000); }), Promise.all([""].concat(c.eyes ? ["-eyes"] : [], !c.scene ? [] : upright.matches ? ((c.id === "hallucination" || newScene(c)) ? ["-tall", "-back"] : ["-tall"]) : ["-back", "-wide"]).map(function (x) { var i = new Image(); i.src = artUrl(c.id, x); return i.decode().catch(function () {}); }))]));
+    return READY[c.id] || (READY[c.id] = Promise.race([new Promise(function (ok) { setTimeout(ok, c.scene ? 5000 : 2000); }), Promise.all([""].concat(c.eyes ? ["-eyes"] : [], !c.scene ? [] : upright.matches ? ((c.id === "hallucination" || newScene(c) || AnEntrance.needsBack(c.id)) ? ["-tall", "-back"] : ["-tall"]) : ["-back", "-wide"]).map(function (x) { var i = new Image(); i.src = artUrl(c.id, x); return i.decode().catch(function () {}); }))]));
   }
   function tip(c) { return AnTips.of(c, POOL.indexOf(c)); }
   function stars(n) { var i, s = ""; for (i = 0; i < n; i++) s += '<svg viewBox="0 0 24 24" style="--i:' + i + '"><use href="#star"/></svg>'; return '<span class="card-stars" aria-label="' + n + ' stars">' + s + "</span>"; }
@@ -487,7 +487,7 @@
       // Some SSR arrive dressed as SR and some UR as SSR, and turn over on screen. The result is already decided, so the odds stay as written.
       if ((c.r === 5 && x < 0.35) || (c.r === 6 && x < 0.4)) one.as = c.r - 1; got.push(one);
     }
-    got.forEach(function (o) { ready(o.c); if (STAR[o.c.id] && window.AnSound && AnSound.warm) AnSound.warm("star-" + o.c.id); }); save(); paint(); skip = false; F.woke = false; F.baitOn = 0; sheet = ""; stage.style.background = "";
+    got.forEach(function (o) { ready(o.c); if (entranceMs(o.c) && window.AnSound && AnSound.warm) AnSound.warm("star-" + o.c.id); }); save(); paint(); skip = false; F.woke = false; F.baitOn = 0; sheet = ""; stage.style.background = "";
     stage.innerHTML = ""; stage.className = "stage"; $("results").hidden = true; $("skip").hidden = false; $("revealSave").hidden = true; activeReveal = null; $("count").textContent = ""; $("say").textContent = "";
     document.body.classList.add("diving"); if (!show.open) show.showModal(); stage.focus({ preventScroll: true });
     if (!skip && window.AnBait) await AnBait.open({ count: count, alive: function () { return me === run; } });
@@ -586,11 +586,12 @@
     return '<div class="scene-bg" aria-hidden="true"><span class="rays"></span><span class="tiles"></span><b class="kana">' + (o.c.r > 3 ? o.c.jp : "ハズレ") + "</b></div>" + (r === 6 ? AnRings.svg(o.c, "rings-6") : r > 3 ? rings("rings-" + r) : "") + '<div class="figure' + (o.c.art ? " has-art" : "") + '" aria-hidden="true"><div class="figure-in">' + scopeSvg(art(o.c), "st") + "</div></div>" + plate(o, r) + '<svg class="crack" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M52 0L47 18L58 30L44 46L55 60L46 76L53 100M58 30L78 24L100 34M44 46L22 40L0 52M55 60L80 66L100 62M46 76L24 84L8 100"/></svg>';
   }
 
-  // Six UR cards have an entrance of their own, in milliseconds. A new copy stays in the dark until it has played.
+  // Six UR cards have an entrance of their own, in milliseconds. The other painted UR and SSR have one in js/entrance.js. A new copy stays in the dark until it has played.
   var STAR = { "gradient-descent": 3000, "cold-start": 3100, "fish-ascended": 3000, "ground-truth": 3200, "hallucination": 3100, "early-stopping": 3000 };
   var stopStarFx = null;
   function mountStarFx(c) {
     if (stopStarFx) { stopStarFx(); stopStarFx = null; }
+    if (AnEntrance.has(c.id)) { var end = AnEntrance.mount(c, stage, { up: upright.matches, url: function (part) { return artUrl(c.id, part); }, painting: painting(c, upright.matches) }); return (stopStarFx = function () { end(); stopStarFx = null; }); }
     if (c.id !== "hallucination" && c.id !== "early-stopping") return null;
     var el = document.createElement("div");
     el.setAttribute("aria-hidden", "true");
@@ -688,8 +689,9 @@
     };
     return stopStarFx;
   }
+  function entranceMs(c) { return c.scene ? STAR[c.id] || AnEntrance.ms(c.id) : 0; }
   async function dark(o, r, ms, me) {
-    var star = r === o.c.r && !skip && STAR[o.c.id], v = star ? play("star-" + o.c.id, 0.9) : null;
+    var star = r === o.c.r && !skip && entranceMs(o.c), v = star ? play(STAR[o.c.id] ? "star-" + o.c.id : AnEntrance.sound(o.c.id), 0.9) : null;
     var clearFx = star ? mountStarFx(o.c) : null;
     if (r === 6 && !v) play("stamp", 0.5);
     await wait(star ? star : newScene(o.c) && r === o.c.r ? 1250 : ms);

@@ -32,7 +32,7 @@
   };
   function failure(code){var e=Error(messages[code]||messages.UNAVAILABLE);e.code=code;return e;}
   function describe(e){return messages[e&&e.code]||messages.UNAVAILABLE;}
-  function status(message,bad){$("accountStatus").textContent=message;$("accountStatus").classList.toggle("bad",!!bad);}
+  function status(message,bad){if(bad&&message&&$("saveBox").open)G.play("denied",0.6);$("accountStatus").textContent=message;$("accountStatus").classList.toggle("bad",!!bad);}
   function username(){return session&&session.user&&String(session.user.email||"").split("@")[0];}
   function render(){
     var active=!!S.id,ready=active&&verified&&!switching;
@@ -93,7 +93,7 @@
   function setPhase(p,message,bad){phase=p;status(message,bad);render();}
   function authLost(e){if(e&&(e.code==="LOGIN_REQUIRED"||e.code==="SESSION_CHANGED")){verified=false;reauthRequired=true;session=null;clearTimeout(timer);setPhase("offline",describe(e),true);return true;}return false;}
   function selectMode(next){
-    mode=next;$("accountPassword").value="";resetCaptcha();status("");render();
+    if(mode!==next)G.play("filter",0.5);mode=next;$("accountPassword").value="";resetCaptcha();status("");render();
   }
   function refreshCaptcha(){
     if(!cfg.turnstileSiteKey||S.id||captchaId!==null||!configured)return;

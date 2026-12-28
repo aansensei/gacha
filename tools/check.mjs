@@ -737,6 +737,17 @@ check("Tune voice lines clean and complete",
     `UR=${(urPct * 100).toFixed(2)}% SSR=${(ssrPct * 100).toFixed(2)}% SR=${(srPct * 100).toFixed(2)}%`
   );
 }
+// Every painted UR and SSR has an entrance, and every entrance has a sound that is on disk and known to the player.
+{
+  const ctx = createContext({ window: {} });
+  runInContext(read("entrance.js") + "\nwindow.E = window.AnEntrance;", ctx);
+  const own = ["gradient-descent", "cold-start", "fish-ascended", "ground-truth", "hallucination", "early-stopping"], other = ["black-box", "recursion"], player = read("sound.js");
+  const cards = POOL.concat(STANDS).filter(c => c.r > 4 && c.scene);
+  const silent = cards.filter(c => !own.includes(c.id) && !other.includes(c.id) && !ctx.window.E.has(c.id));
+  const files = cards.filter(c => !other.includes(c.id)).map(c => own.includes(c.id) ? "star-" + c.id : ctx.window.E.sound(c.id));
+  const lost = files.filter(f => !existsSync(resolve(root, "audio", f + ".mp3")) || !player.includes('"' + f + '"'));
+  check("Painted UR and SSR have an entrance and a sound", !silent.length && !lost.length, silent.map(c => c.id).concat(lost).join(", ") || cards.length + " cards");
+}
 console.table(checks);
 console.table(counts.slice(1).map((count, i) => ({ tier: i + 1, count, percent: (count / 10000).toFixed(3) + "%" })));
 if (checks.some(c => c.result === "FAIL")) process.exitCode = 1;

@@ -10,9 +10,10 @@
     "count", "approve", "bankrupt", "poke-1", "poke-2", "poke-3", "milestone", "skip",
     "paper-in", "pencil", "pencil-dot", "wipe-paper", "scribble", "peel", "bend",
     "squash", "paint", "round", "hook-in", "hook-catch", "bait-burst",
-    "frame", "print", "seal", "shutter", "send", "badge"
+    "frame", "print", "seal", "shutter", "send", "badge", "tour", "unlock", "lock"
   ];
-  var stars = ["star-gradient-descent", "star-cold-start", "star-fish-ascended", "star-ground-truth", "star-hallucination", "star-early-stopping"];
+  var stars = ["star-gradient-descent", "star-cold-start", "star-fish-ascended", "star-ground-truth", "star-hallucination", "star-early-stopping",
+    "star-job-application", "star-sea-monster", "star-synthetic-data", "star-dummy-variable"];
   // Update this table when a replacement loop is delivered; zero uses its decoded length.
   var loopLength = { sea: 24, reel: 2, theme: 63.16, pencil: 2.4, "bait-loop": 16, "market-bed": 32, "market-loop": 88.71 };
   var marketNames = ["market-bed","mk-open","mk-close","mk-flap","mk-pack","mk-pack-2","mk-pack-3",

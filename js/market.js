@@ -1150,9 +1150,8 @@
     var lockBtn = e.target.closest("[data-lock]");
     if (lockBtn) {
       var lockId = lockBtn.getAttribute("data-lock");
-      if (G.open[lockId]) { delete G.open[lockId]; delete crate[lockId]; say(G.by[lockId].t + " is locked again."); }
-      else { G.open[lockId] = 1; say(G.by[lockId].t + " is unlocked. It locks itself again after the sale."); }
-      emitCue("pack");
+      if (G.open[lockId]) { delete G.open[lockId]; delete crate[lockId]; say(G.by[lockId].t + " is locked again."); G.play("lock", 0.8); }
+      else { G.open[lockId] = 1; say(G.by[lockId].t + " is unlocked. It locks itself again after the sale."); G.play("unlock", 0.85); }
       renderStall();
       var again = panels.stall.querySelector('[data-lock="' + lockId + '"]'); if (again) again.focus({ preventScroll: true });
       return;
