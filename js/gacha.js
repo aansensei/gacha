@@ -502,8 +502,8 @@
     if (!calm.matches && !skip) await cast(Math.max.apply(null, got.map(function (o) { return o.as; })), me); else W.cam = -0.5;
     if (me !== run) return;
     for (i = 0; i < count; i++) {
-      // Skip jumps over everything except a new card of SSR or UR, and a character of SSR or UR even when it is a spare: those always get their scene.
-      var must = got[i].c.r > 4 && (got[i].fresh || person(got[i].c)), was = skip; if (skip && !must) continue;
+      // Skip jumps over everything except a new card of SSR or UR, a character of SSR or UR and a painted UR, even as spares: those always get their scene.
+      var must = got[i].c.r > 4 && (got[i].fresh || person(got[i].c) || (got[i].c.r === 6 && !!got[i].c.art)), was = skip; if (skip && !must) continue;
       skip = false; locked = must; $("skip").hidden = must; await reveal(got[i], i, count, me, must, was); if (me !== run) return; locked = false; skip = skip || was || later; later = false; $("skip").hidden = false;
     }
     finish(got, count);
@@ -714,15 +714,17 @@
     el.innerHTML = motes(c, "ur-motes", 18) + '<b class="ur-sweep"></b>'; stage.appendChild(el);
     return function () { el.remove(); };
   }
-  function entranceMs(c) { return c.scene ? STAR[c.id] || AnEntrance.ms(c.id) : 0; }
+  function entranceMs(c) { return c.scene ? AnEntrance.ms(c.id) || STAR[c.id] || 0 : 0; }
   async function dark(o, r, ms, me) {
-    var star = r === o.c.r && !skip && entranceMs(o.c), v = star ? play(STAR[o.c.id] ? "star-" + o.c.id : AnEntrance.sound(o.c.id), 0.9) : null;
+    var star = r === o.c.r && !skip && entranceMs(o.c), id = o.c.id, long = star && STAR[id] && AnEntrance.has(id);
+    // A card with a sound of its own and a camera tour hears the tour first, and its own sound comes in so that both end together.
+    var v = star ? play(STAR[id] ? "star-" + id : AnEntrance.sound(id), 0.9, long ? { delay: (star - STAR[id]) / 1000 } : null) : null, whips = long ? play("tour", 0.55) : null;
     var clearFx = star ? mountStarFx(o.c) : null, clearAir = star && o.c.r === 6 ? mountAir(o.c, star) : null;
     if (r === 6 && !v) play("stamp", 0.5);
     await wait(star ? star : newScene(o.c) && r === o.c.r ? 1250 : ms);
     if (clearFx) clearFx();
     if (clearAir) clearAir();
-    if (v && (me !== run || skip)) v.stop(0.08);
+    if (me !== run || skip) { if (v) v.stop(0.08); if (whips) whips.stop(0.08); }
   }
   var sheet = ""; // the colour of the card before, seen under the next one while it wipes in
   async function reveal(o, i, count, me, must, rushed) {

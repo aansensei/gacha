@@ -22,7 +22,7 @@
   var openingNames = ["opening-cast"];
   var root = new URL("../audio/", document.currentScript.src);
   // Raise this number whenever a sound is replaced under its old name, or browsers keep playing the copy they saved.
-  var edition = "?v=2";
+  var edition = "?v=3";
   var keyFx = "an_gacha_sound", keyMusic = "an_gacha_music";
   // The sliders run from 0 to 100. 80 is the level the sounds were mixed at, 100 is about 4 dB above it.
   var levels = { fx: 80, music: 80 };

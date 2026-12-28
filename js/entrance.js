@@ -4,10 +4,10 @@ window.AnEntrance = (function () {
   "use strict";
   // Shots are [x, y, zoom], with x and y as parts of the picture. w is for wide screens and t for upright ones. A UR tours the empty place, which is a wide picture on every screen.
   var UR = {
-    "job-application": { ms: 4700, w: [[0.4, 0.86, 1.9], [0.62, 0.27, 2.1], [0.66, 0.6, 1.25]] },
-    "sea-monster": { ms: 4800, w: [[0.14, 0.4, 1.9], [0.5, 0.84, 2], [0.66, 0.4, 1.2]] },
-    "synthetic-data": { ms: 4600, w: [[0.1, 0.12, 2], [0.82, 0.62, 2.1], [0.66, 0.5, 1.15]] },
-    "dummy-variable": { ms: 4800, w: [[0.22, 0.17, 2.1], [0.3, 0.6, 1.9], [0.54, 0.55, 1.6]] }
+    "job-application": { ms: 6000, w: [[0.4, 0.86, 1.9], [0.62, 0.27, 2.1], [0.66, 0.6, 1.25]] },
+    "sea-monster": { ms: 6100, w: [[0.14, 0.4, 1.9], [0.5, 0.84, 2], [0.66, 0.4, 1.2]] },
+    "synthetic-data": { ms: 5900, w: [[0.1, 0.12, 2], [0.82, 0.62, 2.1], [0.66, 0.5, 1.15]] },
+    "dummy-variable": { ms: 6100, w: [[0.22, 0.17, 2.1], [0.3, 0.6, 1.9], [0.54, 0.55, 1.6]] }
   };
   var SSR = {
     "overfit": { w: [[0.24, 0.6, 1.9], [0.47, 0.57, 2.2], [0.57, 0.36, 2]], t: [[0.12, 0.54, 2.4], [0.85, 0.5, 2.1], [0.5, 0.42, 1.8]] },
@@ -23,7 +23,7 @@ window.AnEntrance = (function () {
     "confounder": { w: [[0.17, 0.48, 2], [0.4, 0.78, 1.9], [0.51, 0.35, 2]], t: [[0.88, 0.2, 2], [0.3, 0.55, 1.8], [0.5, 0.3, 1.7]] },
     "outlier": { w: [[0.1, 0.12, 2], [0.82, 0.78, 2], [0.47, 0.33, 1.9]], t: [[0.65, 0.1, 1.9], [0.85, 0.45, 2], [0.4, 0.29, 1.8]] }
   };
-  var TOUR = 1860, SHOT = 620, SSR_MS = 2600;
+  var TOUR = 3150, SHOT = 1050, MOVE = 520, SSR_MS = 4400;
 
   function has(id) { return !!(UR[id] || SSR[id]); }
   function ms(id) { return UR[id] ? UR[id].ms : SSR[id] ? SSR_MS : 0; }
@@ -50,8 +50,8 @@ window.AnEntrance = (function () {
   function camera(box, W, H, shots, t) {
     var i = clamp(Math.floor(t / SHOT), 0, shots.length - 1), at = (t - i * SHOT) / SHOT, s = shots[i], drift = 0.018 * (i % 2 ? -1 : 1) * at;
     var now = look(box, W, H, [s[0] + drift, s[1], s[2] * (1 + 0.035 * at)]);
-    if (!i || at * SHOT > 240) return now;
-    var b = shots[i - 1], was = look(box, W, H, [b[0] + 0.018 * (i % 2 ? 1 : -1), b[1], b[2] * 1.035]), k = io(at * SHOT / 240);
+    if (!i || at * SHOT > MOVE) return now;
+    var b = shots[i - 1], was = look(box, W, H, [b[0] + 0.018 * (i % 2 ? 1 : -1), b[1], b[2] * 1.035]), k = io(at * SHOT / MOVE);
     return [mix(was[0], now[0], k), mix(was[1], now[1], k), mix(was[2], now[2], k)];
   }
 
@@ -153,7 +153,7 @@ window.AnEntrance = (function () {
       if (own) {
         k = io(clamp((t - TOUR) / 420, 0, 1)); v = camera(pan, W, H, shots, Math.min(t, TOUR));
         panEl.style.transform = css([mix(v[0], rest[0], k), mix(v[1], rest[1], k), mix(v[2], rest[2], k)]); act(t - TOUR);
-      } else { k = io(clamp((t - TOUR) / 660, 0, 1)); v = camera(pan, W, H, shots, Math.min(t, TOUR)); panEl.style.transform = css([mix(v[0], 0, k), mix(v[1], 0, k), mix(v[2], 1, k)]); }
+      } else { k = io(clamp((t - TOUR) / 950, 0, 1)); v = camera(pan, W, H, shots, Math.min(t, TOUR)); panEl.style.transform = css([mix(v[0], 0, k), mix(v[1], 0, k), mix(v[2], 1, k)]); }
       panEl.style.opacity = clamp(t / 160, 0, 1).toFixed(3);
       line.style.opacity = (1 - clamp((t - TOUR + 260) / 180, 0, 1)).toFixed(3);
       if (t < total + 200) raf = requestAnimationFrame(tick);
