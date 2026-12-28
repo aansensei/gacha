@@ -39,7 +39,7 @@
   // Two cards numbered 0000: not among the 1,000, never sold, never in the tank. They are counted in S.syn and S.dum, and spent as a copy when a card is trained.
   var STANDS = [
     { id: "synthetic-data", r: 6, thing: 1, key: "syn", jp: "合成データ", n: "Synthetic Data", q: "Not real. Nobody checked." },
-    { id: "dummy-variable", r: 6, thing: 1, key: "dum", jp: "ダミー変数", n: "Dummy Variable", q: "She is either one or zero. Today she is you." }
+    { id: "dummy-variable", r: 6, thing: 1, key: "dum", jp: "ダメリア零世", n: "Lady Dummelia the Zeroth", q: "Heiress to one of two values. She forgot which." }
   ];
   var BY = Object.create(null); POOL.concat(STANDS).forEach(function (c) { BY[c.id] = c; c.t = c.n; c.n = esc(c.n); c.q = esc(c.q); });
   // The UR cards that can be the pick up. The other painted UR stay a surprise. big: the two lines of the title.
@@ -66,7 +66,7 @@
 
   // The odds.
   // UR 0.6%, SSR 2.4%, SR 12%, R 22%, HN 29%, N 34%. From pull 74 without UR its odds climb by 6 points a pull, and pull 90 is always UR. Every tenth pull is SR or better.
-  // Half of all UR are the pick up, s.pick. After a UR that was not, s.sure is set and the next UR is the pick up for certain. A quarter of the misses are Synthetic Data and a quarter are Dummy Variable.
+  // Half of all UR are the pick up, s.pick. After a UR that was not, s.sure is set and the next UR is the pick up for certain. A quarter of the misses are Synthetic Data and a quarter are Lady Dummelia the Zeroth.
   var ODDS = [[5, 0.024], [4, 0.12], [3, 0.22], [2, 0.29], [1, 1]];
   function roll(s, rnd) {
     s.p5++; s.p4++;
