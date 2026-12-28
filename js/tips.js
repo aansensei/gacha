@@ -10,6 +10,7 @@ var AnTips = (function () {
     "early-stopping": "Stop training when validation loss stops falling, not training loss. Otherwise you are grading the exam you studied from.",
     "job-application": "Put your three most relevant results at the top of your resume. The first look at it is short.",
     "dummy-variable": "When the moon hands you a zero, hold it gently, darling. It may only be a one that has eaten very well.",
+    "bootstrap-sample": "Resample your own data with replacement and watch how far the answer wobbles. No new fish needed.",
     "synthetic-data": "Synthetic data can fill a gap, but test on real data. A model fed only its own echo learns the echo.",
     "sea-monster": "Stuck after midnight? Write down what you tried and go to sleep. The bug is often obvious in the morning.",
     "black-box": "A right answer without a reason is hard to trust. Shuffle one feature at a time and see what the model really uses.",

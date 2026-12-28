@@ -63,10 +63,10 @@
     };
     TIER_TOTALS[mc.r]++;
   }
-  // Lady Dummelia and Synthetic Data stand first in the album while the player holds one. They are not part of the 1,000, so progress never counts them.
-  var STAND_META = ["dummy-variable", "synthetic-data"].map(function (id, i) {
+  // Lady Dummelia, Synthetic Data and Bootstrap Sample stand first in the album while the player holds one. They are not part of the 1,000, so progress never counts them.
+  var STAND_META = ["dummy-variable", "synthetic-data", "bootstrap-sample"].map(function (id, i) {
     var c = G.by[id];
-    return { c: c, idx: i - 2, no: "0000", nameLow: c.t.toLowerCase(), kind: c.thing ? "fish" : "character" };
+    return { c: c, idx: i - 3, no: "0000", nameLow: c.t.toLowerCase(), kind: c.thing ? "fish" : "character" };
   });
   var ALBUM = STAND_META.concat(META);
   function copiesOf(c) { return (c.key ? G.state[c.key] : G.state.own[c.id]) || 0; }
@@ -1606,7 +1606,7 @@
     lookNext.disabled = lookPos >= ownedList.length - 1;
     var isUR = c.r === 6;
     $("lookRing").innerHTML = isUR ? AnRings.svg(c) : "";
-    $("lookPower").hidden = !isUR; $("lookPower").textContent = c.key ? "Worth nothing. Stands in for one copy of a " + (c.thing ? "fish or an object" : "character") + " in the Lab." : isUR ? AnPowers.line(c.id, G.state) : "";
+    $("lookPower").hidden = !isUR && !c.key; $("lookPower").textContent = c.key ? "Worth nothing. Stands in for one copy of " + (c.r < 6 ? "an SSR or an SR character" : c.thing ? "a UR fish or object" : "a UR character") + " in the Lab." : isUR ? AnPowers.line(c.id, G.state) : "";
     var lookTune = $("lookTune");
     if (lookTune && window.AnTune) {
       var ep = AnTune.epoch(c.id, G.state), tMode = AnTune.mode(c);

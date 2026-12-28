@@ -20,7 +20,7 @@ const check = (name, ok, detail) => checks.push({ check: name, result: ok ? "PAS
 const by = new Map(POOL.concat(STANDS).map(c => [c.id, c]));
 
 check("Card count", POOL.length === 1000, String(POOL.length));
-check("Unique nonempty IDs", by.size === POOL.length + 2 && POOL.every(c => typeof c.id === "string" && c.id.trim()), String(by.size));
+check("Unique nonempty IDs", by.size === POOL.length + 3 && POOL.every(c => typeof c.id === "string" && c.id.trim()), String(by.size));
 const missing = POOL.filter(c => ![c.t, c.q].every(v => typeof v === "string" && v.trim()));
 check("Name and line", missing.length === 0, missing.map(c => c.id).join(", ") || "All cards");
 const tiers = POOL.filter(c => !Number.isInteger(c.r) || c.r < 1 || c.r > 6);
@@ -572,7 +572,10 @@ check("Tune voice lines clean and complete",
   st.dum = 2;
   const syn = TN.executeHandTune(target, "", "small", rnd, st), paid = st.earn.tankBank, one = st.dum === 1 && st.own[target] === 1;
   st.own[target] = 3;
-  check("Objects take Synthetic Data, characters take Lady Dummelia", ["job-application", "sea-monster"].every((id) => TN.standFor(id).key === "syn") && ["cold-start", "rubber-duck"].every((id) => TN.standFor(id).key === "dum"), "syn, dum");
+  check("Objects take Synthetic Data, characters take Lady Dummelia, SSR and SR take Bootstrap Sample", ["job-application", "sea-monster"].every((id) => TN.standFor(id).key === "syn") && U.filter((c) => c.art && !c.thing).every((c) => TN.standFor(c.id).key === "dum") && [...ssrCards.map((c) => c.id), "rubber-duck"].every((id) => TN.standFor(id).key === "boo"), "syn, dum, boo");
+  const low = makeState({ [ssrCards[0].id]: 1 }); low.g = 9000; low.syn = low.dum = 3; low.boo = 1;
+  const boot = TN.executeHandTune(ssrCards[0].id, "", "small", rnd, low), dry = makeState({ [ssrCards[0].id]: 1 }); dry.g = 9000; dry.syn = dry.dum = 3; dry.boo = 0;
+  check("Training an SSR spends a Bootstrap Sample and no UR stand in", boot.use === "stand" && low.boo === 0 && low.syn === 3 && low.dum === 3 && !TN.executeHandTune(ssrCards[0].id, "", "small", rnd, dry).ok, low.boo);
   const own = TN.executeHandTune(target, "", "small", rnd, st), two = st.dum === 1 && st.own[target] === 2;
   const wish = TN.executeHandTune(target, "stand", "small", rnd, st), three = st.dum === 0 && st.syn === 5 && st.own[target] === 2;
   check("Only her own copy or a stand in trains her", !none.ok && kept && syn.use === "stand" && one && own.use === "own" && two && wish.use === "stand" && three, none.reason);
@@ -581,17 +584,22 @@ check("Tune voice lines clean and complete",
   check("An epoch without a copy price takes diamonds only", TN.executeHandTune(ssrCards[0].id, "", "small", rnd, ssr).win === true && ssr.g === 8500, ssr.g);
 }
 
-// The two stand ins: together half of the lost 50/50s, one for fish and one for the others, outside the pool, kept by a save code.
+// The stand ins: two are half of the lost 50/50s, the third is a quarter of all SSR. All are outside the pool and kept by a save code.
 {
   const n = { pick: 0, syn: 0, dum: 0, other: 0 }, st = { p5: 0, p4: 0, pick: "fish-ascended", sure: false };
   for (let i = 0; i < 1000000; i++) { const id = roll(st, rnd), c = by.get(id); if (c.r === 6) n[c.key || (id === st.pick ? "pick" : "other")]++; }
   const all = n.syn + n.dum + n.other;
   check("A quarter of the misses is each stand in", Math.abs(n.syn / all - .25) < .03 && Math.abs(n.dum / all - .25) < .03, JSON.stringify(n));
-  const s = makeState({ [U[0].id]: 1 }); s.syn = 7; s.dum = 300;
+  let ssrAll = 0, ssrBoot = 0;
+  for (let i = 0; i < 400000; i++) { const c = by.get(roll(st, rnd)); if (c.r === 5) { ssrAll++; if (c.key === "boo") ssrBoot++; } }
+  check("A quarter of SSR is Bootstrap Sample", Math.abs(ssrBoot / ssrAll - .25) < .03, (ssrBoot / ssrAll).toFixed(3));
+  const s = makeState({ [U[0].id]: 1 }); s.syn = 7; s.dum = 300; s.boo = 41;
   const back = await Save.decode(await Save.encode(s, "An"));
-  check("Stand ins stay outside the 1,000 and inside a save code", STANDS.every(c => !POOL.includes(c) && box.AnTips.of(c, -1).length < 140) && back.state.syn === 7 && back.state.dum === 300, back.state.syn + ", " + back.state.dum);
+  check("Stand ins stay outside the 1,000 and inside a save code", STANDS.every(c => !POOL.includes(c) && box.AnTips.of(c, -1).length < 140) && back.state.syn === 7 && back.state.dum === 300 && back.state.boo === 41, back.state.syn + ", " + back.state.dum + ", " + back.state.boo);
+  s.boo = 0; const plain = await Save.decode(await Save.encode(s, "An"));
+  check("A save without Bootstrap Sample still opens", plain.state.dum === 300 && !plain.state.boo, plain.state.boo || 0);
   const fish = U.find(c => c.k);
-  check("A fish takes Synthetic Data, a character Dummy Variable", TN.standFor(fish).key === "syn" && TN.standFor(U[0]).key === "dum" && STANDS.every(c => TN.standFor(c.key === "syn" ? fish : U[0]).id === c.id), fish.id);
+  check("A fish takes Synthetic Data, a character Dummy Variable", TN.standFor(fish).key === "syn" && TN.standFor(U[0]).key === "dum" && STANDS.every(c => TN.standFor(c.key === "syn" ? fish : c.key === "boo" ? ssrCards[0] : U[0]).id === c.id), fish.id);
 }
 
 // Benefits & caps: Paid leave (3h), SR/SSR own desk (10%), Base model (10%), Salary once daily with tank, Overfit/Generalise, 2x plain price cap.
