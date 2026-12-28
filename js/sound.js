@@ -14,6 +14,8 @@
   ];
   var stars = ["star-gradient-descent", "star-cold-start", "star-fish-ascended", "star-ground-truth", "star-hallucination", "star-early-stopping",
     "star-job-application", "star-sea-monster", "star-synthetic-data", "star-dummy-variable"];
+  var eyes = stars.map(function (name) { return name.replace("star-", "eyes-"); });
+  var urCues = stars.concat(eyes);
   // Update this table when a replacement loop is delivered; zero uses its decoded length.
   var loopLength = { sea: 24, reel: 2, theme: 63.16, pencil: 2.4, "bait-loop": 16, "market-bed": 32, "market-loop": 88.71 };
   var marketNames = ["market-bed","mk-open","mk-close","mk-flap","mk-pack","mk-pack-2","mk-pack-3",
@@ -22,7 +24,7 @@
   var openingNames = ["opening-cast"];
   var root = new URL("../audio/", document.currentScript.src);
   // Raise this number whenever a sound is replaced under its old name, or browsers keep playing the copy they saved.
-  var edition = "?v=3";
+  var edition = "?v=4";
   var keyFx = "an_gacha_sound", keyMusic = "an_gacha_music";
   // The sliders run from 0 to 100. 80 is the level the sounds were mixed at, 100 is about 4 dB above it.
   var levels = { fx: 80, music: 80 };
@@ -175,7 +177,7 @@
     if (cache.has(name)) return cache.get(name);
     if (!ctx || !gestured || !wanted(name) || document.hidden) return Promise.resolve(null);
     // The pending market tune is probed only once, in the preferred supported format.
-    var formats = name === "market-loop" ? [supportsOgg ? "ogg" : "mp3"] :
+    var formats = urCues.indexOf(name) >= 0 ? ["mp3"] : name === "market-loop" ? [supportsOgg ? "ogg" : "mp3"] :
       loopLength[name] && supportsOgg ? ["ogg", "mp3", "wav"] : ["mp3", "wav"];
     var cancelled = false;
     function attempt(i) {
@@ -207,18 +209,19 @@
     loadingFx = Promise.all(first.map(load)).then(function () {
       // Small batches keep the first gesture and the desk cues responsive on slow connections.
       var chain = Promise.resolve();
-      for (var i = 0; i < names.length; i += 6) {
+      var batchNames = names.concat(urCues);
+      for (var i = 0; i < batchNames.length; i += 6) {
         (function (batch) {
           chain = chain.then(function () {
             if (!fxOn || document.hidden) return;
             return Promise.all(batch.map(load));
           });
-        })(names.slice(i,i+6));
+        })(batchNames.slice(i,i+6));
       }
       return chain;
     }).then(function () {
       loadingFx = null;
-      fxReady = names.every(function (n) { return cache.has(n); });
+      fxReady = names.concat(urCues).every(function (n) { return cache.has(n); });
       if (fxOn && !document.hidden && !fxReady) preloadFx();
       ensureTheme();
       flushWarm();
@@ -273,16 +276,11 @@
   }
 
   function warm(name) {
-    if (stars.indexOf(name) < 0) return Promise.resolve(false);
+    if (urCues.indexOf(name) < 0) return Promise.resolve(false);
     warmNames.add(name);
     if (!ctx || !fxOn || !gestured || document.hidden) return Promise.resolve(false);
     if (warmTasks.has(name)) return warmTasks.get(name);
-    var work = preloadFx().then(function () {
-      if (musicOn) return preloadMusic();
-    }).then(function () {
-      if (!fxOn || document.hidden) return false;
-      return load(name).then(function (asset) { return !!asset; });
-    }).finally(function () { warmTasks.delete(name); });
+    var work = load(name).then(function (asset) { return !!asset; }).finally(function () { warmTasks.delete(name); });
     warmTasks.set(name, work);
     return work;
   }
@@ -309,8 +307,8 @@
         ensureTheme();
         return themeVoice && themeVoice.name === name ? themeVoice.handle : null;
       }
-      if (!Ctx || !ctx || !gestured || !fxOn || document.hidden || (names.indexOf(name) < 0 && stars.indexOf(name) < 0 && marketNames.indexOf(name) < 0 && openingNames.indexOf(name) < 0)) return null;
-      if (stars.indexOf(name) >= 0 && !cache.has(name)) return null;
+      if (!Ctx || !ctx || !gestured || !fxOn || document.hidden || (names.indexOf(name) < 0 && urCues.indexOf(name) < 0 && marketNames.indexOf(name) < 0 && openingNames.indexOf(name) < 0)) return null;
+      if (urCues.indexOf(name) >= 0 && !decodedAssets.has(name)) return null;
       var nowMs = performance.now();
       if (name === "hover" && nowMs - lastHover < 125) return null;
       if (name === "count" && nowMs - lastCount < 1000 / 14) return null;

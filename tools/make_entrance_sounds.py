@@ -132,5 +132,6 @@ def render(name):
 
 
 if __name__ == "__main__":
-    for n in sys.argv[1:] or LENGTH:
+    # The themes of the UR cards belong to make_ur_themes.py, so a bare run leaves them alone.
+    for n in sys.argv[1:] or [n for n in LENGTH if not n.startswith("star-")]:
         render(n)

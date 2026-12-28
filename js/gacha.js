@@ -493,7 +493,7 @@
       // Some SSR arrive dressed as SR and some UR as SSR, and turn over on screen. The result is already decided, so the odds stay as written.
       if ((c.r === 5 && x < 0.35) || (c.r === 6 && x < 0.4)) one.as = c.r - 1; got.push(one);
     }
-    got.forEach(function (o) { ready(o.c); if (entranceMs(o.c) && window.AnSound && AnSound.warm) AnSound.warm("star-" + o.c.id); }); save(); paint(); skip = false; locked = later = false; F.woke = false; F.baitOn = 0; sheet = ""; stage.style.background = "";
+    got.forEach(function (o) { ready(o.c); if (o.c.r === 6 && entranceMs(o.c) && window.AnSound && AnSound.warm) { AnSound.warm("star-" + o.c.id); AnSound.warm("eyes-" + o.c.id); } }); save(); paint(); skip = false; locked = later = false; F.woke = false; F.baitOn = 0; sheet = ""; stage.style.background = "";
     stage.innerHTML = ""; stage.className = "stage"; $("results").hidden = true; $("skip").hidden = false; $("revealSave").hidden = true; activeReveal = null; $("count").textContent = ""; $("say").textContent = "";
     document.body.classList.add("diving"); if (!show.open) show.showModal(); stage.focus({ preventScroll: true });
     if (!skip && window.AnBait) await AnBait.open({ count: count, alive: function () { return me === run; } });
@@ -599,8 +599,8 @@
     return '<div class="scene-bg" aria-hidden="true"><span class="rays"></span><span class="tiles"></span><b class="kana">' + (o.c.r > 3 ? o.c.jp : "ハズレ") + "</b></div>" + (r === 6 ? AnRings.svg(o.c, "rings-6") : r > 3 ? rings("rings-" + r) : "") + '<div class="figure' + (o.c.art ? " has-art" : "") + '" aria-hidden="true"><div class="figure-in">' + scopeSvg(art(o.c), "st") + "</div></div>" + plate(o, r) + '<svg class="crack" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M52 0L47 18L58 30L44 46L55 60L46 76L53 100M58 30L78 24L100 34M44 46L22 40L0 52M55 60L80 66L100 62M46 76L24 84L8 100"/></svg>';
   }
 
-  // Six UR cards have an entrance of their own, in milliseconds. The other painted UR and SSR have one in js/entrance.js. A new copy stays in the dark until it has played.
-  var STAR = { "gradient-descent": 3000, "cold-start": 3100, "fish-ascended": 3000, "ground-truth": 3200, "hallucination": 3100, "early-stopping": 3000 };
+  // Two UR cards have an entrance of their own, in milliseconds. The camera tours are timed in js/entrance.js.
+  var STAR = { "hallucination": 3100, "early-stopping": 3000 };
   var stopStarFx = null;
   function mountStarFx(c) {
     if (stopStarFx) { stopStarFx(); stopStarFx = null; }
@@ -716,15 +716,14 @@
   }
   function entranceMs(c) { return c.scene ? AnEntrance.ms(c.id) || STAR[c.id] || 0 : 0; }
   async function dark(o, r, ms, me) {
-    var star = r === o.c.r && !skip && entranceMs(o.c), id = o.c.id, long = star && STAR[id] && AnEntrance.has(id);
-    // A card with a sound of its own and a camera tour hears the tour first, and its own sound comes in so that both end together.
-    var v = star ? play(STAR[id] ? "star-" + id : AnEntrance.sound(id), 0.9, long ? { delay: (star - STAR[id]) / 1000 } : null) : null, whips = long ? play("tour", 0.55) : null;
+    var star = r === o.c.r && !skip && entranceMs(o.c), id = o.c.id;
+    var v = star ? play(r === 6 ? "star-" + id : AnEntrance.sound(id), 0.9) : null;
     var clearFx = star ? mountStarFx(o.c) : null, clearAir = star && o.c.r === 6 ? mountAir(o.c, star) : null;
-    if (r === 6 && !v) play("stamp", 0.5);
+    if (r === 6 && !star && !skip) play("stamp", 0.5);
     await wait(star ? star : newScene(o.c) && r === o.c.r ? 1250 : ms);
     if (clearFx) clearFx();
     if (clearAir) clearAir();
-    if (me !== run || skip) { if (v) v.stop(0.08); if (whips) whips.stop(0.08); }
+    if (v) v.stop(0.04);
   }
   var sheet = ""; // the colour of the card before, seen under the next one while it wipes in
   async function reveal(o, i, count, me, must, rushed) {
@@ -749,11 +748,15 @@
     await touch(r > 4 ? 1100 : 220);
     $("revealSave").hidden = true; activeReveal = null;
   }
-  function cutin(c, r, me) {
-    var z = $("cutin"); F.lines = 0.7; play("cutin", 1);
+  async function cutin(c, r, me) {
+    // The flash of a UR breaking the surface fades first, so that it does not wash the face out.
+    if (r === 6) { await wait(450); if (me !== run) return; }
+    var z = $("cutin"); F.lines = 0.7;
+    var v = !skip && (r === 6 ? play("eyes-" + c.id, 1) || play("cutin", 1) : play("cutin", 1));
     z.innerHTML = '<div class="cutin-band"><div class="cutin-art">' + (c.art && c.eyes ? '<img src="' + artUrl(c.id, "-eyes") + '" alt="" draggable="false">' : scopeSvg(art(c), "ci")) + '</div></div><div class="cutin-band thin"></div>'; z.className = "cutin go r" + r + (c.art && c.eyes ? " eyes" : c.k ? " small" : "") + (newScene(c) ? " eyes-swap" : "");
     if (r === 6) z.insertAdjacentHTML("beforeend", motes(c, "cutin-motes", 14));
     return wait(r === 6 ? 1750 : 1200).then(async function () {
+      if (v && (r === 6 || me !== run || skip)) v.stop(0.04);
       z.className = "cutin"; z.innerHTML = ""; F.lines = 0; if (r !== 6 || me !== run || skip) return;
       z.innerHTML = '<div class="stamps"><b>大</b><b>漁</b><i>The big one</i></div>'; z.className = "cutin go stamped"; play("stamp", 1); W.shake = 30; W.zoom = 0.1; await wait(350); play("stamp", 1); W.shake = 46; W.zoom = 0.2; hold(80); await wait(950); z.className = "cutin"; z.innerHTML = "";
     });
