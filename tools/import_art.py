@@ -40,6 +40,7 @@ SCENE_BUST = {
     "confounder": (0.4, 0.03, 0.235),
     "data-leakage": (0.525, 0.135, 0.235),
     "dropout": (0.54, 0.081, 0.251),
+    "dummy-variable": (0.588, 0.19, 0.225),
     "early-stopping": (0.541, 0.097, 0.221),
     "fish-ascended": (0.508, 0.052, 0.265),
     "gradient-descent": (0.508, 0.18, 0.231),
@@ -56,7 +57,7 @@ SCENE_BUST = {
     "recursion": (0.505, 0.012, 0.34),
     "rubber-duck": (0.455, 0.065, 0.19),
     "sea-monster": (0.535, 0.17, 0.262),
-    "synthetic-data": (0.37, 0.2, 0.27),
+    "synthetic-data": (0.46, 0.235, 0.24),
 }
 
 PART_RATIOS = {
