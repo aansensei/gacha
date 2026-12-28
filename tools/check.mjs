@@ -13,14 +13,14 @@ const source = read("gacha.js");
 const end = source.indexOf("  function stars(");
 if (end < 0) throw new Error("Could not locate the boundary before browser UI code.");
 // The original pool, roll and drawings run verbatim before the browser UI is reached.
-runInContext(source.slice(0, end) + "\nwindow.check = { POOL, PICKS, availablePicks, pickOf, sanitizeMarket, roll, art, artUrl };\n})();", context, { filename: "gacha.js" });
-const { POOL, PICKS, availablePicks, pickOf, sanitizeMarket, roll, art, artUrl } = box.check;
+runInContext(source.slice(0, end) + "\nwindow.check = { POOL, STANDS, PICKS, availablePicks, pickOf, sanitizeMarket, roll, art, artUrl };\n})();", context, { filename: "gacha.js" });
+const { POOL, STANDS, PICKS, availablePicks, pickOf, sanitizeMarket, roll, art, artUrl } = box.check;
 const checks = [];
 const check = (name, ok, detail) => checks.push({ check: name, result: ok ? "PASS" : "FAIL", detail });
-const by = new Map(POOL.map(c => [c.id, c]));
+const by = new Map(POOL.concat(STANDS).map(c => [c.id, c]));
 
 check("Card count", POOL.length === 1000, String(POOL.length));
-check("Unique nonempty IDs", by.size === POOL.length && POOL.every(c => typeof c.id === "string" && c.id.trim()), String(by.size));
+check("Unique nonempty IDs", by.size === POOL.length + 2 && POOL.every(c => typeof c.id === "string" && c.id.trim()), String(by.size));
 const missing = POOL.filter(c => ![c.t, c.q].every(v => typeof v === "string" && v.trim()));
 check("Name and line", missing.length === 0, missing.map(c => c.id).join(", ") || "All cards");
 const tiers = POOL.filter(c => !Number.isInteger(c.r) || c.r < 1 || c.r > 6);
@@ -89,7 +89,7 @@ function validXML(s) {
 }
 const badXML = [], invalidNumbers = [], drawingDashes = [], exceptional = [];
 const noPicture = [];
-for (const card of POOL) {
+for (const card of POOL.concat(STANDS)) {
   // A card with pictures must have every file it can ask for. The others are drawn.
   if (card.art) {
     const parts = ["", "-bust"].concat(card.eyes ? ["-eyes"] : [], card.scene ? ["-wide", "-tall", "-back"] : []);
@@ -335,7 +335,7 @@ for(let i=0;i<365;i++){let d=d0+i,ds=M.daySnapshot(d);for(let k=0;k<3;k++){let o
 check("365 days of deterministic feasible orders",jobOK,"1095 orders with all spares");
 let honest=0,half=0,confident=0;for(let i=0;i<10000;i++){const p=5+Math.floor(rnd()*91),o=Number(rnd()<p/100);honest+=J.score(p,o);half+=J.score(50,o);confident+=J.score(95,o);}
 check("Proper Brier scoring",honest>half&&honest>confident&&J.score(50,1)===675,[honest,half,confident].map(n=>(n/10000).toFixed(1)).join(" / "));
-let sim=makeState({});for(let i=0;i<625;i++){let id=roll(sim,rnd);sim.own[id]=(sim.own[id]||0)+1;}
+let sim=makeState({});for(let i=0;i<625;i++){let id=roll(sim,rnd);if(!by.get(id).key)sim.own[id]=(sim.own[id]||0)+1;}
 function freedom(visits){
   let s=JSON.parse(JSON.stringify(sim));s.earn=P.clean({seed:123,tankAt:now},s.own,box.AnGacha.by);s.earn.tank=T.best(s);
   let left=74000, d=0;
@@ -367,7 +367,7 @@ for(let i=0;i<300;i++){
   try{await Save.decode(changed);tamperOK=false;}catch{}
 }
 for(let [n,pulls] of [[270,625],[900,10000]]){
-  let s=makeState({}); for(let i=0;i<pulls;i++){let id=roll(s,rnd);s.own[id]=(s.own[id]||0)+1;}
+  let s=makeState({}); for(let i=0;i<pulls;i++){let id=roll(s,rnd);if(!by.get(id).key)s.own[id]=(s.own[id]||0)+1;}
   // Match requested distinct count while retaining the total pulls.
   let ids=Object.keys(s.own);
   while(ids.length>n){let id=ids.pop();s.own[ids[0]]+=s.own[id];delete s.own[id];}
@@ -472,17 +472,10 @@ const priceOK =
   JSON.stringify(TN.AUTO_COST[4]) === "[100,200,400]" &&
   JSON.stringify(TN.AUTO_SPARES) === "[1,1,2]" &&
   JSON.stringify(TN.HAND_COST[4].d) === "[100,200,400,800,1600]" &&
-  JSON.stringify(TN.HAND_COST[4].data) === "[10,20,40,80,160]" &&
-  JSON.stringify(TN.HAND_COST[5].d) === "[500,1000,2000,4000,8000]" &&
-  JSON.stringify(TN.HAND_COST[5].data) === "[20,40,80,160,320]" &&
-  JSON.stringify(TN.HAND_COST[6].d) === "[1000,2000,4000,8000,16000]" &&
-  JSON.stringify(TN.HAND_COST[6].data) === "[40,80,160,320,640]" &&
-  JSON.stringify(TN.DATA_VAL) === '{"1":1,"2":2,"3":4,"4":12,"5":60,"6":250}' &&
-  TN.dataValue(single, "other") === 1 &&
-  TN.dataValue(U[0], U[0].id) === 1250 &&
-  TN.dataValue(ssrCards[0], ssrCards[0].id) === 300 &&
-  TN.dataValue(srChars[0], srChars[0].id) === 60;
-check("Tune prices and data values (x5 self)", priceOK, "All tiers & epochs verified");
+  JSON.stringify(TN.HAND_COST[5].d) === "[250,500,1000,2000,4000]" &&
+  JSON.stringify(TN.HAND_COST[6].d) === "[500,1000,2000,4000,8000]" &&
+  JSON.stringify([4, 5, 6].map(r => TN.HAND_COST[r].copies)) === "[[1,0,0,0,1],[1,0,1,0,1],[1,1,1,1,1]]";
+check("Tune prices and copies", priceOK, "All tiers & epochs verified");
 
 // 20,000 tries per learning rate.
 const lrResults = {};
@@ -490,13 +483,13 @@ let lrOK = true;
 for (const lr of TN.LEARNING_RATES) {
   let wins = 0, spent = 0;
   for (let i = 0; i < 20000; i++) {
-    const st = makeState({ [U[0].id]: 1, [single.id]: 100 });
+    const st = makeState({ [U[0].id]: 2, [single.id]: 100 });
     st.g = 10000;
-    const out = TN.executeHandTune(U[0].id, { [single.id]: 40 }, lr.key, rnd, st);
+    const out = TN.executeHandTune(U[0].id, "", lr.key, rnd, st);
     if (!out.ok) { lrOK = false; break; }
     spent += out.cost;
-    if (out.win) wins++;
-    else if (st.own[single.id] !== 100 || TN.epoch(U[0].id, st) !== 0) lrOK = false;
+    if (out.win) { wins++; if (st.own[U[0].id] !== 1) lrOK = false; }
+    else if (st.own[U[0].id] !== 2 || TN.epoch(U[0].id, st) !== 0) lrOK = false;
   }
   const winRate = wins / 20000;
   lrOK &&= Math.abs(winRate - lr.chance) < 0.015;
@@ -544,33 +537,47 @@ check("Tune voice lines clean and complete",
     crateOK && TN.epoch(single.id, st2) === 3 && st2.own[single.id] === 6 && TN.epoch(single.id, st3) === 0 && st3.own[single.id] === 1,
     `crate ep=${applied.epochs}, g=${st.g}, ep3 left=${st2.own[single.id]}`
   );
-  // Hand-tune also blocks spares inside a running market crate.
-  const stLock = makeState({ [U[0].id]: 1, [single.id]: 41 });
+  // A copy inside a running market crate cannot be spent on training.
+  const stLock = makeState({ [U[0].id]: 2, [single.id]: 41 });
   stLock.g = 5000;
-  stLock.market.round = { crate: [{ id: single.id, qty: 2 }] };
+  stLock.market.round = { crate: [{ id: U[0].id, qty: 1 }] };
   box.AnGacha.state = stLock;
-  const blocked = TN.executeHandTune(U[0].id, { [single.id]: 40 }, "small", rnd, stLock);
-  check("Market crate spares locked from hand-tune", blocked.ok === false, blocked.reason);
+  const blocked = TN.executeHandTune(U[0].id, "own", "small", rnd, stLock);
+  check("Market crate copies locked from hand-tune", blocked.ok === false && stLock.g === 5000, blocked.reason);
 }
 
-// A locked UR is never spent as data. Unlocked, it is spent once and locks again. Hours already worked are paid at the old rate.
+// Only a copy of the card itself or a stand in trains her. Own copies go first, the wish is kept, and hours already worked are paid at the old rate.
 {
-  const open = {}, target = U[0].id, spare = U.find(c => c.id !== target).id, now = Date.now();
-  Object.assign(box.AnGacha, { open, locked: id => box.AnGacha.by[id].r === 6 && !open[id] });
-  const st = makeState({ [target]: 1, [spare]: 3 });
-  st.g = 5000;
+  const target = U[0].id, other = U[1].id, now = Date.now(), st = makeState({ [target]: 1, [other]: 9, [single.id]: 99 });
+  st.g = 50000;
   box.AnGacha.state = st;
-  const shut = TN.executeHandTune(target, { [spare]: 1 }, "small", rnd, st), kept = st.own[spare] === 3 && st.g === 5000;
+  const none = TN.executeHandTune(target, "", "small", rnd, st), kept = st.g === 50000 && st.own[other] === 9;
   T.change([target], st, now);
   st.earn.tankAt = now - 5 * 3600000;
   const earned = T.accrual(st, now).amount;
-  open[spare] = 1;
-  const done = TN.executeHandTune(target, { [spare]: 1 }, "small", rnd, st);
-  const paid = st.earn.tankBank;
-  check("UR data needs an unlock and locks again", !shut.ok && kept && done.win && st.own[spare] === 2 && !open[spare], shut.reason);
+  st.syn = 5;
+  st.dum = 2;
+  const syn = TN.executeHandTune(target, "", "small", rnd, st), paid = st.earn.tankBank, one = st.dum === 1 && st.own[target] === 1;
+  st.own[target] = 3;
+  const own = TN.executeHandTune(target, "", "small", rnd, st), two = st.dum === 1 && st.own[target] === 2;
+  const wish = TN.executeHandTune(target, "stand", "small", rnd, st), three = st.dum === 0 && st.syn === 5 && st.own[target] === 2;
+  check("Only her own copy or a stand in trains her", !none.ok && kept && syn.use === "stand" && one && own.use === "own" && two && wish.use === "stand" && three, none.reason);
   check("Training pays past tank hours at the old rate", earned > 0 && Math.abs(paid - earned) <= 1 && T.accrual(st, now).amount === 0, `${earned} earned, ${paid} paid`);
-  delete box.AnGacha.open;
-  delete box.AnGacha.locked;
+  const ssr = makeState({ [ssrCards[0].id]: 1 }); ssr.g = 9000; ssr.tune = { [ssrCards[0].id]: [1, 0] };
+  check("An epoch without a copy price takes diamonds only", TN.executeHandTune(ssrCards[0].id, "", "small", rnd, ssr).win === true && ssr.g === 8500, ssr.g);
+}
+
+// The two stand ins: together half of the lost 50/50s, one for fish and one for the others, outside the pool, kept by a save code.
+{
+  const n = { pick: 0, syn: 0, dum: 0, other: 0 }, st = { p5: 0, p4: 0, pick: "fish-ascended", sure: false };
+  for (let i = 0; i < 1000000; i++) { const id = roll(st, rnd), c = by.get(id); if (c.r === 6) n[c.key || (id === st.pick ? "pick" : "other")]++; }
+  const all = n.syn + n.dum + n.other;
+  check("A quarter of the misses is each stand in", Math.abs(n.syn / all - .25) < .03 && Math.abs(n.dum / all - .25) < .03, JSON.stringify(n));
+  const s = makeState({ [U[0].id]: 1 }); s.syn = 7; s.dum = 300;
+  const back = await Save.decode(await Save.encode(s, "An"));
+  check("Stand ins stay outside the 1,000 and inside a save code", STANDS.every(c => !POOL.includes(c) && box.AnTips.of(c, -1).length < 140) && back.state.syn === 7 && back.state.dum === 300, back.state.syn + ", " + back.state.dum);
+  const fish = U.find(c => c.k);
+  check("A fish takes Synthetic Data, a character Dummy Variable", TN.standFor(fish).key === "syn" && TN.standFor(U[0]).key === "dum" && STANDS.every(c => TN.standFor(c.key === "syn" ? fish : U[0]).id === c.id), fish.id);
 }
 
 // Benefits & caps: Paid leave (3h), SR/SSR own desk (10%), Base model (10%), Salary once daily with tank, Overfit/Generalise, 2x plain price cap.

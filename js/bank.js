@@ -507,7 +507,9 @@
       market: { cur: "pos", sold: 0, earned: 0, rounds: 0, regret: 0, best: 0, calls: [0, 0, 0, 0], got: 0, got2: 0, round: null },
       tune: {},
       auto: window.AnTune ? AnTune.cleanAuto(null) : { on: false, top: 3, leave: 2, keep: 1600 },
-      tuneDay: 0
+      tuneDay: 0,
+      syn: 0,
+      dum: 0
     };
     if (window.AnMarket && AnMarket.reset) AnMarket.reset();
     loanAnswers = [null, null, null];

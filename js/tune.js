@@ -10,12 +10,15 @@
     3: [40, 80, 160],
     4: [100, 200, 400]
   };
+  // d is the price in diamonds, copies is how many copies of the card itself each epoch takes.
   var HAND_COST = {
-    4: { d: [100, 200, 400, 800, 1600], data: [10, 20, 40, 80, 160] },
-    5: { d: [500, 1000, 2000, 4000, 8000], data: [20, 40, 80, 160, 320] },
-    6: { d: [1000, 2000, 4000, 8000, 16000], data: [40, 80, 160, 320, 640] }
+    4: { d: [100, 200, 400, 800, 1600], copies: [1, 0, 0, 0, 1] },
+    5: { d: [250, 500, 1000, 2000, 4000], copies: [1, 0, 1, 0, 1] },
+    6: { d: [500, 1000, 2000, 4000, 8000], copies: [1, 1, 1, 1, 1] }
   };
-  var DATA_VAL = { 1: 1, 2: 2, 3: 4, 4: 12, 5: 60, 6: 250 };
+  // The two cards outside the album stand in for a copy: Synthetic Data for a fish, Dummy Variable for everyone else. They do nothing else, and are counted in state.syn and state.dum.
+  var STAND = { fish: { id: "synthetic-data", key: "syn", name: "Synthetic Data" }, other: { id: "dummy-variable", key: "dum", name: "Dummy Variable" } };
+  function standFor(card) { return cardOf(card).k ? STAND.fish : STAND.other; }
   var SALARY = { 4: 10, 5: 30, 6: 80 };
   var RESPEC_COST = 2000;
   var BASE_MILESTONES = [50, 250, 500, 1000];
@@ -157,6 +160,7 @@
     if (!s.tune || typeof s.tune !== "object" || Array.isArray(s.tune)) s.tune = {};
     if (!s.auto || typeof s.auto !== "object" || Array.isArray(s.auto)) s.auto = cleanAuto(null);
     if (!Number.isInteger(s.tuneDay) || s.tuneDay < 0) s.tuneDay = 0;
+    ["syn", "dum"].forEach(function (k) { if (!Number.isInteger(s[k]) || s[k] < 0) s[k] = 0; });
     return s;
   }
 
@@ -186,7 +190,7 @@
     var c = cardOf(card);
     if (!c || mode(c) !== "hand" || nextEp < 1 || nextEp > 5) return null;
     var row = HAND_COST[c.r];
-    return { diamonds: row.d[nextEp - 1], data: row.data[nextEp - 1] };
+    return { diamonds: row.d[nextEp - 1], copies: row.copies[nextEp - 1] };
   }
 
   function nextPrice(card, s) {
@@ -206,13 +210,6 @@
   function lrDiamonds(baseDiamonds, lrKey) {
     var lr = lrInfo(lrKey);
     return Math.round(baseDiamonds * lr.price);
-  }
-
-  function dataValue(spareCard, targetId) {
-    var c = cardOf(spareCard);
-    if (!c) return 0;
-    var base = DATA_VAL[c.r] || 0;
-    return c.id === targetId ? base * 5 : base;
   }
 
   function reservedMap(s) {
@@ -343,7 +340,7 @@
     if (!s) return false;
     var a = s.auto;
     if (a && (a.on !== DEFAULT_AUTO.on || a.top !== DEFAULT_AUTO.top || a.leave !== DEFAULT_AUTO.leave || a.keep !== DEFAULT_AUTO.keep)) return true;
-    if ((s.tuneDay || 0) > 0) return true;
+    if ((s.tuneDay || 0) > 0 || (s.syn || 0) + (s.dum || 0) > 0) return true;
     if (s.tune) {
       var keys = Object.keys(s.tune);
       for (var i = 0; i < keys.length; i++) if (s.tune[keys[i]] && s.tune[keys[i]][0] > 0) return true;
@@ -382,6 +379,9 @@
     s.tune = ct.tune;
     s.auto = ct.auto;
     s.tuneDay = ct.tuneDay;
+    s.syn = live.syn;
+    s.dum = live.dum;
+    ensure(s);
   }
 
   // Hours a card has already worked in the tank are paid at the rate it had, so a new epoch or choice only counts from now on.
@@ -493,48 +493,16 @@
     }
   }
 
-  // Auto-fill cheapest spares (N -> HN -> R -> SR), never SSR or UR, keeping target self spares after generic same-tier spares.
-  function autoFillData(targetId, need, s) {
+  // Which copy an epoch takes: "own", "stand" for the card that stands in, or "" when there is none. The wish counts while that kind is left, and her own copies go first.
+  function copyFor(id, wish, s) {
     s = s || G().state;
-    var res = reservedMap(s);
-    var cands = [];
-    var pool = G().pool;
-    for (var i = 0; i < pool.length; i++) {
-      var c = pool[i];
-      if (c.r > 4) continue;
-      var av = Math.max(0, (s.own[c.id] || 0) - 1 - (res[c.id] || 0));
-      if (av <= 0) continue;
-      cands.push({ c: c, av: av, val: dataValue(c, targetId), isSelf: c.id === targetId ? 1 : 0 });
-    }
-    cands.sort(function (a, b) {
-      return a.c.r - b.c.r || a.isSelf - b.isSelf || a.val - b.val || a.c.id.localeCompare(b.c.id);
-    });
-    var picked = {};
-    var sum = 0;
-    for (var j = 0; j < cands.length && sum < need; j++) {
-      var it = cands[j];
-      var left = need - sum;
-      var take = Math.min(it.av, Math.ceil(left / it.val));
-      if (take > 0) {
-        picked[it.c.id] = take;
-        sum += take * it.val;
-      }
-    }
-    return picked;
-  }
-
-  function sumData(targetId, picked) {
-    var total = 0;
-    var by = G().by;
-    Object.keys(picked || {}).forEach(function (id) {
-      var qty = picked[id] || 0;
-      if (qty > 0 && by[id]) total += qty * dataValue(by[id], targetId);
-    });
-    return total;
+    var own = availableSpares(id, s) > 0, stand = (s[standFor(id).key] || 0) > 0;
+    if (wish === "stand" && stand) return "stand";
+    return own ? "own" : stand ? "stand" : "";
   }
 
   // Decide and persist a single hand-tune epoch BEFORE any animation plays.
-  function executeHandTune(targetId, picked, lrKey, rng, s) {
+  function executeHandTune(targetId, wish, lrKey, rng, s) {
     s = s || G().state;
     ensure(s);
     var c = G().by[targetId];
@@ -545,50 +513,21 @@
     var lr = lrInfo(lrKey);
     var cost = lrDiamonds(price.diamonds, lr.key);
     if ((s.g || 0) < cost) return { ok: false, reason: "Not enough diamonds." };
-
-    var res = reservedMap(s);
-    var cleanPicked = {};
-    var totalData = 0;
-    var ids = Object.keys(picked || {});
-    for (var i = 0; i < ids.length; i++) {
-      var sid = ids[i];
-      var qty = Math.floor(picked[sid] || 0);
-      if (qty <= 0) continue;
-      if (!G().by[sid]) return { ok: false, reason: "Unknown spare card." };
-      if (G().locked && G().locked(sid)) return { ok: false, reason: "That UR is locked. Unlock it first." };
-      var av = Math.max(0, (s.own[sid] || 0) - 1 - (res[sid] || 0));
-      if (qty > av) return { ok: false, reason: "A chosen spare is no longer available." };
-      cleanPicked[sid] = qty;
-      totalData += qty * dataValue(G().by[sid], targetId);
-    }
-    if (totalData < price.data) return { ok: false, reason: "Not enough training data." };
+    var use = price.copies ? copyFor(targetId, wish, s) : "";
+    if (price.copies && !use) return { ok: false, reason: "No copy left for this epoch." };
 
     var r = typeof rng === "function" ? rng : Math.random;
     var win = lr.chance >= 1 ? true : r() < lr.chance;
     s.g -= cost;
     var newEp = ep;
     if (win) {
-      Object.keys(cleanPicked).forEach(function (sid) {
-        s.own[sid] -= cleanPicked[sid];
-        if (G().open) delete G().open[sid];
-      });
+      if (use === "own") s.own[targetId]--;
+      if (use === "stand") s[standFor(c).key]--;
       newEp = ep + 1;
       settleTank(targetId, s);
       s.tune[targetId] = [newEp, 0];
     }
-    return {
-      ok: true,
-      win: win,
-      id: targetId,
-      prevEp: ep,
-      newEp: newEp,
-      cost: cost,
-      lr: lr,
-      dataUsed: totalData,
-      dataNeed: price.data,
-      dataOver: Math.max(0, totalData - price.data),
-      picked: cleanPicked
-    };
+    return { ok: true, win: win, id: targetId, prevEp: ep, newEp: newEp, cost: cost, lr: lr, use: use };
   }
 
   function setChoice(targetId, nextChoice, s) {
@@ -663,7 +602,7 @@
   var labOpener = null, tuneOpener = null;
   var labLimit = 60;
   var autoPreview = null;
-  var activeTune = null; // { id, lr, picked, pickerLimit, pickerTier, pickerQuery, showAll }
+  var activeTune = null; // { id, lr, wish, msg }
   var animToken = 0, animRaf = 0, animTimers = [];
   var animState = null; // { result, onSkip }
   var quietToast = null, quietTimer = 0;
@@ -838,9 +777,7 @@
       var np = nextPrice(c, s);
       var canNow = false;
       if (np) {
-        var fill = autoFillData(c.id, np.data, s);
-        var minCost = lrDiamonds(np.diamonds, "large");
-        canNow = sumData(c.id, fill) >= np.data && s.g >= minCost;
+        canNow = (!np.copies || !!copyFor(c.id, "", s)) && s.g >= lrDiamonds(np.diamonds, "large");
       }
       out.push({ c: c, ep: ep, np: np, canNow: canNow, ch: choice(c.id, s) });
     }
@@ -879,10 +816,13 @@
 
     var cards = labCandidates(s);
     var shown = cards.slice(0, labLimit);
-    var gridHtml = cards.length === 0
+    var synHtml = '<div class="tn-stands">' + [[STAND.other, "a character"], [STAND.fish, "a fish"]].map(function (x) {
+      return '<div class="tn-syn"><span class="tn-spare-pic">' + thumbHtml(G().by[x[0].id]) + '</span><p><strong>' + x[0].name + ' x' + G().num(s[x[0].key] || 0) + '</strong> Worth nothing. Stands in for one copy of ' + x[1] + '.</p></div>';
+    }).join("") + '</div>';
+    var gridHtml = synHtml + (cards.length === 0
       ? '<div class="tn-empty"><h4>No characters, SSR or UR yet</h4><p>Pull an SR character, SSR or UR to train by hand. Small fish are handled above.</p></div>'
       : '<div class="tn-card-grid">' + shown.map(function (it) {
-          var badge = it.np ? (G().num(it.np.diamonds) + " + " + it.np.data + " data") : (it.ch ? choiceName(it.ch) : "Choose style");
+          var badge = it.np ? (G().num(it.np.diamonds) + (it.np.copies ? " + 1 copy" : "")) : (it.ch ? choiceName(it.ch) : "Choose style");
           var stateCls = it.canNow ? " is-ready" : (it.ep === 5 && !it.ch) ? " is-choose" : "";
           return '<button type="button" class="tn-card-row' + stateCls + '" data-tune-id="' + it.c.id + '" data-r="' + it.c.r + '">' +
             '<span class="tn-thumb">' + thumbHtml(it.c) + '</span>' +
@@ -893,7 +833,7 @@
             '</span>' +
           '</button>';
         }).join("") + '</div>' +
-        (cards.length > labLimit ? '<button type="button" class="tn-more" data-lab-more>Show more (' + (cards.length - labLimit) + ' remaining)</button>' : "");
+        (cards.length > labLimit ? '<button type="button" class="tn-more" data-lab-more>Show more (' + (cards.length - labLimit) + ' remaining)</button>' : ""));
 
     var body = labDlg.querySelector("#tnLabBody");
     body.innerHTML =
@@ -1025,38 +965,22 @@
       return;
     }
     tuneOpener = document.activeElement;
-    var s = ensure(G().state);
-    var np = nextPrice(c, s);
+    ensure(G().state);
     activeTune = {
       id: id,
       lr: "small",
-      picked: np ? autoFillData(id, np.data, s) : {},
-      pickerTier: 0,
-      pickerLimit: 60,
-      pickerQuery: "",
-      msg: "",
-      lastRes: null
+      wish: "",
+      msg: ""
     };
     renderTuneCard();
     if (!tuneDlg.open) { G().play("open", 0.6); tuneDlg.showModal(); }
     tuneDlg.querySelector("#tnTuneClose").focus({ preventScroll: true });
   }
 
-  function prunePicked(t, s) {
-    var out = {};
-    Object.keys(t.picked || {}).forEach(function (sid) {
-      var av = availableSpares(sid, s);
-      var q = Math.min(t.picked[sid] || 0, av);
-      if (q > 0) out[sid] = q;
-    });
-    t.picked = out;
-  }
-
   function renderTuneCard() {
     if (!activeTune) return;
     var t = activeTune, s = ensure(G().state), c = G().by[t.id];
     if (!c) return;
-    prunePicked(t, s);
     var ep = epoch(c.id, s);
     var ch = choice(c.id, s);
     var np = nextPrice(c, s);
@@ -1101,43 +1025,18 @@
           '</div>' +
         '</div>';
     } else {
-      var dataSum = sumData(c.id, t.picked);
-      var dataOver = Math.max(0, dataSum - np.data);
       var cost = lrDiamonds(np.diamonds, lr.key);
-      var canGo = s.g >= cost && dataSum >= np.data;
+      var use = np.copies ? copyFor(c.id, t.wish, s) : "";
+      var canGo = s.g >= cost && (!np.copies || !!use);
       var nextBen = benefitText(c, ep + 1);
-
-      var spares = [];
-      var qLow = t.pickerQuery.trim().toLowerCase();
-      var pool = G().pool;
-      for (var i = 0; i < pool.length; i++) {
-        var sc = pool[i];
-        var av = availableSpares(sc.id, s);
-        if (av <= 0) continue;
-        if (t.pickerTier && sc.r !== t.pickerTier) continue;
-        if (qLow && sc.t.toLowerCase().indexOf(qLow) < 0) continue;
-        spares.push({ c: sc, av: av, val: dataValue(sc, c.id), qty: t.picked[sc.id] || 0, isSelf: sc.id === c.id });
+      var ownLeft = availableSpares(c.id, s), stand = standFor(c);
+      function copyButton(kind, card, name, left) {
+        return '<button type="button" class="tn-copy-btn" data-copy="' + kind + '" aria-pressed="' + (use === kind) + '"' + (left ? '' : ' disabled') + '><span class="tn-spare-pic">' + thumbHtml(card) + '</span><span><strong>' + name + '</strong><small>' + G().num(left) + (left === 1 ? ' copy left' : ' copies left') + '</small></span></button>';
       }
-      spares.sort(function (a, b) {
-        if ((a.qty > 0) !== (b.qty > 0)) return a.qty > 0 ? -1 : 1;
-        return a.c.r - b.c.r || (b.isSelf ? 1 : 0) - (a.isSelf ? 1 : 0) || a.c.t.localeCompare(b.c.t);
-      });
-      var shownSpares = spares.slice(0, t.pickerLimit);
-
-      var pickerHtml = spares.length === 0
-        ? '<p class="tn-note">No spare cards match. Pull duplicates first (spares inside a running auction crate are locked).</p>'
-        : '<div class="tn-spare-list">' + shownSpares.map(function (it) {
-            return '<div class="tn-spare-row' + (it.qty > 0 ? " is-picked" : "") + '">' +
-              '<span class="tn-spare-pic">' + thumbHtml(it.c) + '</span>' +
-              '<div class="tn-spare-info"><strong><i class="tn-tier-pill" data-r="' + it.c.r + '">' + G().tier[it.c.r] + '</i> ' + it.c.n + (it.isSelf ? ' <em class="tn-x5">x5</em>' : '') + '</strong><small>' + G().num(it.val) + ' data each, ' + it.av + ' spare' + (it.av === 1 ? '' : 's') + '</small></div>' +
-              '<span class="tn-stepper">' + (it.c.r === 6 ? '<button type="button" class="tn-lock' + (G().locked(it.c.id) ? "" : " is-open") + '" data-sp-lock="' + it.c.id + '" aria-label="' + (G().locked(it.c.id) ? "Unlock " : "Lock ") + it.c.t.replace(/"/g, "&quot;") + '">' + G().padlock(!G().locked(it.c.id)) + (G().locked(it.c.id) ? "<span>Unlock</span>" : "") + '</button>' : "") + (G().locked(it.c.id) ? "" :
-                '<button type="button" class="tn-step" data-sp-id="' + it.c.id + '" data-sp-d="-1" aria-label="Remove one ' + it.c.t.replace(/"/g, "&quot;") + '"' + (it.qty <= 0 ? ' disabled' : '') + '>-</button>' +
-                '<b>' + it.qty + '</b>' +
-                '<button type="button" class="tn-step" data-sp-id="' + it.c.id + '" data-sp-d="1" aria-label="Add one ' + it.c.t.replace(/"/g, "&quot;") + '"' + (it.qty >= it.av ? ' disabled' : '') + '>+</button>') +
-              '</span>' +
-            '</div>';
-          }).join("") + '</div>' +
-          (spares.length > t.pickerLimit ? '<button type="button" class="tn-more" data-sp-more>Show more (' + (spares.length - t.pickerLimit) + ' remaining)</button>' : "");
+      var copyHtml = np.copies
+        ? '<div class="tn-copies"><p><strong>Takes 1 copy.</strong> Only a copy of ' + c.n + ' or ' + stand.name + ' will do.' + (use ? '' : ' <span class="tn-over">You have neither.</span>') + '</p>' +
+            '<div class="tn-copy-grid" role="group" aria-label="Which copy">' + copyButton("own", c, c.n, ownLeft) + copyButton("stand", G().by[stand.id], stand.name, s[stand.key] || 0) + '</div></div>'
+        : '<div class="tn-copies"><p><strong>No copy needed.</strong> This epoch only takes diamonds.</p></div>';
 
       body.innerHTML =
         '<div class="tn-hero-grid">' +
@@ -1161,20 +1060,7 @@
                 '</button>';
               }).join("") +
             '</div>' +
-            '<div class="tn-data-bar">' +
-              '<div><strong>Data: ' + G().num(dataSum) + ' / ' + G().num(np.data) + '</strong>' +
-              (dataOver > 0 ? '<span class="tn-over">' + G().num(dataOver) + ' extra data will be lost.</span>' : (dataSum < np.data ? '<span class="tn-over">Need ' + G().num(np.data - dataSum) + ' more data.</span>' : '<span class="tn-exact">Exact match.</span>')) + '</div>' +
-              '<div class="tn-data-actions"><button type="button" class="tn-btn" data-data="auto">Auto-fill</button><button type="button" class="tn-btn" data-data="clear">Clear</button></div>' +
-            '</div>' +
-            '<details class="tn-picker-wrap" open><summary>Choose training data (' + G().num(dataSum) + ' selected, SSR/UR never auto-picked)</summary>' +
-              '<div class="tn-picker-filters">' +
-                '<input type="search" class="tn-search" id="tnSpSearch" value="' + t.pickerQuery.replace(/"/g, "&quot;") + '" placeholder="Search spares" aria-label="Search spare cards" autocomplete="off">' +
-                [0, 1, 2, 3, 4, 5, 6].map(function (r) {
-                  return '<button type="button" class="tn-chip" data-sp-tier="' + r + '" aria-pressed="' + (t.pickerTier === r ? "true" : "false") + '">' + (r ? G().tier[r] : "All") + '</button>';
-                }).join("") +
-              '</div>' +
-              pickerHtml +
-            '</details>' +
+            copyHtml +
             '<ol class="tn-ben-list">' + benefitsList + '</ol>' +
           '</div>' +
         '</div>';
@@ -1184,19 +1070,6 @@
       dock.onclick = function (ev) {
         if (ev.target.closest("#tnGoBtn")) attemptTrain();
       };
-
-      var srch = body.querySelector("#tnSpSearch");
-      if (srch) {
-        srch.addEventListener("input", function () {
-          t.pickerQuery = srch.value;
-          t.pickerLimit = 60;
-          var pos = srch.selectionStart;
-          renderTuneCard();
-          var next = body.querySelector("#tnSpSearch");
-          if (next) { next.focus({ preventScroll: true }); try { next.setSelectionRange(pos, pos); } catch (_) {} }
-        });
-        srch.addEventListener("keydown", function (ev) { ev.stopPropagation(); });
-      }
     }
 
     body.onclick = function (e) {
@@ -1208,48 +1081,11 @@
         renderTuneCard();
         return;
       }
-      var dataBtn = e.target.closest("[data-data]");
-      if (dataBtn) {
-        if (dataBtn.dataset.data === "auto") {
-          t.picked = autoFillData(t.id, np.data, s);
-          G().play("filter", 0.45);
-        } else {
-          t.picked = {};
-          G().play("close", 0.4);
-        }
+      var copyBtn = e.target.closest("[data-copy]");
+      if (copyBtn) {
+        t.wish = copyBtn.dataset.copy;
         t.msg = "";
-        renderTuneCard();
-        return;
-      }
-      var spTier = e.target.closest("[data-sp-tier]");
-      if (spTier) {
-        t.pickerTier = +spTier.dataset.spTier;
-        t.pickerLimit = 60;
-        G().play("filter", 0.4);
-        renderTuneCard();
-        return;
-      }
-      var lk = e.target.closest("[data-sp-lock]");
-      if (lk) {
-        var lid = lk.dataset.spLock;
-        if (G().open[lid]) { delete G().open[lid]; delete t.picked[lid]; } else G().open[lid] = 1;
-        G().play("snap", 0.45);
-        renderTuneCard();
-        return;
-      }
-      var step = e.target.closest("[data-sp-id]");
-      if (step) {
-        var sid = step.dataset.spId, d = +step.dataset.spD;
-        var av = availableSpares(sid, s);
-        var nextQ = Math.max(0, Math.min(av, (t.picked[sid] || 0) + d));
-        if (nextQ > 0) t.picked[sid] = nextQ; else delete t.picked[sid];
-        t.msg = "";
-        G().play("paper-in", 0.42);
-        renderTuneCard();
-        return;
-      }
-      if (e.target.closest("[data-sp-more]")) {
-        t.pickerLimit += 80;
+        G().play("press", 0.45);
         renderTuneCard();
         return;
       }
@@ -1302,7 +1138,7 @@
         syncFromPersisted(live);
       }
       var s = G().state;
-      res = executeHandTune(activeTune.id, activeTune.picked, activeTune.lr, Math.random, s);
+      res = executeHandTune(activeTune.id, activeTune.wish, activeTune.lr, Math.random, s);
       if (!res.ok) {
         activeTune.msg = res.reason;
         G().play("denied", 0.65);
@@ -1474,15 +1310,9 @@
     var curve = makeCurve(res);
     var remark = res.win
       ? (res.newEp === 5 ? EPOCH5_LINE : res.newEp === 1 ? cardLine(c.id, G().state) : pickLine(SUCCESS_LINES, res.cost + res.newEp))
-      : pickLine(FAIL_LINES, res.cost + res.dataUsed);
+      : pickLine(FAIL_LINES, res.cost + res.prevEp);
 
-    var flyCards = [];
-    Object.keys(res.picked).forEach(function (sid) {
-      var qty = res.picked[sid];
-      var sc = G().by[sid];
-      if (!sc) return;
-      for (var k = 0; k < qty && flyCards.length < 16; k++) flyCards.push(sc);
-    });
+    var flyCards = res.use ? [res.use === "stand" ? G().by[standFor(c).id] : c] : [];
 
     var sc = tuneDlg.querySelector("#tnScene");
     var ps = tuneDlg.querySelector("#tnPaintSplash");
@@ -1566,7 +1396,7 @@
         stamp.textContent = "DIVERGED";
         stamp.className = "tn-stamp is-fail";
         stamp.hidden = false;
-        contract.innerHTML = '<span class="tn-sublabel">No cards lost</span><strong>Only ' + G().num(res.cost) + ' diamonds gone</strong><p>Your ' + G().num(res.dataUsed) + ' training data and epoch ' + res.prevEp + ' stayed untouched.</p>';
+        contract.innerHTML = '<span class="tn-sublabel">No cards lost</span><strong>Only ' + G().num(res.cost) + ' diamonds gone</strong><p>' + (res.use ? 'Your copy and epoch ' : 'Epoch ') + res.prevEp + ' stayed untouched.</p>';
         contract.hidden = false;
         remarkEl.textContent = remark;
         remarkEl.hidden = false;
@@ -1607,15 +1437,11 @@
           return;
         }
         if (act === "next") {
-          var nextNp = nextPrice(c, G().state);
-          activeTune.picked = nextNp ? autoFillData(c.id, nextNp.data, G().state) : {};
           activeTune.msg = "";
           renderTuneCard();
           return;
         }
         activeTune.msg = "";
-        var npNow = nextPrice(c, G().state);
-        if (res.win) activeTune.picked = npNow ? autoFillData(c.id, npNow.data, G().state) : {};
         renderTuneCard();
         return;
       }
@@ -1630,7 +1456,7 @@
       return;
     }
 
-    // Launch flying spare cards accelerating into the target card.
+    // Launch the spent copy, flying into the target card.
     var cardBox = scCard.getBoundingClientRect();
     var flyBox = flyLayer.getBoundingClientRect();
     var tx = (cardBox.left + cardBox.width / 2) - flyBox.left - 22;
@@ -1706,7 +1532,6 @@
     AUTO_SPARES: AUTO_SPARES,
     AUTO_COST: AUTO_COST,
     HAND_COST: HAND_COST,
-    DATA_VAL: DATA_VAL,
     SALARY: SALARY,
     RESPEC_COST: RESPEC_COST,
     BASE_MILESTONES: BASE_MILESTONES,
@@ -1732,7 +1557,6 @@
     nextPrice: nextPrice,
     lrInfo: lrInfo,
     lrDiamonds: lrDiamonds,
-    dataValue: dataValue,
     availableSpares: availableSpares,
     autoAvailableSpares: autoAvailableSpares,
     autoEpochsTotal: autoEpochsTotal,
@@ -1749,8 +1573,8 @@
     planAuto: planAuto,
     applyAutoPlan: applyAutoPlan,
     runAuto: runAuto,
-    autoFillData: autoFillData,
-    sumData: sumData,
+    standFor: standFor,
+    copyFor: copyFor,
     executeHandTune: executeHandTune,
     setChoice: setChoice,
     starSvg: starSvg,
