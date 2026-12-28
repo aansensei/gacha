@@ -16,7 +16,7 @@
     5: { d: [250, 500, 1000, 2000, 4000], copies: [1, 0, 1, 0, 1] },
     6: { d: [500, 1000, 2000, 4000, 8000], copies: [1, 1, 1, 1, 1] }
   };
-  // The two cards outside the album stand in for a copy: Synthetic Data for a fish, Lady Dummelia the Zeroth, a dummy variable, for everyone else. They do nothing else, and are counted in state.syn and state.dum.
+  // The two cards outside the 1,000 stand in for a copy: Synthetic Data for a fish, Lady Dummelia the Zeroth, a dummy variable, for everyone else. They do nothing else, and are counted in state.syn and state.dum.
   var STAND = { fish: { id: "synthetic-data", key: "syn", name: "Synthetic Data" }, other: { id: "dummy-variable", key: "dum", name: "Lady Dummelia the Zeroth" } };
   function standFor(card) { return cardOf(card).k ? STAND.fish : STAND.other; }
   var SALARY = { 4: 10, 5: 30, 6: 80 };

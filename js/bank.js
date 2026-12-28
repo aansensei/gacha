@@ -63,8 +63,15 @@
     };
     TIER_TOTALS[mc.r]++;
   }
+  // Lady Dummelia and Synthetic Data stand first in the album while the player holds one. They are not part of the 1,000, so progress never counts them.
+  var STAND_META = ["dummy-variable", "synthetic-data"].map(function (id, i) {
+    var c = G.by[id];
+    return { c: c, idx: i - 2, no: "0000", nameLow: c.t.toLowerCase(), kind: c.thing ? "fish" : "character" };
+  });
+  var ALBUM = STAND_META.concat(META);
+  function copiesOf(c) { return (c.key ? G.state[c.key] : G.state.own[c.id]) || 0; }
   var META_BY_ID = {};
-  for (var bi = 0; bi < META.length; bi++) META_BY_ID[META[bi].c.id] = META[bi];
+  for (var bi = 0; bi < ALBUM.length; bi++) META_BY_ID[ALBUM[bi].c.id] = ALBUM[bi];
 
   /* ---------- bank of free diamonds ---------- */
   var REASONS_SMALL = [
@@ -844,14 +851,14 @@
 
   function computeFiltered() {
     var v = G.state.albumView;
-    var own = G.state.own;
     var seen = G.state.albumSeen;
     var q = v.q.trim().toLowerCase();
     var out = [];
 
-    for (var i = 0; i < META.length; i++) {
-      var m = META[i];
-      var cnt = own[m.c.id] || 0;
+    for (var i = 0; i < ALBUM.length; i++) {
+      var m = ALBUM[i];
+      var cnt = copiesOf(m.c);
+      if (m.c.key && !cnt) continue;
       if (v.tiers.length && v.tiers.indexOf(m.c.r) < 0) continue;
       if (v.own === "owned" && cnt <= 0) continue;
       if (v.own === "missing" && cnt > 0) continue;
@@ -867,8 +874,8 @@
     var dirMul = v.dir === "asc" ? 1 : -1;
     var sortBy = v.sort;
     out.sort(function (a, b) {
-      var oa = own[a.c.id] || 0;
-      var ob = own[b.c.id] || 0;
+      var oa = copiesOf(a.c);
+      var ob = copiesOf(b.c);
       var cmp = 0;
       if (sortBy === "rarity") {
         if ((oa > 0) !== (ob > 0)) return oa > 0 ? -1 : 1;
@@ -1000,7 +1007,7 @@
   function bindSlot(slot, listIdx) {
     var m = filtered[listIdx];
     var c = m.c;
-    var cnt = G.state.own[c.id] || 0;
+    var cnt = copiesOf(c);
     var missing = cnt <= 0;
     var r = slot._r;
     var col = listIdx % layout.cols;
@@ -1064,7 +1071,7 @@
     if (hasFocusTarget) return;
     var firstOwned = -1;
     for (var i = 0; i < filtered.length; i++) {
-      if (G.state.own[filtered[i].c.id] > 0) { firstOwned = i; break; }
+      if (copiesOf(filtered[i].c) > 0) { firstOwned = i; break; }
     }
     focusedSlotIdx = firstOwned >= 0 ? firstOwned : 0;
     var target = activeSlots.get(focusedSlotIdx);
@@ -1286,7 +1293,7 @@
   function findNextOwned(fromIdx, step) {
     var i = fromIdx + step;
     while (i >= 0 && i < filtered.length) {
-      if (G.state.own[filtered[i].c.id] > 0) return i;
+      if (copiesOf(filtered[i].c) > 0) return i;
       i += step;
     }
     return -1;
@@ -1369,8 +1376,13 @@
     if (window.AnTune) AnTune.openLab();
   });
   window._tnRefreshAlbum = function () {
-    if (alb.open) { updateProgress(false); renderWindow(true); }
-    if (look.open && ownedList[lookPos]) renderLookCard(0);
+    if (alb.open) { updateProgress(false); refreshAlbum(false); }
+    var m = look.open && ownedList[lookPos];
+    if (!m) return;
+    if (!copiesOf(m.c)) { closeLook(); return; }
+    ownedList = ownedList.filter(function (x) { return copiesOf(x.c) > 0; });
+    lookPos = ownedList.indexOf(m);
+    renderLookCard(0);
   };
 
   /* ---------- card view (cv-*) ---------- */
@@ -1381,13 +1393,14 @@
   }
   function urSingleRate(c) {
     var st = G.state;
+    if (c.key) return st.sure ? "0%, for now" : "0.075%";
     if (c.id === st.pick) return st.sure ? "0.60%" : "0.30%";
     return st.sure ? "0%, for now" : "0.007%";
   }
   function cardView(c, note) {
     var m = META_BY_ID[c.id] || { no: "0000", kind: cardKind(c) };
     var artHtml = scopeSvgIds(G.art(c).replace("<img ", '<img draggable="false" '), "cv");
-    var owned = G.state.own[c.id] || 0;
+    var owned = copiesOf(c);
     var seq = G.state.albumSeen[c.id] || 0;
     var jpText = c.jp || "";
     var isUR = c.r === 6;
@@ -1425,12 +1438,12 @@
     var back = "";
     if (isUR) {
       var kindName = KIND_LABEL[m.kind] || "Special";
-      var firstLabel = seq > 0 ? "#" + seq : "Preview";
+      var firstLabel = c.key ? "Not in the 1,000" : seq > 0 ? "#" + seq : "Preview";
       var copiesLabel = owned > 0 ? "x" + owned : "Sample";
       back =
         '<div class="cv-face cv-back" aria-hidden="true">' +
           '<div class="cv-shell cv-back-shell">' +
-            '<div class="cv-back-top"><span class="cv-back-kicker">ARCHIVE RECORD</span><span class="cv-back-no">No. ' + m.no + " / 1000</span></div>" +
+            '<div class="cv-back-top"><span class="cv-back-kicker">ARCHIVE RECORD</span><span class="cv-back-no">No. ' + m.no + (c.key ? "" : " / 1000") + "</span></div>" +
             (jpText ? '<p class="cv-back-jp" lang="ja">' + jpText + "</p>" : '<p class="cv-back-jp">UR</p>') +
             '<h3 class="cv-back-name">' + c.n + "</h3>" +
             '<dl class="cv-stats">' +
@@ -1583,7 +1596,7 @@
     var m = ownedList[lookPos];
     if (!m) return;
     var c = m.c;
-    var cnt = G.state.own[c.id] || 0;
+    var cnt = copiesOf(c);
     isFlipped = false;
     lookCard.innerHTML = cardView(c, cnt > 1 ? "x" + cnt : "");
     lookCount.textContent = (lookPos + 1) + " / " + ownedList.length;
@@ -1593,11 +1606,14 @@
     lookNext.disabled = lookPos >= ownedList.length - 1;
     var isUR = c.r === 6;
     $("lookRing").innerHTML = isUR ? AnRings.svg(c) : "";
-    $("lookPower").hidden = !isUR; $("lookPower").textContent = isUR ? AnPowers.line(c.id, G.state) : "";
+    $("lookPower").hidden = !isUR; $("lookPower").textContent = c.key ? "Worth nothing. Stands in for one copy of a " + (c.thing ? "fish" : "character") + " in the Lab." : isUR ? AnPowers.line(c.id, G.state) : "";
     var lookTune = $("lookTune");
     if (lookTune && window.AnTune) {
       var ep = AnTune.epoch(c.id, G.state), tMode = AnTune.mode(c);
-      if (tMode === "hand") {
+      if (c.key) {
+        lookTune.innerHTML = '<button type="button" class="look-tune-btn" id="lookTuneAuto">Open the Lab</button>';
+        lookTune.hidden = false;
+      } else if (tMode === "hand") {
         var np = AnTune.nextPrice(c, G.state);
         lookTune.innerHTML = '<button type="button" class="look-tune-btn" id="lookTuneOpen">' + (np ? "Fine-tune: " + G.num(np.diamonds) + (np.copies ? " + 1 copy" : "") : "Epoch 5 | " + AnTune.choiceName(AnTune.choice(c.id, G.state))) + "</button>";
         lookTune.hidden = false;
@@ -1608,7 +1624,7 @@
       var bOpen = lookTune.querySelector("#lookTuneOpen");
       if (bOpen) bOpen.onclick = function () { AnTune.openCard(c.id); };
       var bAuto = lookTune.querySelector("#lookTuneAuto");
-      if (bAuto) bAuto.onclick = function () { AnTune.openLab(true); };
+      if (bAuto) bAuto.onclick = function () { AnTune.openLab(!c.key); };
     }
     lookFlipBtn.hidden = !isUR;
     lookFlipBtn.textContent = "Flip card";
@@ -1648,7 +1664,7 @@
     var id = slot.dataset.id;
     ownedList = [];
     for (var i = 0; i < filtered.length; i++) {
-      if (G.state.own[filtered[i].c.id] > 0) ownedList.push(filtered[i]);
+      if (copiesOf(filtered[i].c) > 0) ownedList.push(filtered[i]);
     }
     lookPos = ownedList.findIndex(function (m) { return m.c.id === id; });
     if (lookPos < 0) return;
@@ -1737,7 +1753,7 @@
   lookClose.addEventListener("click", closeLook);
   $("lookSave").addEventListener("click", function () {
     var m = ownedList[lookPos];
-    if (m && window.AnShare) AnShare.open({ mode: "card", card: m.c, copies: G.state.own[m.c.id] || 0 });
+    if (m && window.AnShare) AnShare.open({ mode: "card", card: m.c, copies: copiesOf(m.c) });
   });
   lookPrev.addEventListener("click", function () { stepLook(-1); });
   lookNext.addEventListener("click", function () { stepLook(1); });
