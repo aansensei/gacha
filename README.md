@@ -70,7 +70,6 @@ While you wait, this is what the sea is made of:
 - **Fishnance**, a fish market for your spare cards. Prices change every day, ten buyers make one offer each, and the office shows an honest forecast next to an overfitted one.
 - **A team of 48 UR.** Each has one permanent power, and every new teammate helps your sales. No equipment, no meetings.
 - **The tank.** Six cards earn Poseidonia for up to twelve hours, even if you close the sea.
-- **Fine-tuning Lab.** Small cards tune themselves for the base model. Characters, SSR and UR are trained by hand through five epochs of benefits, and only a copy of the same card will do. Half of the lost 50/50s are **Synthetic Data** or **Lady Dummelia the Zeroth**, two UR worth nothing that pass for a copy of any UR fish or any UR character. A quarter of all SSR are **Bootstrap Sample**, which passes for a copy of any SSR or SR character. Every player starts with one Synthetic Data and one Lady Dummelia.
 - **Jobs.** Three daily orders for spare cards, plus a forecast for tomorrow. Guess honestly; the score pays for good probabilities. Every hundred different cards in the album also pays once.
 - **Poseidonia**, the money of the market. It pays your debt at the bank or becomes diamonds, at a rate that is new every day. The counter tells you the probability that waiting is a mistake.
 - **Your economy**, in the office of the market: a balance sheet of diamonds, fish money and debt, and the Gini coefficient of your duplicates. Pulling to sell loses money on most days. About one day in five it does not, so the day you sell matters.
@@ -80,6 +79,20 @@ While you wait, this is what the sea is made of:
 - **No framework or frontend build step.** Guest progress is stored in your browser. Optional cloud saves use a separate account service.
 
 <img src="images/readme/parade.svg" width="900" alt="Fourteen fish from the game swim by: soggy, discounted, sleepy, burnt, invisible, overworked and one that is statistically significant.">
+
+<h3><img src="images/readme/depth-80.svg" width="900" alt="80 meters. The Fine-tuning Lab. Spend diamonds, train what you caught"></h3>
+
+The cards you catch can be trained. Every epoch leaves an enamel star on the card and adds 10% to what it earns in the tank.
+
+<p><img src="images/readme/tune-auto.svg" width="900" alt="Auto-tune. Fish and junk up to SR train for 3 epochs with diamonds and spare copies. Every 100 epochs adds 1% to every sale, 10% at most."></p>
+
+<p><img src="images/readme/tune-hand.svg" width="900" alt="Hand-tune. SSR, UR and characters train for 5 epochs: Dental plan, Paid leave, Own desk, Salary, and at epoch 5 you choose her style, Overfit or Generalise."></p>
+
+A hand-tuned epoch costs diamonds, and some epochs also take a copy of the same card. A UR takes a copy every time. At epoch 5, **Overfit** makes her earn 30% more in the tank, and **Generalise** makes the whole tank earn 4% more. Changing your mind costs 2,000 diamonds.
+
+<p><img src="images/readme/tune-stand.svg" width="900" alt="Synthetic Data counts as a copy of a UR fish or object, Lady Dummelia the Zeroth as a UR character, Bootstrap Sample as an SSR or SR character."></p>
+
+Three cards outside the 1,000 can stand in for a missing copy. Half of the lost 50/50s are **Synthetic Data** or **Lady Dummelia the Zeroth**, two UR worth nothing on their own. A quarter of all SSR are **Bootstrap Sample**. Every player starts with one Synthetic Data and one Lady Dummelia.
 
 <h3><img src="images/readme/depth-90.svg" width="900" alt="90 meters. Always UR"></h3>
 
@@ -114,6 +127,7 @@ It is a plain static site. `python tools/live.py` serves it and prints the addre
 | `js/bank.js` | The bank, the album and the card view |
 | `js/market.js` | Fishnance: the fish market, its prices and its buyers |
 | `js/powers.js` | Forty-eight UR powers and the income ledger |
+| `js/tune.js` | The Fine-tuning Lab: auto-tune, epochs and benefits |
 | `js/rings.js` | The turning rings, a different one for each UR |
 | `js/tank.js`, `js/jobs.js` | The tank, daily orders and forecasts |
 | `js/save.js`, `js/qr.js` | The portable save and QR code |
