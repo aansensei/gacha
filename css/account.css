@@ -12,7 +12,7 @@
 .account-stamp[data-phase="saved"]{background:#00816e}
 .account-stamp[data-phase="offline"],.account-stamp[data-phase="conflict"]{background:#9e3a52}
 .account-tabs{display:flex;background:#dceef9;border:2px solid #a7cfe7;border-radius:6px;overflow:hidden;margin:14px 0 10px;gap:2px;padding:2px}
-.account-tabs button{flex:1;min-height:38px;border:0;border-radius:3px;padding:7px 9px;color:var(--ink);font:800 14px/1.25 "M PLUS 1p",sans-serif;background:transparent;cursor:pointer}
+.account-tabs button{flex:1;min-height:38px;border:0;border-radius:3px;padding:7px 6px;color:var(--ink);font:800 14px/1.25 "M PLUS 1p",sans-serif;background:transparent;cursor:pointer;white-space:nowrap}
 .account-tabs button[aria-pressed="true"]{background:var(--ink);color:#fff;box-shadow:0 2px 0 #7998b7}
 .account-tabs button:focus-visible,.install-link:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 .account-hint,.account-note{font-size:13px;line-height:1.55;margin:9px 0;color:var(--soft)}
@@ -60,7 +60,7 @@
  .account-avatar svg{width:29px;height:29px}
  .account-stamp{grid-column:2;justify-self:start;font-size:14px;margin-top:-4px;padding:5px 10px}
  .account-ticket b{font-size:17px}
- .account-tabs button{font-size:13px;padding-inline:5px}
+ .account-tabs button{font-size:clamp(11px,3.3vw,13px);padding-inline:4px}
  .account-actions{gap:9px}
  .account-actions .key{flex-basis:110px}
  .install-link{margin-left:7px}
@@ -80,6 +80,8 @@
 .account-sheet .account-form .key,.transfer-panel .save-row .key,.transfer-panel #saveMake,.account-actions .key{max-width:100%;min-width:0}
 .transfer-panel .save-row input{width:100%;min-width:0}
 @media(max-width:360px){
+  .account-sheet{overflow-x:clip}
+  .account-sheet h2{font-size:22px;margin-right:72px;white-space:nowrap}
   .transfer-panel summary{flex-wrap:wrap;position:relative;padding-right:24px;font-size:15px}
   .transfer-panel summary span{margin-left:0;flex-basis:100%}
   .transfer-panel summary::after{position:absolute;right:12px;top:20px}

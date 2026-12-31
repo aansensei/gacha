@@ -103,7 +103,7 @@
   function sum(s) {
     var cards = 0, ur = 0, owed = Math.max(0, (s.taken || 0) - (s.paid || 0));
     G.pool.forEach(function (c) { if (s.own[c.id] > 0) { cards++; if (c.r === 6) ur++; } });
-    return G.num(cards) + (cards === 1 ? " card, " : " cards, ") + ur + " UR, " + G.num(s.g || 0) + " diamonds, " + G.num(s.pos || 0) + " Poseidonia" + (owed ? ", " + G.num(owed) + " of debt" : "");
+    return G.num(cards) + (cards === 1 ? "\u00a0card, " : "\u00a0cards, ") + ur + "\u00a0UR, " + G.num(s.g || 0) + "\u00a0diamonds, " + G.num(s.pos || 0) + "\u00a0Poseidonia" + (owed ? ", " + G.num(owed) + " of debt" : "");
   }
   function name() { try { return localStorage.getItem(NAME_KEY) || ""; } catch (e) { return ""; } }
   function say(text, bad) { $("saveSay").textContent = text; $("saveSay").classList.toggle("bad", !!bad); }

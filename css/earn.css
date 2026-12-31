@@ -33,7 +33,7 @@
 .earn-slots{margin-top:12px}
 .earn-slots label{display:grid;gap:3px;font-size:12px;font-weight:bold;min-width:0}
 .earn-slots select{width:100%;max-width:100%;border:2px solid #31597c;color:#163557;background:#f5fcff}
-.earn-order h4{margin:0;color:#193b5b;font-size:18px}
+.earn-order h4{margin:0;color:#193b5b;font-size:18px;text-wrap:balance}
 .earn-order button{margin:6px 4px 0 0}
 .earn-forecast{margin-top:12px}
 .earn-forecast label{display:grid;max-width:500px}

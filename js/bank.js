@@ -895,7 +895,7 @@
     });
 
     filtered = out;
-    var label = out.length === 1 ? "1 card" : G.num(out.length) + " cards";
+    var label = out.length === 1 ? "1\u00a0card" : G.num(out.length) + "\u00a0cards";
     albMatch.textContent = label;
     albApply.textContent = "Show " + label;
     updateEmptyState();

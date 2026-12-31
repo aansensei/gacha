@@ -1144,6 +1144,7 @@
   font-variant-numeric: tabular-nums;
   color: var(--bk-sub);
   margin-right: auto;
+  white-space: nowrap;
 }
 .alb-clear {
   min-height: 44px;
@@ -1266,6 +1267,11 @@
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 6px;
+}
+@media (max-width: 860px) {
+  .alb-tiers {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 .alb-tier-m {
   display: flex;
@@ -1588,7 +1594,7 @@
   padding: 0;
   border: 0;
   background: transparent;
-  overflow: hidden;
+  overflow: clip;
   display: none;
   color: var(--bk-white);
   font-family: var(--bk-ui);
@@ -1611,6 +1617,7 @@
   align-items: center;
   width: 100%;
   height: 100%;
+  overflow: clip;
   padding: calc(12px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
   gap: 8px;
 }
@@ -1653,6 +1660,7 @@
 
 .look-stage {
   position: relative;
+  overflow: clip;
   display: grid;
   grid-template-columns: 56px minmax(0, 1fr) 56px;
   align-items: center;
@@ -2802,9 +2810,12 @@
 }
 
 @media (max-width: 396px) {
-  .alb-select { max-width: 134px; }
-  .alb-dir { padding: 0 8px; font-size: 12px; gap: 4px; }
-  .alb-filter-btn { padding: 0 10px; font-size: 13px; }
+  .alb-select { max-width: 112px; padding: 0 22px 0 7px; font-size: 13px; }
+  .alb-dir { padding: 0 7px; font-size: 12px; gap: 3px; white-space: nowrap; }
+  .alb-filter-btn { padding: 0 8px; font-size: 12px; white-space: nowrap; }
+  .alb-group { flex-wrap: nowrap; gap: 4px; }
+  .alb-chip { min-width: 0; padding: 0 9px; font-size: 12px; }
+  .alb-chip-tier { min-width: 0; padding: 0 8px; font-size: 14px; }
 }
 
 @media (max-height: 500px) and (min-width: 600px) {

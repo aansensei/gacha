@@ -180,10 +180,11 @@
 }
 .share-fmt {
   min-height: 44px;
-  padding: 0 12px;
-  font: italic 800 17px/1 var(--sh-num);
-  letter-spacing: 0.04em;
+  padding: 0 8px;
+  font: italic 800 clamp(13.5px, 4vw, 17px)/1 var(--sh-num);
+  letter-spacing: 0.03em;
   text-transform: uppercase;
+  white-space: nowrap;
   color: var(--sh-ink);
   background: #fff;
   border: 2px solid var(--sh-ink);

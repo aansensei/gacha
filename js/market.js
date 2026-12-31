@@ -1109,8 +1109,8 @@
           return '<div class="mk-bench-row' + (b[2] ? " is-you" : "") + '"><span>' + b[0] + '</span><span class="mk-bench-track"><i class="mk-bench-fill" style="width:' + w + '%"></i></span><strong>' + b[1].toFixed(2) + "x</strong></div>";
         }).join("") + "</div>" +
         '<p class="mk-notice-small">Spare cards are paid in Poseidonia: ' + [1, 2, 3, 4, 5, 6].map(function (r) { return G.tier[r] + " " + BASE_PRICE[r]; }).join(", ") + ', times the price of the day and a little noise: up to ' + Math.round(NOISE * 100) + '% either way, drawn again every time the card comes out. One copy of every card always stays in your album. One fish species a day is Wanted at x1.25 (still capped at x2.00).</p>' +
-        '<p class="mk-notice-small" style="margin-top:6px;">One Poseidonia is worth 2.00 to 3.00 diamonds, and the rate is new every day. It pays your debt at the bank or becomes diamonds, both at the same rate.</p>' +
-        '<p class="mk-notice-small" style="margin-top:6px;">Ask for more works once per round (never on buyer 10): 50% chance of +15% and immediate sale, 50% chance they leave insulted. Lifetime sales: ' + G.num(m.sold || 0) + " cards for " + G.num(m.earned || 0) + " Poseidonia.</p>" +
+        '<p class="mk-notice-small" style="margin-top:6px;">One Poseidonia is worth 2.00 to 3.00\u00a0diamonds, and the rate is new every day. It pays your debt at the bank or becomes diamonds, both at the same rate.</p>' +
+        '<p class="mk-notice-small" style="margin-top:6px;">Ask for more works once per round (never on buyer 10): 50% chance of +15% and immediate sale, 50% chance they leave insulted. Lifetime sales: ' + G.num(m.sold || 0) + "\u00a0cards for " + G.num(m.earned || 0) + "\u00a0Poseidonia.</p>" +
       "</div>";
   }
 

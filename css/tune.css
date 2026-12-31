@@ -153,6 +153,7 @@
   font: italic 800 22px/1.05 var(--tn-display);
   text-transform: uppercase;
   color: var(--tn-navy);
+  text-wrap: balance;
 }
 .tn-sublabel {
   display: block;

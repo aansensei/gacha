@@ -1,7 +1,7 @@
 (function(){
   "use strict";
   var G=window.AnGacha,P=window.AnPowers,M=window.AnMarket.math,host=null;
-  var names=["Captain Coat Cat","Hedgie Fund","Eight-Paddle Gus","Chippy the Gull","Peer Reviewer #2","The Intern Clam","Sardine Broker","Grandma Turtle","Auction Lobster","The Quiet Whale"];
+  var names=["Captain Coat Cat","Hedgie Fund","Eight-Paddle Gus","Chippy the Gull","Peer Reviewer\u00a0#2","The Intern Clam","Sardine Broker","Grandma Turtle","Auction Lobster","The Quiet Whale"];
   var lines=["The coat has pockets.","Diversify my lunch.","Eight hands. No bags.","Not for eating. Probably.","Minor revisions required.","My manager said so.","It is for the other two.","No receipt, no gossip.","Sell me something legal.","No questions, please."];
   var tiers=["","N","HN","R","SR","SSR","UR"],eligible=P.groups.filter(function(g){return G.pool.some(function(c){return c.r<=2&&P.group(c)===g;});});
   function make(d,i,swap){
